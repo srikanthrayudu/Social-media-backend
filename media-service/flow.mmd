@@ -1,0 +1,104 @@
+%%{init: {'theme':'base', 'themeVariables': { 'primaryColor':'#6366f1','primaryTextColor':'#fff','primaryBorderColor':'#4f46e5','lineColor':'#8b5cf6','secondaryColor':'#10b981','tertiaryColor':'#f59e0b','noteBkgColor':'#eff6ff','noteBorderColor':'#3b82f6'}}}%%
+
+flowchart TD
+%% Entry Point
+    A(["📱 Client<br/><b>POST /media/reels</b><br/>multipart/form-data<br/>🎬 Video File"])
+
+%% Controller
+    B["🎯 MediaController<br/>Upload Handler"]
+
+%% Service
+    C["⚙️ MediaService<br/><b>.uploadReel</b><br/><i>Main Processing Pipeline</i>"]
+
+%% Persistence Phase
+    subgraph Persist ["💾 Reel Persistence Phase"]
+        direction TB
+        C1["📝 Create Reel Entity<br/><b>status = UPLOADING</b><br/>Save via JPA<br/><i>Database transaction</i>"]
+        C2["🆔 Reel ID Assigned<br/>Primary key generated"]
+
+        C1 --> C2
+    end
+
+%% Temp File
+    D["📂 Write to Temp File<br/>MultipartFile → disk<br/><i>video.mp4</i>"]
+
+%% Probe
+    E["🔍 Probe Video Metadata<br/><b>ffprobe</b> analysis<br/>Extract: duration,<br/>resolution, codec"]
+
+%% Object Storage Phase
+    subgraph Storage ["☁️ Object Storage Pipeline"]
+        direction TB
+
+        subgraph VideoUpload ["🎥 Video Upload"]
+            F["📤 Upload to S3/MinIO<br/><b>key:</b> media/{reelId}/video.mp4<br/>Content-Type: video/mp4"]
+            F1["🔗 Public URL Obtained<br/>Store video location"]
+        end
+
+        subgraph ThumbGen ["🖼️ Thumbnail Generation"]
+            G["✂️ Generate Thumbnail<br/><b>ffmpeg</b> extraction<br/>at ~1s or duration/3<br/>Format: JPEG"]
+            G1["📤 Upload to S3/MinIO<br/><b>key:</b> thumbs/{reelId}/thumb.jpg<br/>Content-Type: image/jpeg"]
+            G2["🔗 Public URL Obtained<br/>Store thumbnail location"]
+        end
+
+        F --> F1
+        F1 --> G
+        G --> G1
+        G1 --> G2
+    end
+
+%% Update Phase
+    H["✏️ Update Reel Entity<br/>Set fields:<br/>• mediaUrl<br/>• thumbnailUrl<br/>• duration<br/><b>status = READY</b><br/>Save changes via JPA"]
+
+%% Response
+    I["📤 Return ReelDto<br/>JSON Response<br/>201 Created"]
+
+%% Main Flow
+    A -->|"HTTP Upload"| B
+    B --> C
+    C --> Persist
+    C2 --> D
+    D --> E
+    E --> Storage
+    G2 --> H
+    H --> I
+    I -.->|"Success Response"| A
+
+%% Configuration Notes
+    Note1["⚙️ Storage Configuration:<br/>• <b>With endpointOverride:</b> MinIO/Custom S3<br/>  URL: {endpoint}/{bucket}/{key}<br/>• <b>Default:</b> AWS S3<br/>  URL: https://{bucket}.s3.{region}.amazonaws.com/{key}"]
+
+    Note2["🔧 System Requirements:<br/>• <b>ffmpeg</b> - Video processing & thumbnail generation<br/>• <b>ffprobe</b> - Metadata extraction<br/>• Configure paths via application.properties"]
+
+    Note3["📊 Processing Timeline:<br/>1️⃣ Create DB record (UPLOADING)<br/>2️⃣ Write temp file & probe<br/>3️⃣ Upload video to storage<br/>4️⃣ Generate & upload thumbnail<br/>5️⃣ Update DB (READY) & respond"]
+
+%% Styling
+    classDef clientStyle fill:#6366f1,stroke:#4f46e5,stroke-width:3px,color:#fff,rx:15,ry:15
+    classDef controllerStyle fill:#8b5cf6,stroke:#7c3aed,stroke-width:2px,color:#fff
+    classDef serviceStyle fill:#10b981,stroke:#059669,stroke-width:3px,color:#fff
+    classDef persistStyle fill:#14b8a6,stroke:#0d9488,stroke-width:2px,color:#fff
+    classDef fileStyle fill:#06b6d4,stroke:#0891b2,stroke-width:2px,color:#fff
+    classDef probeStyle fill:#f59e0b,stroke:#d97706,stroke-width:2px,color:#fff
+    classDef uploadStyle fill:#f97316,stroke:#ea580c,stroke-width:2px,color:#fff
+    classDef urlStyle fill:#fbbf24,stroke:#f59e0b,stroke-width:2px,color:#fff
+    classDef thumbStyle fill:#a855f7,stroke:#9333ea,stroke-width:2px,color:#fff
+    classDef updateStyle fill:#22c55e,stroke:#16a34a,stroke-width:2px,color:#fff
+    classDef responseStyle fill:#3b82f6,stroke:#2563eb,stroke-width:2px,color:#fff
+    classDef noteStyle fill:#eff6ff,stroke:#3b82f6,stroke-width:2px,color:#1e40af
+    classDef phaseStyle fill:#f0fdf4,stroke:#10b981,stroke-width:2px
+    classDef storageStyle fill:#fef6e4,stroke:#f59e0b,stroke-width:2px
+    classDef subStorageStyle fill:#fffbeb,stroke:#fbbf24,stroke-width:1px
+
+    class A clientStyle
+    class B controllerStyle
+    class C serviceStyle
+    class C1,C2 persistStyle
+    class D fileStyle
+    class E probeStyle
+    class F,G1 uploadStyle
+    class F1,G2 urlStyle
+    class G thumbStyle
+    class H updateStyle
+    class I responseStyle
+    class Note1,Note2,Note3 noteStyle
+    class Persist phaseStyle
+    class Storage storageStyle
+    class VideoUpload,ThumbGen subStorageStyle

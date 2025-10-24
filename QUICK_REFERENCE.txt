@@ -1,0 +1,130 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║         API GATEWAY TESTING - QUICK REFERENCE CARD                           ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+┌─ SETUP VERIFICATION ──────────────────────────────────────────────────────────┐
+│                                                                                │
+│  Run this first to check your setup:                                          │
+│  > verify-gateway-setup.bat                                                   │
+│                                                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+
+┌─ QUICK START ─────────────────────────────────────────────────────────────────┐
+│                                                                                │
+│  1. Start all services:                                                       │
+│     > docker-compose up -d                                                    │
+│                                                                                │
+│  2. Run tests through API Gateway:                                            │
+│     > test-generator-gateway.bat    # Generate content                        │
+│     > test-viewer-gateway.bat       # View content                            │
+│     > test-e2e-gateway.bat         # Both in sequence                         │
+│                                                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+
+┌─ MANUAL TESTING ──────────────────────────────────────────────────────────────┐
+│                                                                                │
+│  Generator (through gateway):                                                 │
+│  > cd content-generator-testing                                               │
+│  > mvnw spring-boot:run -Dspring-boot.run.profiles=gateway                    │
+│                                                                                │
+│  Viewer (through gateway):                                                    │
+│  > cd content-viewer-testing                                                  │
+│  > mvnw spring-boot:run -Dspring-boot.run.profiles=gateway                    │
+│                                                                                │
+│  Direct (bypass gateway):                                                     │
+│  > mvnw spring-boot:run                          # Uses default profile       │
+│                                                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+
+┌─ KEY PORTS ───────────────────────────────────────────────────────────────────┐
+│                                                                                │
+│  8080 - API Gateway         (Entry point for all requests)                    │
+│  8081 - User Service                                                          │
+│  8082 - Media Service       (Upload reels)                                    │
+│  8083 - Feed Service        (Get feed, post interactions)                     │
+│  8084 - Auth Service                                                          │
+│  5000 - ML Model            (Recommendations)                                 │
+│                                                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+
+┌─ API GATEWAY ROUTES ──────────────────────────────────────────────────────────┐
+│                                                                                │
+│  /media/**        → media-service:8082                                        │
+│  /feed/**         → feed-service:8083                                         │
+│  /interaction/**  → feed-service:8083                                         │
+│  /users/**        → user-service:8081                                         │
+│  /api/auth/**     → auth-service:8084                                         │
+│                                                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+
+┌─ CONFIGURATION ───────────────────────────────────────────────────────────────┐
+│                                                                                │
+│  Switch between direct and gateway mode:                                      │
+│                                                                                │
+│  Method 1 - Spring Profile (Recommended):                                     │
+│    -Dspring-boot.run.profiles=gateway                                         │
+│                                                                                │
+│  Method 2 - Environment Variable:                                             │
+│    set CONTENTGEN_USE_GATEWAY=true     # for content-generator-testing        │
+│    set VIEWER_USE_GATEWAY=true         # for content-viewer-testing           │
+│                                                                                │
+│  Method 3 - application.properties:                                           │
+│    contentgen.use-gateway=true         # for content-generator-testing        │
+│    viewer.use-gateway=true             # for content-viewer-testing           │
+│                                                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+
+┌─ TESTING WORKFLOW ────────────────────────────────────────────────────────────┐
+│                                                                                │
+│  Complete Test Flow:                                                          │
+│  1. Start services          → docker-compose up -d                            │
+│  2. Verify setup            → verify-gateway-setup.bat                        │
+│  3. Generate content        → test-generator-gateway.bat                      │
+│  4. View content            → test-viewer-gateway.bat                         │
+│                                                                                │
+│  Or run all at once:        → test-e2e-gateway.bat                            │
+│                                                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+
+┌─ TROUBLESHOOTING ─────────────────────────────────────────────────────────────┐
+│                                                                                │
+│  Problem: Connection refused to port 8080                                     │
+│  → API Gateway not running. Start with: cd api-gateway && mvnw spring-boot:run│
+│                                                                                │
+│  Problem: 404 Not Found                                                       │
+│  → Backend service not running or route not configured                        │
+│  → Check: curl http://localhost:8082/actuator/health (for media-service)      │
+│                                                                                │
+│  Problem: Empty feed returned                                                 │
+│  → No content exists. Run content-generator-testing first                     │
+│                                                                                │
+│  Problem: Upload fails                                                        │
+│  → MinIO or PostgreSQL not running. Check: docker-compose ps                  │
+│                                                                                │
+│  Enable debug logging:                                                        │
+│  → Add to application.properties:                                             │
+│    logging.level.org.springframework.web.client.RestTemplate=DEBUG            │
+│                                                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+
+┌─ DOCUMENTATION ───────────────────────────────────────────────────────────────┐
+│                                                                                │
+│  📖 TESTING_SERVICES_GATEWAY_GUIDE.md  - Complete testing guide               │
+│  📖 GATEWAY_TESTING_SETUP_COMPLETE.md  - Setup summary                        │
+│  📖 content-generator-testing/README.md - Generator documentation             │
+│  📖 content-viewer-testing/README.md    - Viewer documentation                │
+│  📖 README.md                           - Main project README                 │
+│                                                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+
+┌─ QUICK HEALTH CHECKS ─────────────────────────────────────────────────────────┐
+│                                                                                │
+│  curl http://localhost:8080/actuator/health    # API Gateway                  │
+│  curl http://localhost:8082/actuator/health    # Media Service                │
+│  curl http://localhost:8083/actuator/health    # Feed Service                 │
+│  curl http://localhost:8080/media/actuator/health  # Media via Gateway        │
+│                                                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+
+                        ✅ Setup Complete - Ready to Test!
+

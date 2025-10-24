@@ -1,0 +1,137 @@
+```
+NEW USER-SERVICE STRUCTURE
+==========================
+
+com.yourapp.user/
+│
+├── profile/                          ← Module 1: Profile Management
+│   ├── ProfileRepository.java        ← extends JpaRepository<User, Long>
+│   ├── ProfileService.java           ← Business logic for profiles
+│   └── ProfileController.java        ← REST: /profiles/*
+│
+├── account/                          ← Module 2: Account Management
+│   ├── AccountRepository.java        ← extends JpaRepository<User, Long>
+│   ├── AccountService.java           ← Business logic for accounts
+│   └── AccountController.java        ← REST: /accounts/*
+│
+├── preferences/                      ← Module 3: Preferences + Weights (MERGED)
+│   ├── PreferencesRepository.java    ← extends JpaRepository<UserPreferences, Long>
+│   ├── PreferencesService.java       ← Merged preferences + weights logic
+│   ├── PreferencesController.java    ← REST: /users/{id}/preferences/*
+│   │
+│   ├── dto/
+│   │   ├── PreferencesRequest.java   ← Includes categoryWeights field
+│   │   └── PreferencesResponse.java  ← Includes categoryWeights field
+│   │
+│   └── model/
+│       ├── UserPreferences.java      ← @Entity with embedded CategoryWeights
+│       └── CategoryWeights.java      ← @Embeddable value object (JSONB)
+│
+├── user/                             ← [KEEP] Original entities
+│   ├── model/
+│   │   └── User.java                 ← @Entity (users table)
+│   ├── repository/
+│   │   └── UserRepository.java
+│   └── dto/
+│       └── UserDtos.java             ← [Can deprecate after migration]
+│
+├── weights/                          ← [DEPRECATED] To be removed
+│   ├── model/UserPriority.java       ← ❌ No longer needed
+│   ├── repository/...                ← ❌ No longer needed
+│   └── service/PriorityService.java  ← ❌ Logic moved to PreferencesService
+│
+├── config/                           ← Shared configuration
+│   ├── SecurityConfig.java
+│   ├── RestTemplateConfig.java
+│   ├── OpenApiConfig.java
+│   └── GlobalExceptionHandler.java
+│
+├── event/                            ← Domain events
+│   ├── UserPreferencesUpdatedEvent.java  ← Updated to use new DTO
+│   └── UserPriorityUpdatedEvent.java     ← [Can deprecate]
+│
+└── exception/                        ← Shared exceptions
+    └── NotFoundException.java
+
+
+DATABASE SCHEMA
+===============
+
+users table:
+┌─────────────┬──────────┬─────────────────────┐
+│ Column      │ Type     │ Description         │
+├─────────────┼──────────┼─────────────────────┤
+│ id          │ BIGINT   │ Primary key         │
+│ name        │ VARCHAR  │ User's full name    │
+│ email       │ VARCHAR  │ Email (unique)      │
+│ username    │ VARCHAR  │ Username (unique)   │
+│ avatar_url  │ VARCHAR  │ Profile picture URL │
+│ demo_user   │ BOOLEAN  │ Demo account flag   │
+│ created_at  │ TIMESTAMP│                     │
+│ updated_at  │ TIMESTAMP│                     │
+└─────────────┴──────────┴─────────────────────┘
+
+user_preferences table:
+┌────────────────────┬───────────┬─────────────────────────┐
+│ Column             │ Type      │ Description             │
+├────────────────────┼───────────┼─────────────────────────┤
+│ id                 │ BIGINT    │ Primary key             │
+│ user_id            │ BIGINT    │ FK to users (unique)    │
+│ language           │ VARCHAR   │ Preferred language      │
+│ notifications_enabled│ BOOLEAN │ Notification setting    │
+│ theme              │ VARCHAR   │ UI theme preference     │
+│ other_settings_json│ TEXT      │ Extensible settings     │
+│ category_weights   │ JSONB     │ ← NEW: Category weights │
+│ created_at         │ TIMESTAMP │                         │
+│ updated_at         │ TIMESTAMP │                         │
+└────────────────────┴───────────┴─────────────────────────┘
+
+user_priority table:                  ← DEPRECATED (to be removed)
+  • Data migrated to category_weights column in user_preferences
+
+
+API ENDPOINTS
+=============
+
+Profile Module:
+  GET    /profiles/{userId}              → Get profile by ID
+  GET    /profiles/username/{username}   → Get profile by username
+  PUT    /profiles/{userId}              → Update profile
+
+Account Module:
+  POST   /accounts                       → Create account
+  GET    /accounts/{userId}              → Get account by ID
+  GET    /accounts/email/{email}         → Get account by email
+  PUT    /accounts/{userId}              → Update account
+
+Preferences Module (Merged with Weights):
+  GET    /users/{userId}/preferences                → Get all preferences + weights
+  PUT    /users/{userId}/preferences                → Update preferences (+ weights)
+  GET    /users/{userId}/preferences/categories     → Get only category weights
+  POST   /users/{userId}/preferences/categories     → Update/replace category weights
+
+
+MIGRATION PATH
+==============
+
+Phase 1: ✅ New Structure Created
+  • profile/ module with Repository, Service, Controller
+  • account/ module with Repository, Service, Controller
+  • preferences/ module updated with CategoryWeights
+
+Phase 2: ⏳ Database Migration
+  • Add category_weights JSONB column to user_preferences
+  • Migrate data from user_priority table
+  • Update constraints and indexes
+
+Phase 3: ⏳ Code Cleanup
+  • Remove weights/ package (UserPriority, PriorityService)
+  • Remove old UserController endpoints
+  • Update all references
+
+Phase 4: ⏳ Testing & Documentation
+  • Update integration tests
+  • Update API documentation
+  • Update Postman collections
+```
+

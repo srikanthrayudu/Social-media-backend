@@ -1,0 +1,13 @@
+# Ignore build output and metadata
+/target/
+/.git/
+/.gitignore
+/.idea/
+/*.iml
+/.mvn/
+/mvnw
+/mvnw.cmd
+/postman/
+*.log
+*.tmp
+

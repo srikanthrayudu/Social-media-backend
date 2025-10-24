@@ -1,0 +1,97 @@
+package com.pm.authservice.service;
+
+import com.pm.authservice.model.AppUser;
+import com.pm.authservice.model.AuthUser;
+import com.pm.authservice.model.EmailVerificationToken;
+import com.pm.authservice.repository.AppUserRepository;
+import com.pm.authservice.repository.EmailVerificationTokenRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.Optional;
+
+@Service
+public class EmailVerificationService {
+    private static final Logger log = LoggerFactory.getLogger(EmailVerificationService.class);
+
+    private final EmailVerificationTokenRepository tokenRepo;
+    private final AppUserRepository userRepo;
+    private final SecureRandom random = new SecureRandom();
+
+    @Value("${auth.email-verification.token-ttl-hours:24}")
+    private int tokenTtlHours;
+
+    @Value("${app.base-url:}")
+    private String appBaseUrl;
+
+    public EmailVerificationService(EmailVerificationTokenRepository tokenRepo, AppUserRepository userRepo) {
+        this.tokenRepo = tokenRepo;
+        this.userRepo = userRepo;
+    }
+
+    public void createAndSend(AuthUser authUser, String email) {
+        if (authUser == null || email == null || email.isBlank()) return;
+        // optionally invalidate old tokens for this auth user
+        tokenRepo.deleteByAuthUserId(authUser.getId());
+
+        EmailVerificationToken evt = new EmailVerificationToken();
+        evt.setAuthUser(authUser);
+        evt.setToken(generateToken());
+        evt.setExpiresAt(Instant.now().plus(Duration.ofHours(tokenTtlHours)));
+        evt = tokenRepo.save(evt);
+
+        String base = appBaseUrl == null ? "" : appBaseUrl;
+        String link = base + "/api/auth/verify-email?token=" + evt.getToken();
+        // In production, send via SMTP/email provider
+        log.info("Verification link for {}: {}", email, link);
+    }
+
+    public boolean verify(String token) {
+        if (token == null || token.isBlank()) return false;
+        Optional<EmailVerificationToken> opt = tokenRepo.findByToken(token.trim());
+        if (opt.isEmpty()) return false;
+        EmailVerificationToken evt = opt.get();
+        if (evt.isUsed() || evt.isExpired()) return false;
+        // Mark user as verified
+        AuthUser au = evt.getAuthUser();
+        userRepo.findByAuthUserId(au.getId()).ifPresent(u -> {
+            u.setEmailVerified(true);
+            userRepo.save(u);
+        });
+        evt.setUsedAt(Instant.now());
+        tokenRepo.save(evt);
+        return true;
+    }
+
+    public void resendForEmail(String email) {
+        if (email == null || email.isBlank()) return;
+        userRepo.findByEmail(email.trim()).ifPresent(user -> {
+            if (!user.isEmailVerified() && user.getAuthUser() != null) {
+                createAndSend(user.getAuthUser(), email.trim());
+            } else {
+                // already verified, nothing to do
+                log.info("Resend requested for already-verified email: {}", email);
+            }
+        });
+        // if not found, we do nothing to avoid leaking existence
+    }
+
+    @Scheduled(cron = "0 0 * * * *") // every hour
+    public void cleanupExpired() {
+        long n = tokenRepo.deleteByExpiresAtBefore(Instant.now());
+        if (n > 0) log.info("Cleaned up {} expired email verification tokens", n);
+    }
+
+    private String generateToken() {
+        byte[] bytes = new byte[32];
+        random.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+}

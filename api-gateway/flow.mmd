@@ -1,0 +1,38 @@
+flowchart TD
+%% === CLIENT SIDE ===
+    subgraph CLIENT["💻 CLIENT SIDE"]
+        direction LR
+        A["<b>Client</b><br>📱 Main App"]
+        CG["<b>🎨 Content Generator</b><br>(Testing)"]
+        CV["<b>👁️ Content Viewer</b><br>(Testing)"]
+    end
+
+%% === API GATEWAY ===
+    B["🌐 <b>API Gateway</b><br>Routes requests to services"]
+
+%% === BACKEND SERVICES ===
+    subgraph SERVICES["🧩 BACKEND SERVICES"]
+        direction LR
+        C["🎬 <b>Feed Service</b><br>Port: 8083"]
+        D["📸 <b>Media Service</b><br>Port: 8082"]
+        E["🔐 <b>Auth Service</b><br>Port: 8080"]
+        F["👥 <b>User Service</b><br>Port: 8081"]
+        G["🐍 <b>ML Service</b><br>POST /rank<br>Port: 5000"]
+    end
+
+%% === CONNECTIONS ===
+    A -->|HTTP Requests| B
+    CG -->|POST /media/upload| B
+    CV -->|GET /feed| B
+
+    B -->|/feed/**| C
+    B -->|/media/**| D
+    B -->|/auth/**| E
+    B -->|/users/**| F
+
+    C -->|POST /rank| G
+    C -->|Fetch user data| F
+    C -->|Fetch media| D
+
+%% === NOTE ===
+%% Note: Configure routes in application.yml. Eureka Server is optional and requires enabling.

@@ -1,0 +1,124 @@
+---
+config:
+  theme: base
+  themeVariables:
+    primaryColor: '#6366f1'
+    primaryTextColor: '#fff'
+    primaryBorderColor: '#4f46e5'
+    lineColor: '#64748b'
+    secondaryColor: '#10b981'
+    tertiaryColor: '#f59e0b'
+  flowchart:
+    curve: linear
+  layout: dagre
+---
+flowchart TB
+    subgraph TESTING["<b>Testing Clients</b>"]
+        direction LR
+        CG["<b>🎨 Content Generator</b><br>Testing"]
+        CV["<b>👁️ Content Viewer</b><br>Testing"]
+    end
+    subgraph ENTRY["<b>📱 CLIENT LAYER</b>"]
+        direction TB
+        U["<b>User / Mobile App</b><br>📱"]
+        TESTING
+    end
+    subgraph CORE["<b>🎬 FEED-SERVICE (Port 8083)</b>"]
+        direction TB
+        CTRL["<b>🎯 FeedController</b><br>Endpoint Handler"]
+        ORCH["<b>🎼 FeedOrchestrator</b><br>Main Business Logic"]
+    end
+    subgraph STAGE1["<b>STAGE 1: User Context</b>"]
+        direction LR
+        S1A["<b>🔑 Extract User ID</b><br>from request params"]
+        S1B["<b>⚖️ Fetch Category Weights</b><br>GET /users/{id}/categories"]
+        S1C["<b>🧰 Apply Fallback</b><br>Uniform weights if fail"]
+        S1D["✅ Weights Ready"]
+    end
+    subgraph STAGE2["<b>STAGE 2: Candidate Generation</b>"]
+        direction TB
+        S2A["<b>🎲 Generate ≈3× Candidates</b><br>total (per-category allocation; used if media fetch low/empty)"]
+        S2B["<b>🔌 Fetch from media-service</b><br>Query by category"]
+        S2C["<b>📦 Group Into Category Boxes</b><br>Tech | Music | Comedy | Sports | News"]
+    end
+    subgraph MLRANK["<b>Ranking Logic</b>"]
+        direction LR
+        ML1["<b>📤 POST /rank</b><br>Send: reels + params<br><small>timeout: 2s connect, 5s read</small>"]
+        ML2["<b>✅ ML Scores</b><br>use ML; if score missing/zero → fallback"]
+        ML3["<b>⚠️ Fallback Scorer</b><br>weight × normalized sum<br>sort descending"]
+    end
+    subgraph STAGE3["<b>STAGE 3: ML Ranking (Per Category Box)</b>"]
+        direction TB
+        S3A["<b>🔄 For Each Category Box</b>"]
+        MLRANK
+        S3B["<b>✓ Ranked Reels per Box</b>"]
+    end
+    subgraph STAGE4["<b>STAGE 4: Final Assembly</b>"]
+        direction TB
+        S4A["<b>🔀 Weighted Round-Robin Merge</b><br>Use user category weights<br>Merge until count reached"]
+        S4B["<b>📤 Map to ReelDto[]</b><br>Serialize to JSON"]
+        S4C["<b>✅ Return 200 OK</b>"]
+    end
+    subgraph AUTHUSER["<b>🧩 AUTH &amp; USER SERVICES</b>"]
+        direction TB
+        AUTHSVC["<b>🔐 AUTH-SERVICE</b><br>───────────���─────<br>• User authentication<br>• JWT token generation &amp; validation<br>• Session management<br>• Authorization policies<br>• Port: 8084"]
+        USVC["<b>👥 USER-SERVICE</b><br>─────────────────<br>• User profiles &amp; preferences<br>• Category weights (GET /users/{id}/categories)<br>• User management endpoints<br>• Port: 8081"]
+    end
+    S1A --> S1B
+    S1B -- success --> S1D
+    S1B -. timeout/error .-> S1C
+    S1C --> S1D
+    ML1 -- 200 OK --> ML2
+    ML1 -. timeout/error .-> ML3
+    S3A --> MLRANK
+    MLRANK --> S3B
+    S4A --> S4B
+    S4B --> S4C
+    U -. "GET /feed<br/>Authorization: Bearer token" .-> G["<b>🌐 API GATEWAY</b><br>─────────────────<br>Route /feed/** → feed-service:8083<br>─────────────────<br>Route /media/** → media-service:8082<br>───────────���─────<br>Route /users/** → user-service:8081<br>────────────────��<br>Route /api/auth/** → auth-service:8084<br>─────────────────<br>🔒 JWT Validation (not implemented)"]
+CG -. "POST /media/reels (multipart)" .-> G
+CV -. "GET /feed" .-> G
+G -. "upload route" .-> MSVC["<b>📸 MEDIA-SERVICE</b><br>─────────────────<br>• Reel metadata storage<br>• Content uploads (POST /media/reels)<br>• Category-based queries<br>• Port: 8082"]
+G -. "user profile routes<br/>GET /users/**" .-> USVC
+G <==> AUTHSVC
+G <--> CORE
+CTRL --> ORCH
+ORCH --> STAGE1
+STAGE1 -. "HTTP call<br/>GET /users/:id/categories" .-> USVC
+STAGE1 --> STAGE2
+STAGE2 -. "HTTP call<br/>GET /media/reels?category=:cat" .-> MSVC
+STAGE2 --> STAGE3
+STAGE3 -. "HTTP call<br/>POST /rank" .-> MLSVC["<b>🐍 ML-SERVICE</b><br>─────────────────<br>• Python-based ranking model<br>• POST /rank endpoint<br>• Personalization scoring<br>• Timeout: 2s connect, 5s read<br>• Port: 5000"]
+STAGE3 --> STAGE4
+STAGE4 --> CTRL
+CG:::entryStyle
+CV:::entryStyle
+U:::entryStyle
+CTRL:::coreStyle
+ORCH:::coreStyle
+S1A:::stageStyle
+S1B:::stageStyle
+S1C:::stageStyle
+S1D:::stageStyle
+S2A:::stageStyle
+S2B:::stageStyle
+S2C:::stageStyle
+ML1:::mlStyle
+ML2:::mlStyle
+ML3:::mlStyle
+S3A:::stageStyle
+S3B:::stageStyle
+S4A:::stageStyle
+S4B:::stageStyle
+S4C:::stageStyle
+AUTHSVC:::authStyle
+USVC:::serviceStyle
+MSVC:::serviceStyle
+MLSVC:::mlStyle
+G:::gatewayStyle
+classDef entryStyle fill:#6366f1,stroke:#4f46e5,stroke-width:3px,color:#fff
+classDef gatewayStyle fill:#8b5cf6,stroke:#7c3aed,stroke-width:3px,color:#fff
+classDef coreStyle fill:#10b981,stroke:#059669,stroke-width:2px,color:#fff
+classDef stageStyle fill:#eff6ff,stroke:#3b82f6,stroke-width:2px,color:#1e3a8a
+classDef serviceStyle fill:#10b981,stroke:#059669,stroke-width:2px,color:#fff
+classDef authStyle fill:#dc2626,stroke:#b91c1c,stroke-width:2px,color:#fff
+classDef mlStyle fill:#f59e0b,stroke:#d97706,stroke-width:2px,color:#fff

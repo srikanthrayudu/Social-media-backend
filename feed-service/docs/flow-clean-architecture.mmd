@@ -1,0 +1,100 @@
+%%{init: {'theme':'base', 'themeVariables': {
+    'primaryColor':'#6366f1','primaryTextColor':'#fff','primaryBorderColor':'#4f46e5',
+    'lineColor':'#8b5cf6','secondaryColor':'#10b981','tertiaryColor':'#f59e0b',
+    'noteBkgColor':'#fef3c7','noteBorderColor':'#f59e0b'
+}}}%%
+
+flowchart TB
+
+%% Client Layer
+    subgraph CLIENT["📱 CLIENT REQUESTS"]
+        direction TB
+        C_FEED["/feed<br/>GET"]
+        C_REC["/recommend<br/>GET"]
+        C_INT["/interaction<br/>POST"]
+        C_CAT["/users/{id}/categories<br/>POST"]
+    end
+
+%% Controller Layer
+    CTRL["🎯 FeedController<br/>(application/controller)"]:::controller
+
+%% Application Services Layer
+    subgraph APP_SERVICES["⚙️ APPLICATION SERVICES"]
+        direction TB
+        S_FEED["FeedService<br/>(application/feed)"]:::service
+        S_REC["RecommendationService<br/>(application/recommendation)"]:::service
+        S_INT["InteractionService<br/>(application/interaction)"]:::service
+        S_RANK["FeedRankingService<br/>(application/feed)"]:::service
+        S_ASM["FeedAssembler<br/>(application/feed)"]:::service
+        S_ML["MLModelClient<br/>(application/recommendation)"]:::service
+    end
+
+%% Infrastructure Layer
+    subgraph INFRA["🏗️ INFRASTRUCTURE"]
+        direction TB
+        I_USER["UserServiceClient<br/>(external)"]:::infra
+        I_MEDIA["MediaServiceClient<br/>(external)"]:::infra
+        I_CACHE["CategoryWeightsStore<br/>(cache)"]:::infra
+    end
+
+%% Domain Layer
+    subgraph DOMAIN["🧠 DOMAIN MODELS"]
+        direction TB
+        D_REEL["Reel<br/>(content)"]:::domain
+        D_BOX["BoxParams<br/>(feed)"]:::domain
+        D_INT["InteractionType<br/>(interaction)"]:::domain
+    end
+
+%% External Services
+    subgraph EXTERNAL["🌐 EXTERNAL SERVICES"]
+        direction TB
+        EXT_ML["Python ML Service<br/>(port 5000)"]:::external
+        EXT_USER["User Service<br/>(port 8081)"]:::external
+        EXT_MEDIA["Media Service<br/>(port 8082)"]:::external
+    end
+
+%% Main Flow Connections
+    CLIENT --> CTRL
+
+%% Controller to Services
+    CTRL -->|getFeed| S_FEED
+    CTRL -->|getRecommendations| S_REC
+    CTRL -->|recordInteraction| S_INT
+    CTRL -->|updateWeights| I_CACHE
+
+%% Service Dependencies
+    S_FEED -->|orchestrates| S_ASM
+    S_FEED -->|uses| S_RANK
+    S_FEED -->|uses| S_ML
+    S_FEED -->|fetches candidates| I_MEDIA
+    S_FEED -->|fetches weights| I_USER
+
+    S_REC -->|delegates to| S_FEED
+
+    S_ASM -->|splits into boxes| D_BOX
+    S_ASM -->|operates on| D_REEL
+
+    S_ML -->|ranks| D_REEL
+    S_ML -->|uses params| D_BOX
+
+    S_RANK -->|merges| D_REEL
+
+    S_INT -->|logs| D_INT
+
+%% Infrastructure to External
+    I_USER -->|HTTP GET| EXT_USER
+    I_USER <-->|cache| I_CACHE
+    I_MEDIA -->|HTTP GET| EXT_MEDIA
+    S_ML -->|HTTP POST /rank| EXT_ML
+
+%% Notes
+    note1["<b>CLEAN ARCHITECTURE</b><br/>Domain: Pure business logic<br/>Application: Use cases<br/>Infrastructure: Technical details"]:::note
+
+%% Styling
+    classDef controller fill:#8b5cf6,stroke:#7c3aed,stroke-width:3px,color:#fff
+    classDef service fill:#10b981,stroke:#059669,stroke-width:2px,color:#fff
+    classDef infra fill:#06b6d4,stroke:#0891b2,stroke-width:2px,color:#fff
+    classDef domain fill:#f59e0b,stroke:#d97706,stroke-width:2px,color:#fff
+    classDef external fill:#ef4444,stroke:#dc2626,stroke-width:2px,color:#fff
+    classDef note fill:#fef3c7,stroke:#f59e0b,stroke-width:2px,color:#92400e
+

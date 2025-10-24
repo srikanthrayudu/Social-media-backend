@@ -1,0 +1,85 @@
+%%{init: {'theme':'base', 'themeVariables': { 'primaryColor':'#667eea','primaryTextColor':'#fff','primaryBorderColor':'#5a67d8','lineColor':'#4c51bf','secondaryColor':'#48bb78','tertiaryColor':'#ed8936','noteBkgColor':'#fef5e7','noteBorderColor':'#f39c12','noteTextColor':'#2c3e50'}}}%%
+
+flowchart LR
+%% Clients
+    A1(("🖥️<br/>Client"))
+    B1(("🖥️<br/>Client"))
+    C1(("🖥️<br/>Client"))
+    D1(("🖥️<br/>Client"))
+    E1(("🖥️<br/>Client"))
+
+%% Databases
+    RepoUser[("👤<br/>AppUser<br/>Repository")]
+    RepoAuth[("🔐<br/>AuthUser<br/>Repository")]
+    RepoCred[("🔑<br/>Passkey<br/>Repository")]
+
+%% Password Registration Flow
+    A1 -.->|"POST<br/>/register"| AC1["📝 AuthController<br/>.register"]
+    AC1 -->|"Check<br/>duplicate"| RepoUser
+    AC1 ==> AS1["⚙️ AuthService<br/>.register"]
+    AS1 --> RepoAuth
+    AS1 -->|"Create<br/>AppUser"| RepoUser
+    AS1 ==>|"Return<br/>AppUser"| AC1
+    AC1 -.->|"✅ 201<br/>JSON"| A1
+
+%% Password Login Flow
+    B1 -.->|"POST<br/>/login"| AC2["📝 AuthController<br/>.login"]
+    AC2 -->|"Find by<br/>email/user"| RepoUser
+    AC2 ==> AS2["⚙️ AuthService<br/>.login"]
+    AS2 --> RepoUser
+    AS2 ==> JWT["🎫 JwtUtil<br/>.generateToken"]
+    AS2 ==>|"Return<br/>token"| AC2
+    AC2 -.->|"✅ 200<br/>JSON"| B1
+
+%% Authenticated /me Flow
+    C1 -.->|"GET /me<br/>🔒 Bearer"| Filter["🛡️ JwtAuth<br/>Filter"]
+    Filter ==>|"Validate<br/>SecurityCtx"| AC3["📝 AuthController<br/>.me"]
+    AC3 --> RepoUser
+    AC3 -.->|"✅ 200<br/>JSON"| C1
+
+%% WebAuthn Registration Flow
+    D1 -.->|"POST<br/>/register/options"| W1["🌐 WebAuthn<br/>Controller<br/>.startRegistration"]
+    W1 ==> WS1["⚙️ WebAuthn<br/>Service<br/>.startRegistration"]
+    WS1 -->|"Find/Create<br/>user"| RepoUser
+    WS1 --> RepoAuth
+    WS1 ==>|"Return<br/>challenge"| W1
+    W1 -.->|"✅ 200<br/>options"| D1
+    D1 -.->|"POST<br/>/register/complete"| W2["🌐 WebAuthn<br/>Controller<br/>.finishRegistration"]
+    W2 ==> WS2["⚙️ WebAuthn<br/>Service<br/>.finishRegistration"]
+    WS2 --> RepoCred
+    WS2 ==>|"✅/❌<br/>200/400"| W2
+    W2 -.-> D1
+
+%% WebAuthn Authentication Flow
+    E1 -.->|"POST<br/>/auth/options"| W3["🌐 WebAuthn<br/>Controller<br/>.startAuth"]
+    W3 ==> WS3["⚙️ WebAuthn<br/>Service<br/>.startAuth"]
+    WS3 --> RepoUser
+    WS3 --> RepoCred
+    WS3 ==>|"Return<br/>challenge"| W3
+    W3 -.-> E1
+    E1 -.->|"POST<br/>/auth/complete"| W4["🌐 WebAuthn<br/>Controller<br/>.finishAuth"]
+    W4 ==> WS4["⚙️ WebAuthn<br/>Service<br/>.finishAuth"]
+    WS4 --> RepoCred
+    WS4 ==> JWT
+    WS4 ==>|"✅/❌<br/>token/401"| W4
+    W4 -.-> E1
+
+%% Security Note
+    Note["🔒 SecurityConfig:<br/>/api/auth/** and /api/webauthn/**<br/>are PUBLIC<br/>All other routes require JWT"]
+
+%% Styling
+    classDef clientStyle fill:#667eea,stroke:#5a67d8,stroke-width:3px,color:#fff
+    classDef controllerStyle fill:#48bb78,stroke:#38a169,stroke-width:2px,color:#fff
+    classDef serviceStyle fill:#ed8936,stroke:#dd6b20,stroke-width:2px,color:#fff
+    classDef repoStyle fill:#4299e1,stroke:#3182ce,stroke-width:2px,color:#fff
+    classDef utilStyle fill:#9f7aea,stroke:#805ad5,stroke-width:2px,color:#fff
+    classDef filterStyle fill:#f56565,stroke:#e53e3e,stroke-width:2px,color:#fff
+    classDef noteStyle fill:#fef5e7,stroke:#f39c12,stroke-width:2px,color:#2c3e50
+
+    class A1,B1,C1,D1,E1 clientStyle
+    class AC1,AC2,AC3,W1,W2,W3,W4 controllerStyle
+    class AS1,AS2,WS1,WS2,WS3,WS4 serviceStyle
+    class RepoUser,RepoAuth,RepoCred repoStyle
+    class JWT utilStyle
+    class Filter filterStyle
+    class Note noteStyle
