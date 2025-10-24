@@ -1,0 +1,25 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "name": "Alice",
+      "interests": ["Tech", "Music"],
+      "recent_actions": {
+        "likes": 23,
+        "shares": 5,
+        "watchTime": 120.5
+      }
+    },
+    {
+      "id": 2,
+      "name": "Bob",
+      "interests": ["Sports", "News"],
+      "recent_actions": {
+        "likes": 12,
+        "shares": 2,
+        "watchTime": 80.0
+      }
+    }
+  ]
+}
+

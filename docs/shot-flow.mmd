@@ -1,0 +1,52 @@
+---
+config:
+  theme: base
+  themeVariables:
+    primaryColor: '#6366f1'
+    primaryTextColor: '#fff'
+    primaryBorderColor: '#4f46e5'
+    lineColor: '#64748b'
+    secondaryColor: '#10b981'
+    tertiaryColor: '#f59e0b'
+  flowchart:
+    curve: linear
+  layout: dagre
+---
+flowchart TB
+    subgraph CLIENT["<b>💻 CLIENT SIDE</b>"]
+        direction TB
+        U["<b>User / Mobile App</b><br>📱 Sends requests"]
+    end
+    subgraph GATEWAY["<b>🌐 API GATEWAY</b><br>Port: 8084"]
+        direction TB
+        G["<b>Request Router</b><br>Routes requests to respective services"]
+    end
+    subgraph SERVICES["<b>🧩 BACKEND SERVICES</b>"]
+        direction LR
+        AUTH["<b>🔐 AUTH-SERVICE</b><br>• Login / Register<br>• JWT Token validation<br>• Port: 8080"]
+        USER["<b>👥 USER-SERVICE</b><br>• User profiles<br>• Preferences<br>• Port: 8081"]
+        MEDIA["<b>📸 MEDIA-SERVICE</b><br>• Upload / Fetch media<br>• Category filtering<br>• Port: 8082"]
+        FEED["<b>🎬 FEED-SERVICE</b><br>• Combines media &amp; user data<br>• Feed generation<br>• Port: 8083"]
+        MLSVC["<b>🐍 ML-SERVICE</b><br>• Ranking / Scoring model<br>• POST /rank<br>• Timeout: 2s connect, 5s read<br>• Port: 5000"]
+    end
+    U -- HTTP Requests --> G
+    G -- /auth/** --> AUTH
+    G -- /users/** --> USER
+    G -- /media/** --> MEDIA
+    G -- /feed/** --> FEED
+    FEED -- Fetch user data --> USER
+    FEED -- Fetch media --> MEDIA
+    FEED -- POST /rank --> MLSVC
+    MLSVC -- Scores --> FEED
+    U:::clientStyle
+    G:::gatewayStyle
+    AUTH:::authStyle
+    USER:::serviceStyle
+    MEDIA:::serviceStyle
+    FEED:::serviceStyle
+    MLSVC:::mlStyle
+    classDef clientStyle fill:#6366f1,stroke:#4f46e5,stroke-width:3px,color:#fff
+    classDef gatewayStyle fill:#8b5cf6,stroke:#7c3aed,stroke-width:3px,color:#fff
+    classDef serviceStyle fill:#10b981,stroke:#059669,stroke-width:2px,color:#fff
+    classDef authStyle fill:#dc2626,stroke:#b91c1c,stroke-width:2px,color:#fff
+    classDef mlStyle fill:#f59e0b,stroke:#d97706,stroke-width:2px,color:#fff

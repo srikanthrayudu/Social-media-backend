@@ -1,0 +1,77 @@
+%%{init: {'theme':'base', 'themeVariables': { 'primaryColor':'#6366f1','primaryTextColor':'#fff','primaryBorderColor':'#4f46e5','lineColor':'#8b5cf6','secondaryColor':'#10b981','tertiaryColor':'#f59e0b','noteBkgColor':'#eff6ff','noteBorderColor':'#3b82f6'}}}%%
+
+flowchart TB
+%% Client Layer
+    U(["📱 User /<br/>Mobile App"])
+
+%% API Gateway
+    G["🌐 API Gateway<br/>Route Manager"]
+
+%% Microservices
+    F["🎬 feed-service<br/>Port 8083"]
+    M["📸 media-service"]
+    A["🔐 auth-service"]
+
+%% Feed Pipeline Components
+    subgraph FeedPipeline ["📊 Feed Ranking Pipeline"]
+        direction TB
+        PML["🐍 Python ML Service<br/>POST /rank<br/>Port 5000"]
+        FO["⚙️ FeedOrchestrator<br/>• Generate 3×count candidates<br/>• Split by category boxes<br/>• Call ML ranking<br/>• Round-robin merge"]
+        CBM["📦 CategoryBoxManager<br/>Categories: Tech, Music,<br/>Comedy, Sports, News"]
+        PMC["🔌 PythonMLClient<br/>Timeout: 2s connect, 5s read<br/>Fallback: local scoring"]
+
+        FO --> CBM
+        FO --> PMC
+        PMC -.->|"HTTP POST"| PML
+        PMC -.->|"Timeout/Fail"| FB["⚠️ Fallback Scoring<br/>score = Σ(w×norm)"]
+    end
+
+%% Media Pipeline Components
+    subgraph MediaPipeline ["🎥 Media Processing Pipeline"]
+        direction TB
+        FF["🎞️ ffmpeg/ffprobe<br/>Video Processing"]
+        S3[("☁️ S3 / MinIO<br/>Object Storage")]
+
+        FF --> S3
+    end
+
+%% Main Flow
+    U -->|"HTTP Requests"| G
+
+    G -->|"/feed/**<br/>GET ?userId&count"| F
+    G -->|"/media/**"| M
+    G -->|"/auth/**"| A
+
+    F --> FeedPipeline
+    M --> MediaPipeline
+
+%% Response Flow
+    FeedPipeline -.->|"200 OK<br/>ReelDto[]"| F
+    F -.->|"JSON Response"| G
+    G -.->|"Feed Data"| U
+
+%% Notes
+    Note1["📋 API Response (ReelDto):<br/>• id, title, category<br/>• views, likes, shares<br/>• watchTime (seconds)<br/>• score (ML-ranked)"]
+
+    Note2["⚙️ Configuration:<br/>feed.ml.base-url=http://localhost:5000<br/>Default count=20 (min 1, max 100)"]
+
+%% Styling
+    classDef clientStyle fill:#6366f1,stroke:#4f46e5,stroke-width:3px,color:#fff,rx:20,ry:20
+    classDef gatewayStyle fill:#8b5cf6,stroke:#7c3aed,stroke-width:3px,color:#fff
+    classDef serviceStyle fill:#10b981,stroke:#059669,stroke-width:2px,color:#fff
+    classDef mlStyle fill:#f59e0b,stroke:#d97706,stroke-width:2px,color:#fff
+    classDef storageStyle fill:#3b82f6,stroke:#2563eb,stroke-width:2px,color:#fff
+    classDef componentStyle fill:#14b8a6,stroke:#0d9488,stroke-width:2px,color:#fff
+    classDef fallbackStyle fill:#ef4444,stroke:#dc2626,stroke-width:2px,color:#fff
+    classDef noteStyle fill:#eff6ff,stroke:#3b82f6,stroke-width:2px,color:#1e40af
+    classDef pipelineStyle fill:#f0fdf4,stroke:#10b981,stroke-width:2px
+
+    class U clientStyle
+    class G gatewayStyle
+    class F,M,A serviceStyle
+    class PML mlStyle
+    class S3 storageStyle
+    class FO,CBM,PMC,FF componentStyle
+    class FB fallbackStyle
+    class Note1,Note2 noteStyle
+    class FeedPipeline,MediaPipeline pipelineStyle

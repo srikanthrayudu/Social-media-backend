@@ -1,0 +1,56 @@
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      mvc:
+        routes:
+          - id: feed
+            uri: http://localhost:8083
+            predicates:
+              - Path=/feed/**
+          - id: feed-recommend
+            uri: http://localhost:8083
+            predicates:
+              - Path=/recommend/**
+          - id: feed-interaction
+            uri: http://localhost:8083
+            predicates:
+              - Path=/interaction/**
+          - id: media
+            uri: http://localhost:8082
+            predicates:
+              - Path=/media/**
+          - id: auth
+            uri: http://localhost:8084
+            predicates:
+              - Path=/api/auth/**
+          - id: webauthn
+            uri: http://localhost:8084
+            predicates:
+              - Path=/api/webauthn/**
+          - id: users
+            uri: http://localhost:8081
+            predicates:
+              - Path=/users/**
+server:
+  port: 8080
+
+# Actuator endpoints for health checks
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+
+security:
+  jwt:
+    secret: a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ
+
+rateLimit:
+  perMinute: 60

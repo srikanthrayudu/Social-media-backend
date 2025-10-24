@@ -1,0 +1,94 @@
+%%{init: {'theme':'base', 'themeVariables': { 'primaryColor':'#6366f1','primaryTextColor':'#fff','primaryBorderColor':'#4f46e5','lineColor':'#8b5cf6','secondaryColor':'#10b981','tertiaryColor':'#f59e0b','noteBkgColor':'#fef3c7','noteBorderColor':'#f59e0b'}}}%%
+
+flowchart TD
+%% Entry Point
+    A(["📱 Client<br/><b>GET /feed</b><br/>?userId&count"])
+
+%% Controller
+    B["🎯 FeedController<br/>Request Handler"]
+
+%% Orchestrator
+    C["🎼 FeedOrchestrator<br/>Service.getFeed<br/><i>Main Pipeline</i>"]
+
+%% Candidate Generation Phase
+    subgraph CandGen ["🎲 Candidate Generation Phase"]
+        direction TB
+        C1["✨ Generate Candidates<br/>• Create <b>3× count</b> reels<br/>• Random stats & metrics<br/>• Assign categories:<br/><i>Tech, Music, Comedy,<br/>Sports, News</i>"]
+    end
+
+%% Box Split
+    D["📦 CategoryBoxManager<br/><b>.splitIntoBoxes</b><br/>Group by category<br/>+ assign weights"]
+
+%% Iterator
+    E{"🔄 For Each<br/>CategoryBox"}
+
+%% Ranking Phase
+    subgraph RankPhase ["🏆 Ranking Phase (Per Box)"]
+        direction TB
+        F["🐍 PythonMLClient<br/><b>POST /rank</b><br/>Send: reels + boxParams<br/>Timeout: 2s/5s"]
+        G["✅ ML Success<br/><b>Ranked reels</b><br/>with ML scores"]
+        H["⚠️ Fallback Scorer<br/>Local calculation:<br/>score = Σ(weight × norm)<br/>Sort descending"]
+        I["✅ Fallback Result<br/><b>Ranked reels</b><br/>with computed scores"]
+
+        F -->|"200 OK<br/>scores > 0"| G
+        F -.->|"Timeout /<br/>Error /<br/>scores = 0"| H
+        H --> I
+    end
+
+%% Merge Phase
+    J["🔀 Round-Robin Merge<br/>Interleave boxes until<br/><b>count</b> items reached"]
+
+%% Final Response
+    K["📤 Map to ReelDto[]<br/>Return JSON response<br/>200 OK"]
+
+%% Main Flow Connections
+    A -->|"HTTP Request"| B
+    B --> C
+    C --> CandGen
+    C1 --> D
+    D --> E
+
+    E -->|"Each box"| RankPhase
+
+    G --> J
+    I --> J
+
+    J --> K
+    K -.->|"JSON Array"| A
+
+%% Loop Back
+    E -.->|"Next box"| E
+
+%% Annotations
+    Note1["💡 Pipeline Strategy:<br/>1. Generate 3× candidates for diversity<br/>2. Split by category for targeted ranking<br/>3. ML scores or fallback computation<br/>4. Fair merge via round-robin sampling"]
+
+    Note2["⚙️ ML Service Contract:<br/>Request: {reels[], boxParams{wViews, wLikes, wWatchTime, wShares}}<br/>Response: Ranked reels with score field"]
+
+%% Styling
+    classDef clientStyle fill:#6366f1,stroke:#4f46e5,stroke-width:3px,color:#fff,rx:15,ry:15
+    classDef controllerStyle fill:#8b5cf6,stroke:#7c3aed,stroke-width:2px,color:#fff
+    classDef orchestratorStyle fill:#10b981,stroke:#059669,stroke-width:3px,color:#fff
+    classDef genStyle fill:#14b8a6,stroke:#0d9488,stroke-width:2px,color:#fff
+    classDef boxStyle fill:#06b6d4,stroke:#0891b2,stroke-width:2px,color:#fff
+    classDef iteratorStyle fill:#f59e0b,stroke:#d97706,stroke-width:3px,color:#fff
+    classDef mlStyle fill:#f97316,stroke:#ea580c,stroke-width:2px,color:#fff
+    classDef successStyle fill:#22c55e,stroke:#16a34a,stroke-width:2px,color:#fff
+    classDef fallbackStyle fill:#ef4444,stroke:#dc2626,stroke-width:2px,color:#fff
+    classDef mergeStyle fill:#a855f7,stroke:#9333ea,stroke-width:2px,color:#fff
+    classDef responseStyle fill:#3b82f6,stroke:#2563eb,stroke-width:2px,color:#fff
+    classDef noteStyle fill:#fef3c7,stroke:#f59e0b,stroke-width:2px,color:#92400e
+    classDef phaseStyle fill:#f0fdfa,stroke:#14b8a6,stroke-width:2px
+
+    class A clientStyle
+    class B controllerStyle
+    class C orchestratorStyle
+    class C1 genStyle
+    class D boxStyle
+    class E iteratorStyle
+    class F mlStyle
+    class G,I successStyle
+    class H fallbackStyle
+    class J mergeStyle
+    class K responseStyle
+    class Note1,Note2 noteStyle
+    class CandGen,RankPhase phaseStyle

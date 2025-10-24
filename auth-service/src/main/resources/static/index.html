@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Auth Service</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="brand">Auth Service</div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="register" role="tab" aria-selected="true">Register</button>
+      <button class="tab" data-tab="login" role="tab">Login</button>
+      <button class="tab" data-tab="passkey" role="tab">Passkey</button>
+      <button class="tab" data-tab="profile" role="tab">Profile</button>
+      <button class="tab hidden" data-tab="reset" role="tab" id="tab-reset-btn">Reset</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section id="tab-register" class="card" aria-labelledby="register">
+      <h2>Register</h2>
+      <form id="form-register" class="form" novalidate>
+        <label>
+          <span>Username</span>
+          <input id="reg-username" name="username" autocomplete="username" required />
+        </label>
+        <label>
+          <span>Email</span>
+          <input id="reg-email" name="email" type="email" autocomplete="email" required />
+        </label>
+        <label>
+          <span>Password</span>
+          <input id="reg-password" name="password" type="password" autocomplete="new-password" required />
+        </label>
+        <div class="actions">
+          <button id="btn-register" type="submit">Create account</button>
+        </div>
+      </form>
+      <pre id="register-result" class="result"></pre>
+    </section>
+
+    <section id="tab-login" class="card hidden" aria-labelledby="login">
+      <h2>Login</h2>
+      <form id="form-login" class="form" novalidate>
+        <label>
+          <span>Username or Email</span>
+          <input id="login-username" name="usernameOrEmail" autocomplete="username" required />
+        </label>
+        <label>
+          <span>Password</span>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required />
+        </label>
+        <div class="actions">
+          <button id="btn-login" type="submit">Login</button>
+        </div>
+      </form>
+      <div class="token-tools">
+        <button id="btn-copy-token" class="secondary" title="Copy JWT to clipboard">Copy token</button>
+        <button id="btn-clear-token" class="secondary">Clear token</button>
+      </div>
+      <details class="card-subtle">
+        <summary>Stored token</summary>
+        <pre id="token-view"></pre>
+      </details>
+      <pre id="login-result" class="result"></pre>
+      <hr />
+      <h3>Forgot password</h3>
+      <form id="form-forgot" class="form" novalidate>
+        <label>
+          <span>Email</span>
+          <input id="forgot-email" name="email" type="email" autocomplete="email" required />
+        </label>
+        <div class="actions">
+          <button id="btn-forgot" type="submit" class="secondary">Send reset link</button>
+        </div>
+      </form>
+      <pre id="forgot-result" class="result"></pre>
+    </section>
+
+    <section id="tab-passkey" class="card hidden" aria-labelledby="passkey">
+      <h2>Passkey (WebAuthn)</h2>
+      <p class="muted">Use a platform authenticator on localhost.</p>
+      <div class="inline-form">
+        <label>
+          <span>Username</span>
+          <input id="webauthn-username" autocomplete="username" />
+        </label>
+        <label>
+          <span>Email</span>
+          <input id="webauthn-email" type="email" autocomplete="email" />
+        </label>
+        <div class="actions">
+          <button id="btn-passkey-register" type="button">Register Passkey</button>
+          <button id="btn-passkey-login" type="button">Login with Passkey</button>
+        </div>
+      </div>
+      <div id="webauthn-support" class="muted"></div>
+      <pre id="webauthn-result" class="result"></pre>
+    </section>
+
+    <section id="tab-profile" class="card hidden" aria-labelledby="profile">
+      <h2>Profile</h2>
+      <p class="muted">Uses the Authorization: Bearer token stored here.</p>
+      <div class="actions">
+        <button id="btn-me" type="button">Refresh /api/auth/me</button>
+        <button id="btn-logout" class="danger" type="button">Logout (forget token)</button>
+      </div>
+      <pre id="me-result" class="result"></pre>
+    </section>
+
+    <section id="tab-reset" class="card hidden" aria-labelledby="reset">
+      <h2>Reset Password</h2>
+      <form id="form-reset" class="form" novalidate>
+        <label>
+          <span>Token</span>
+          <input id="reset-token" name="token" readonly />
+        </label>
+        <label>
+          <span>New Password</span>
+          <input id="reset-password" name="newPassword" type="password" autocomplete="new-password" required />
+        </label>
+        <div class="actions">
+          <button id="btn-reset" type="submit">Set new password</button>
+        </div>
+      </form>
+      <pre id="reset-result" class="result"></pre>
+    </section>
+  </main>
+
+  <div id="toast-host" class="toast-host"></div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

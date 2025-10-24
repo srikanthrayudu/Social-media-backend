@@ -1,0 +1,39 @@
+{
+  "info": {
+    "name": "Feed Service",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "f1c3a6e2-4d9c-4a8b-8b1e-9a1c2d3e4001"
+  },
+  "item": [
+    {
+      "name": "Get Feed",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{feed_base}}/feed?userId={{userId}}&count=20",
+          "host": ["{{feed_base}}"],
+          "path": ["feed"],
+          "query": [
+            { "key": "userId", "value": "{{userId}}" },
+            { "key": "count", "value": "20" }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Swagger UI",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{feed_base}}/swagger-ui/index.html",
+          "host": ["{{feed_base}}"],
+          "path": ["swagger-ui", "index.html"]
+        }
+      }
+    }
+  ],
+  "variable": [
+    { "key": "userId", "value": "u-123" }
+  ]
+}
+

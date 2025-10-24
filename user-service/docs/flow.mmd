@@ -1,0 +1,101 @@
+%%{init: {'theme':'base', 'themeVariables': {
+    'primaryColor':'#6366f1','primaryTextColor':'#fff','primaryBorderColor':'#4f46e5',
+    'lineColor':'#8b5cf6','secondaryColor':'#10b981','tertiaryColor':'#f59e0b',
+    'noteBkgColor':'#fef3c7','noteBorderColor':'#f59e0b'
+}}}%%
+
+flowchart TB
+
+%% Security Layer
+    SEC["🔒 SecurityConfig<br/>(PermitAll / JWT)"]:::security
+
+%% Client Layer
+    subgraph CLIENT["📱 CLIENT REQUESTS"]
+        direction TB
+        C_USERS["/users<br/>POST | GET | PUT"]
+        C_CATEGORIES["/categories<br/>GET | POST"]
+        C_PREF["/preferences<br/>GET | PUT"]
+        C_PRI["/priority<br/>GET | PUT"]
+    end
+
+%% Controller Layer
+    CTRL["🎯 UserController"]:::controller
+
+%% Service Layer
+    subgraph SERVICES["⚙️ SERVICE LAYER"]
+        direction TB
+        S_USER["UserService<br/>CRUD + Category Ops"]:::service
+        S_PREF["PreferencesService<br/>@Cacheable"]:::service
+        S_PRI["PriorityService<br/>@Cacheable"]:::service
+    end
+
+%% Cache Layer
+    subgraph CACHE["🧱 CACHE"]
+        direction TB
+        CachePref["userPreferences"]:::cache
+        CachePri["userPriority"]:::cache
+    end
+
+%% Repository Layer
+    subgraph REPOS["💾 REPOSITORY LAYER"]
+        direction TB
+        R_USER["UserRepository"]:::repo
+        R_PREF["PreferencesRepo"]:::repo
+        R_PRI["PriorityRepo"]:::repo
+    end
+
+%% Database Layer
+    subgraph DB["🗄️ DATABASE"]
+        direction TB
+        E_USER[("users + categoryWeights")]:::entity
+        E_PREF[("user_preferences")]:::entity
+        E_PRI[("user_priority")]:::entity
+    end
+
+%% Event Layer
+    subgraph EVENTS["📣 EVENTS"]
+        direction TB
+        EV_PREF["PreferencesUpdated"]:::event
+        EV_PRI["PriorityUpdated"]:::event
+    end
+
+%% Flows
+    SEC --> CLIENT
+    CLIENT --> CTRL
+
+%% Controller to Services
+    CTRL -->|User Ops| S_USER
+    CTRL -->|Pref Ops| S_PREF
+    CTRL -->|Priority Ops| S_PRI
+
+%% User Flow
+    S_USER --> R_USER --> E_USER
+
+%% Category via JSON
+    S_USER -.->|category JSON| E_USER
+
+%% Preferences Flow
+    S_PREF <-.->|Cache hit/miss| CachePref
+    S_PREF --> R_PREF --> E_PREF
+    S_PREF --> R_USER
+    S_PREF ==>|on update| EV_PREF
+
+%% Priority Flow
+    S_PRI <-.->|Cache hit/miss| CachePri
+    S_PRI --> R_PRI --> E_PRI
+    S_PRI --> R_USER
+    S_PRI ==>|on update| EV_PRI
+
+%% Cross Validation
+    S_PREF -.->|validate user| R_USER
+    S_PRI -.->|validate user| R_USER
+
+%% Styles
+    classDef client fill:#6366f1,stroke:#4f46e5,stroke-width:2px,color:#fff
+    classDef controller fill:#8b5cf6,stroke:#7c3aed,stroke-width:3px,color:#fff
+    classDef service fill:#10b981,stroke:#059669,stroke-width:2px,color:#fff
+    classDef repo fill:#06b6d4,stroke:#0891b2,stroke-width:2px,color:#fff
+    classDef entity fill:#f59e0b,stroke:#d97706,stroke-width:2px,color:#fff
+    classDef cache fill:#22c55e,stroke:#16a34a,stroke-width:2px,color:#fff
+    classDef event fill:#f97316,stroke:#ea580c,stroke-width:2px,color:#fff
+    classDef security fill:#fef3c7,stroke:#f59e0b,stroke-width:2px,color:#92400e

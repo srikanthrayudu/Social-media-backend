@@ -1,0 +1,244 @@
+{
+  "info": {
+    "_postman_id": "e71e0d3b-7b7c-4e6f-8b1d-7a5c4d2c9f1a",
+    "name": "Auth Service",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "username", "value": "alice" },
+    { "key": "password", "value": "password123!" },
+    { "key": "email", "value": "a@a.com" },
+    { "key": "loginIdentifier", "value": "{{username}}" },
+    { "key": "token", "value": "" },
+    { "key": "rawId", "value": "" },
+    { "key": "resetToken", "value": "" },
+    { "key": "emailVerifyToken", "value": "" },
+    { "key": "newPassword", "value": "newPass123!" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [ { "key": "token", "value": "{{token}}", "type": "string" } ]
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', function () { pm.response.to.have.status(201); });",
+                  "var j={}; try{j=pm.response.json()}catch(e){}; if(j && j.username){ pm.environment.set('loginIdentifier', j.username); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\",\n  \"email\": \"{{email}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('has token', function () { pm.expect(json.token).to.be.a('string').that.is.not.empty; });",
+                  "if (json.token) { pm.environment.set('token', json.token); }",
+                  "if (json.userId) { pm.environment.set('authUserId', String(json.userId)); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{loginIdentifier}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          },
+          "response": []
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ],
+            "url": "{{baseUrl}}/api/auth/me"
+          },
+          "response": []
+        },
+        {
+          "name": "Forgot Password",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('status 200', function () { pm.response.to.have.status(200); });" ] } } ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/forgot-password"
+          },
+          "response": []
+        },
+        {
+          "name": "Reset Password",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('status 200 or 400', function () { pm.expect([200,400]).to.include(pm.response.code); });" ] } } ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"{{newPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/reset-password"
+          },
+          "response": []
+        },
+        {
+          "name": "Resend Verification Email",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('status 200', function () { pm.response.to.have.status(200); });" ] } } ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/resend-verification"
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Email (GET)",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [ "pm.test('status 302 or 400', function () { pm.expect([302, 400]).to.include(pm.response.code); });" ] } } ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/verify-email?token={{emailVerifyToken}}",
+            "protocolProfileBehavior": { "followRedirects": false }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "WebAuthn (Passkey)",
+      "item": [
+        {
+          "name": "Register - Options",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+            "var j={};try{j=pm.response.json()}catch(e){}; pm.test('has challenge', function(){ pm.expect(j.challenge).to.be.a('string'); });"
+          ] } } ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"email\": \"{{email}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/webauthn/register/options"
+          },
+          "response": []
+        },
+        {
+          "name": "Register - Complete (stub)",
+          "event": [
+            { "listen": "prerequest", "script": { "type": "text/javascript", "exec": [
+              "var rid = pm.environment.get('rawId');",
+              "if(!rid){",
+              "  var bytes = Array.from({length:16},()=>Math.floor(Math.random()*256));",
+              "  var b = Buffer.from(bytes);",
+              "  rid = b.toString('base64').replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');",
+              "  pm.environment.set('rawId', rid);",
+              "}"
+            ] }},
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('status 200 or 400', function () { pm.expect([200,400]).to.include(pm.response.code); });"
+            ] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"email\": \"{{email}}\",\n  \"attestationResponse\": {\n    \"rawId\": \"{{rawId}}\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/webauthn/register/complete"
+          },
+          "response": []
+        },
+        {
+          "name": "Authenticate - Options",
+          "event": [ { "listen": "test", "script": { "type": "text/javascript", "exec": [
+            "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+            "var j={};try{j=pm.response.json()}catch(e){}; if(Array.isArray(j.allowCredentials) && j.allowCredentials.length>0){ pm.environment.set('rawId', j.allowCredentials[0].id); }"
+          ] } } ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/webauthn/authenticate/options"
+          },
+          "response": []
+        },
+        {
+          "name": "Authenticate - Complete (stub)",
+          "event": [
+            { "listen": "test", "script": { "type": "text/javascript", "exec": [
+              "pm.test('status 200 or 401', function () { pm.expect([200,401]).to.include(pm.response.code); });",
+              "if (pm.response.code === 200) { var j={};try{j=pm.response.json()}catch(e){}; if (j.token) pm.environment.set('token', j.token); }"
+            ] } }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"assertionResponse\": {\n    \"rawId\": \"{{rawId}}\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/webauthn/authenticate/complete"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Static",
+      "item": [
+        {
+          "name": "Index (landing)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/index.html"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
