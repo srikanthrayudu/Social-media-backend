@@ -72,6 +72,44 @@ Open `system.mmd` for a Mermaid diagram of the overall flow.
 
 For an end-to-end GET /feed request path across services, open `feed-e2e.mmd`.
 
+## Frontend Integration
+
+🎨 **Building a React Frontend?**
+
+This project uses **Feature-Sliced Design (FSD)** - a modern, DDD-inspired architecture for frontend applications that aligns perfectly with our microservices backend.
+
+### 📚 Complete FSD Documentation
+
+**Quick Start** (Choose your path):
+- [FSD_VISUAL_GUIDE.md](frontend-docs/FSD_VISUAL_GUIDE.md) - 🎨 **Visual diagrams and flowcharts** (Start here if you're a visual learner!)
+- [FSD_QUICK_REFERENCE.md](frontend-docs/FSD_QUICK_REFERENCE.md) - 📋 **One-page reference** with all FSD concepts
+- [REACT_QUICK_START.md](frontend-docs/REACT_QUICK_START.md) - ⚡ **5-minute setup** with TypeScript and working code
+
+**Deep Dive**:
+- [FRONTEND_ARCHITECTURE_GUIDE.md](frontend-docs/FRONTEND_ARCHITECTURE_GUIDE.md) - 🏗️ **Complete architecture guide** with detailed examples
+- [FRONTEND_INTEGRATION_GUIDE.md](frontend-docs/FRONTEND_INTEGRATION_GUIDE.md) - 🔌 **API integration** details and backend connection
+- [FRONTEND_FSD_MIGRATION_SUMMARY.md](frontend-docs/FRONTEND_FSD_MIGRATION_SUMMARY.md) - 📝 **Migration summary** and checklist
+
+### 🏗️ FSD 6-Layer Architecture
+
+```
+🔴 app       - Application initialization, routing, providers
+🟠 pages     - Full-page route components  
+🟡 widgets   - Complex composite UI blocks (header, sidebar, feed)
+🟢 features  - User interactions (login, like, upload, comment)
+🔵 entities  - Business entities (user, reel, comment)
+🟣 shared    - Reusable utilities and UI kit
+```
+
+### ✨ Why Feature-Sliced Design?
+
+- **🏗️ DDD-Aligned**: Matches backend microservices architecture
+- **📦 Modular**: Isolated features, easy to add/remove
+- **👥 Team-Friendly**: Multiple developers can work without conflicts
+- **🧪 Testable**: Each layer independently tested
+- **📈 Scalable**: Grows with your application
+- **🎯 Clear Boundaries**: Each layer has specific responsibilities
+
 ## Future Development
 
 📋 **Planning Your Next Sprint?** Check these resources:
@@ -90,24 +128,38 @@ For an end-to-end GET /feed request path across services, open `feed-e2e.mmd`.
 
 ## Links
 
-### Service Documentation
-- api-gateway/README.md
-- media-service/README.md
-- feed-service/README.md
-- ml-model/README.md (includes architecture diagram at ml-model/flow.mmd)
-- content-generator-testing/README.md
-- content-viewer-testing/README.md
+**📖 [Documentation Quick Start](DOCS_QUICKSTART.md)** - "I want to..." guide for fast navigation  
+**📚 [Complete Documentation Index](docs/DOCUMENTATION_INDEX.md)** - All documentation organized by topic and audience
 
-### Testing & Setup
-- TESTING_SERVICES_GATEWAY_GUIDE.md
-- docs/COMPLETE_SETUP_STATUS.md
-- docs/DOCKER_RUN_GUIDE.md
+### 🚀 Getting Started
+- **[SETUP.md](SETUP.md)** - Complete setup guide (Docker & manual)
+- **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** - System architecture & DDD design
+- **[docs/AI_FEATURES_GUIDE.md](docs/AI_FEATURES_GUIDE.md)** - 🤖 AI/ML features & integration
+- **[DEMO_DAY_CHEAT_SHEET.md](DEMO_DAY_CHEAT_SHEET.md)** - Quick reference for demos
 
-### Planning & Development
-- TODO_ROADMAP.md (Comprehensive future development roadmap)
-- DEVELOPMENT_CHECKLIST.md (Quick reference checklist for development)
+### 📚 Service Documentation
+- [api-gateway/README.md](api-gateway/README.md)
+- [media-service/README.md](media-service/README.md)
+- [feed-service/README.md](feed-service/README.md)
+- [ml-model/README.md](ml-model/README.md)
+- [content-generator-testing/README.md](content-generator-testing/README.md)
+- [content-viewer-testing/README.md](content-viewer-testing/README.md)
 
-### College Project / Demo
-- MVP_COLLEGE_PROJECT.md (Complete MVP guide for college project demo)
-- docs/PRESENTATION_GUIDE.md (15-minute presentation outline and talking points)
+### 🧪 Testing
+- [docs/TESTING_SERVICES_GATEWAY_GUIDE.md](docs/TESTING_SERVICES_GATEWAY_GUIDE.md) - Complete testing guide
+- [docs/MICROSERVICES_COMMUNICATION.md](docs/MICROSERVICES_COMMUNICATION.md) - Service communication
+
+### 📋 Planning & Development
+- **[TODO_ROADMAP.md](TODO_ROADMAP.md)** - Comprehensive future development roadmap
+- **[DEVELOPMENT_CHECKLIST.md](DEVELOPMENT_CHECKLIST.md)** - Quick reference checklist
+
+### 🎓 College Project / Demo
+- **[MVP_COLLEGE_PROJECT.md](MVP_COLLEGE_PROJECT.md)** - Complete MVP guide for demo
+- **[docs/PRESENTATION_GUIDE.md](docs/PRESENTATION_GUIDE.md)** - 15-minute presentation outline
+
+### 🎨 Frontend Integration
+- **[frontend-docs/REACT_QUICK_START.md](frontend-docs/REACT_QUICK_START.md)** - 5-minute React setup
+- **[frontend-docs/FRONTEND_ARCHITECTURE_GUIDE.md](frontend-docs/FRONTEND_ARCHITECTURE_GUIDE.md)** - Complete FSD guide
+- **[frontend-docs/FSD_QUICK_REFERENCE.md](frontend-docs/FSD_QUICK_REFERENCE.md)** - One-page FSD reference
+- **[frontend-docs/FSD_VISUAL_GUIDE.md](frontend-docs/FSD_VISUAL_GUIDE.md)** - Visual diagrams
 
