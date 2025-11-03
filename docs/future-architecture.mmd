@@ -1,0 +1,309 @@
+---
+config:
+  theme: base
+  themeVariables:
+    primaryColor: '#6366f1'
+    primaryTextColor: '#fff'
+    primaryBorderColor: '#4f46e5'
+    lineColor: '#64748b'
+    secondaryColor: '#10b981'
+    tertiaryColor: '#f59e0b'
+    noteBkgColor: '#eff6ff'
+    noteBorderColor: '#3b82f6'
+---
+graph TB
+    %% ============================================================================
+    %% FUTURE ARCHITECTURE - Social Media Platform (Microservices Evolution)
+    %% ============================================================================
+
+    subgraph CLIENT["<b>📱 CLIENT LAYER</b>"]
+        direction LR
+        WEB["<b>🌐 Web App</b><br>React + FSD<br>TypeScript"]
+        MOBILE["<b>📱 Mobile Apps</b><br>iOS + Android<br>React Native"]
+        TEST["<b>🧪 Test Clients</b><br>Generator + Viewer"]
+    end
+
+    subgraph GATEWAY["<b>🌐 API GATEWAY (Port 8080)</b>"]
+        direction TB
+        GW["<b>Spring Cloud Gateway</b><br>• JWT Authentication<br>• Rate Limiting<br>• Load Balancing<br>• Circuit Breaker"]
+    end
+
+    subgraph SERVICE_DISCOVERY["<b>🔍 SERVICE DISCOVERY</b>"]
+        direction TB
+        DISCOVERY["<b>🔍 Eureka/Consul Server</b><br>:8761<br>• Service Registry<br>• Health Checks<br>• Load Balancing<br>• Service Lookup"]
+    end
+
+    subgraph CORE_SERVICES["<b>🎯 CORE MICROSERVICES</b>"]
+        direction TB
+
+        AUTH["<b>🔐 auth-service</b><br>:8084<br>• JWT + WebAuthn<br>• OAuth2<br>• Session Management"]
+
+        USER["<b>👤 user-service</b><br>:8081<br>• Profiles<br>• Preferences<br>• Category Weights"]
+
+        MEDIA["<b>📸 media-service</b><br>:8082<br>• Upload/Stream<br>• Thumbnails<br>• Video Processing"]
+
+        FEED["<b>🎬 feed-service</b><br>:8083<br>• Feed Orchestration<br>• ML Ranking<br>• Category Boxes"]
+    end
+
+    subgraph SOCIAL_SERVICES["<b>👥 SOCIAL SERVICES (NEW)</b>"]
+        direction TB
+
+        COMMENT["<b>💬 comment-service</b><br>:8085<br>• Threaded Comments<br>• Replies & Reactions<br>• Moderation"]
+
+        SOCIAL["<b>🤝 social-graph-service</b><br>:8086<br>• Follow/Unfollow<br>• Friend Suggestions<br>• Block/Mute"]
+
+        MESSAGING["<b>💌 messaging-service</b><br>:8087<br>• Direct Messages<br>• Group Chat<br>• E2E Encryption"]
+
+        NOTIF["<b>🔔 notification-service</b><br>:8088<br>• Push Notifications<br>• In-App Alerts<br>• Email/SMS"]
+    end
+
+    subgraph ENGAGEMENT_SERVICES["<b>⚡ ENGAGEMENT SERVICES (NEW)</b>"]
+        direction TB
+
+        INTERACTION["<b>❤️ interaction-service</b><br>:8089<br>• Likes/Shares<br>• Bookmarks<br>• Watch History"]
+
+        SEARCH["<b>🔍 search-service</b><br>:8090<br>• Full-Text Search<br>• User Discovery<br>• Content Search"]
+
+        RECOMMEND["<b>🎯 recommendation-service</b><br>:8091<br>• Collaborative Filtering<br>• Similar Content<br>• Trending Topics"]
+    end
+
+    subgraph CONTENT_SERVICES["<b>🎨 CONTENT SERVICES (NEW)</b>"]
+        direction TB
+
+        MODERATION["<b>🛡️ moderation-service</b><br>:8092<br>• Content Filtering<br>• User Reports<br>• AI Moderation"]
+
+        ANALYTICS["<b>📊 analytics-service</b><br>:8093<br>• User Metrics<br>• Engagement Stats<br>• Performance"]
+
+        LIVESTREAM["<b>📡 livestream-service</b><br>:8094<br>• Live Streaming<br>• WebRTC<br>• Chat Integration"]
+    end
+
+    subgraph ML_AI["<b>🤖 ML/AI SERVICES</b>"]
+        direction LR
+
+        ML_RANK["<b>🧠 ml-model</b><br>:5000<br>• Feed Ranking<br>• PyTorch<br>• FastAPI"]
+
+        ML_RECOMMEND["<b>🎯 ML Recommender</b><br>:5001<br>• Collaborative Filter<br>• Content Similarity"]
+
+        ML_MODERATE["<b>🛡️ ML Moderation</b><br>:5002<br>• NSFW Detection<br>• Hate Speech<br>• Violence Detection"]
+
+        ML_PERSONALIZE["<b>✨ ML Personalization</b><br>:5003<br>• User Embeddings<br>• Context Awareness"]
+    end
+
+    subgraph DATA_LAYER["<b>💾 DATA LAYER</b>"]
+        direction TB
+
+        subgraph DATABASES["<b>Databases</b>"]
+            POSTGRES[("☁️ PostgreSQL<br>:5432<br>Relational Data")]
+            MONGO[("🍃 MongoDB<br>:27017<br>Messages/Logs")]
+            NEO4J[("🕸️ Neo4j<br>:7687<br>Social Graph")]
+            REDIS[("⚡ Redis<br>:6379<br>Cache/Session")]
+        end
+
+        subgraph STORAGE["<b>Object Storage</b>"]
+            S3[("📦 S3/MinIO<br>:9000<br>Media Files")]
+            CDN["<b>🌍 CDN</b><br>CloudFront/CloudFlare<br>Media Delivery"]
+            S3 --> CDN
+        end
+    end
+
+    subgraph MESSAGE_QUEUE["<b>📨 MESSAGE QUEUE & STREAMING</b>"]
+        direction LR
+
+        KAFKA["<b>📊 Apache Kafka</b><br>:9092<br>Event Stream"]
+        RABBITMQ["<b>🐰 RabbitMQ</b><br>:5672<br>Task Queue"]
+        WEBSOCKET["<b>🔌 WebSocket Server</b><br>Real-time Events"]
+    end
+
+    subgraph MONITORING["<b>📈 MONITORING & OBSERVABILITY</b>"]
+        direction LR
+
+        PROMETHEUS["<b>📊 Prometheus</b><br>Metrics Collection"]
+        GRAFANA["<b>📈 Grafana</b><br>Dashboards"]
+        ELK["<b>🔍 ELK Stack</b><br>Logs & Analytics"]
+        JAEGER["<b>🔭 Jaeger</b><br>Distributed Tracing"]
+
+        PROMETHEUS --> GRAFANA
+    end
+
+    %% ============================================================================
+    %% CONNECTIONS - Client to Gateway
+    %% ============================================================================
+
+    WEB -->|"HTTPS"| GW
+    MOBILE -->|"HTTPS"| GW
+    TEST -->|"HTTP"| GW
+
+    %% ============================================================================
+    %% CONNECTIONS - Service Discovery
+    %% ============================================================================
+
+    GW -.->|"Register & Discover"| DISCOVERY
+    AUTH -.->|"Register"| DISCOVERY
+    USER -.->|"Register"| DISCOVERY
+    MEDIA -.->|"Register"| DISCOVERY
+    FEED -.->|"Register"| DISCOVERY
+    COMMENT -.->|"Register"| DISCOVERY
+    SOCIAL -.->|"Register"| DISCOVERY
+    MESSAGING -.->|"Register"| DISCOVERY
+    NOTIF -.->|"Register"| DISCOVERY
+    INTERACTION -.->|"Register"| DISCOVERY
+    SEARCH -.->|"Register"| DISCOVERY
+    RECOMMEND -.->|"Register"| DISCOVERY
+    MODERATION -.->|"Register"| DISCOVERY
+    ANALYTICS -.->|"Register"| DISCOVERY
+    LIVESTREAM -.->|"Register"| DISCOVERY
+
+    %% ============================================================================
+    %% CONNECTIONS - Gateway to Services
+    %% ============================================================================
+
+    GW -->|"/auth/**"| AUTH
+    GW -->|"/users/**"| USER
+    GW -->|"/media/**"| MEDIA
+    GW -->|"/feed/**"| FEED
+    GW -->|"/comments/**"| COMMENT
+    GW -->|"/social/**"| SOCIAL
+    GW -->|"/messages/**"| MESSAGING
+    GW -->|"/notifications/**"| NOTIF
+    GW -->|"/interactions/**"| INTERACTION
+    GW -->|"/search/**"| SEARCH
+    GW -->|"/recommendations/**"| RECOMMEND
+    GW -->|"/moderation/**"| MODERATION
+    GW -->|"/analytics/**"| ANALYTICS
+    GW -->|"/livestream/**"| LIVESTREAM
+
+    %% ============================================================================
+    %% CONNECTIONS - Service to Service Communication
+    %% ============================================================================
+
+    %% Auth Service
+    AUTH -.->|"Validate Token"| USER
+    AUTH -->|"Sessions"| REDIS
+
+    %% Feed Service
+    FEED -->|"Fetch User Weights"| USER
+    FEED -->|"Get Media"| MEDIA
+    FEED -->|"ML Ranking"| ML_RANK
+    FEED -->|"Cache"| REDIS
+    FEED -->|"Events"| KAFKA
+
+    %% Media Service
+    MEDIA -->|"Store Files"| S3
+    MEDIA -->|"Metadata"| POSTGRES
+    MEDIA -->|"Moderation Check"| ML_MODERATE
+    MEDIA -->|"Events"| KAFKA
+
+    %% Comment Service
+    COMMENT -->|"Store"| POSTGRES
+    COMMENT -->|"Cache"| REDIS
+    COMMENT -->|"Notify"| NOTIF
+    COMMENT -->|"Events"| KAFKA
+    COMMENT -.->|"Check Content"| MODERATION
+
+    %% Social Graph Service
+    SOCIAL -->|"Graph Data"| NEO4J
+    SOCIAL -->|"Cache"| REDIS
+    SOCIAL -->|"Notify"| NOTIF
+    SOCIAL -->|"Events"| KAFKA
+    SOCIAL -->|"Suggestions"| ML_RECOMMEND
+
+    %% Messaging Service
+    MESSAGING -->|"Messages"| MONGO
+    MESSAGING -->|"Cache"| REDIS
+    MESSAGING -->|"Real-time"| WEBSOCKET
+    MESSAGING -->|"Notify"| NOTIF
+    MESSAGING -->|"Events"| KAFKA
+
+    %% Notification Service
+    NOTIF -->|"Store"| POSTGRES
+    NOTIF -->|"Queue"| RABBITMQ
+    NOTIF -->|"Real-time"| WEBSOCKET
+    NOTIF -->|"Cache"| REDIS
+
+    %% Interaction Service
+    INTERACTION -->|"Store"| POSTGRES
+    INTERACTION -->|"Cache"| REDIS
+    INTERACTION -->|"Events"| KAFKA
+    INTERACTION -->|"Notify"| NOTIF
+
+    %% Search Service
+    SEARCH -->|"Index"| POSTGRES
+    SEARCH -->|"Cache"| REDIS
+    SEARCH -->|"Events"| KAFKA
+
+    %% Recommendation Service
+    RECOMMEND -->|"User Data"| USER
+    RECOMMEND -->|"ML Model"| ML_PERSONALIZE
+    RECOMMEND -->|"Cache"| REDIS
+    RECOMMEND -->|"Events"| KAFKA
+
+    %% Moderation Service
+    MODERATION -->|"Store Reports"| POSTGRES
+    MODERATION -->|"ML Check"| ML_MODERATE
+    MODERATION -->|"Queue"| RABBITMQ
+    MODERATION -->|"Notify"| NOTIF
+
+    %% Analytics Service
+    ANALYTICS -->|"Metrics"| POSTGRES
+    ANALYTICS -->|"Events"| KAFKA
+    ANALYTICS -->|"Cache"| REDIS
+    ANALYTICS -.->|"Export"| PROMETHEUS
+
+    %% Livestream Service
+    LIVESTREAM -->|"Metadata"| POSTGRES
+    LIVESTREAM -->|"Chat"| MESSAGING
+    LIVESTREAM -->|"Real-time"| WEBSOCKET
+    LIVESTREAM -->|"Events"| KAFKA
+
+    %% ============================================================================
+    %% ML Services Connections
+    %% ============================================================================
+
+    ML_RECOMMEND -->|"Training Data"| POSTGRES
+    ML_PERSONALIZE -->|"User History"| POSTGRES
+    ML_MODERATE -->|"Flagged Content"| MODERATION
+
+    %% ============================================================================
+    %% Monitoring Connections
+    %% ============================================================================
+
+    FEED -.->|"Metrics"| PROMETHEUS
+    MEDIA -.->|"Metrics"| PROMETHEUS
+    AUTH -.->|"Metrics"| PROMETHEUS
+    USER -.->|"Metrics"| PROMETHEUS
+    COMMENT -.->|"Metrics"| PROMETHEUS
+    SOCIAL -.->|"Metrics"| PROMETHEUS
+
+    FEED -.->|"Traces"| JAEGER
+    MEDIA -.->|"Traces"| JAEGER
+
+    FEED -.->|"Logs"| ELK
+    MEDIA -.->|"Logs"| ELK
+    KAFKA -.->|"Logs"| ELK
+
+    %% ============================================================================
+    %% STYLING
+    %% ============================================================================
+
+    classDef clientStyle fill:#6366f1,stroke:#4f46e5,stroke-width:3px,color:#fff
+    classDef gatewayStyle fill:#8b5cf6,stroke:#7c3aed,stroke-width:3px,color:#fff
+    classDef discoveryStyle fill:#ef4444,stroke:#dc2626,stroke-width:3px,color:#fff
+    classDef coreService fill:#10b981,stroke:#059669,stroke-width:2px,color:#fff
+    classDef newService fill:#f59e0b,stroke:#d97706,stroke-width:2px,color:#fff
+    classDef mlService fill:#ec4899,stroke:#db2777,stroke-width:2px,color:#fff
+    classDef dataStyle fill:#3b82f6,stroke:#2563eb,stroke-width:2px,color:#fff
+    classDef messageStyle fill:#14b8a6,stroke:#0d9488,stroke-width:2px,color:#fff
+    classDef monitorStyle fill:#8b5cf6,stroke:#7c3aed,stroke-width:2px,color:#fff
+    classDef storageStyle fill:#06b6d4,stroke:#0891b2,stroke-width:2px,color:#fff
+
+    class WEB,MOBILE,TEST clientStyle
+    class GW gatewayStyle
+    class DISCOVERY discoveryStyle
+    class AUTH,USER,MEDIA,FEED coreService
+    class COMMENT,SOCIAL,MESSAGING,NOTIF,INTERACTION,SEARCH,RECOMMEND,MODERATION,ANALYTICS,LIVESTREAM newService
+    class ML_RANK,ML_RECOMMEND,ML_MODERATE,ML_PERSONALIZE mlService
+    class POSTGRES,MONGO,NEO4J,REDIS dataStyle
+    class KAFKA,RABBITMQ,WEBSOCKET messageStyle
+    class PROMETHEUS,GRAFANA,ELK,JAEGER monitorStyle
+    class S3,CDN storageStyle
+

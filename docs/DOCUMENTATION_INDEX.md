@@ -52,6 +52,7 @@
 | Document | Description | Use Case |
 |----------|-------------|----------|
 | [TODO_ROADMAP.md](../TODO_ROADMAP.md) | Comprehensive future roadmap | Planning sprints |
+| [FUTURE_ARCHITECTURE_GUIDE.md](FUTURE_ARCHITECTURE_GUIDE.md) | Future architecture & implementation plan | Architecture planning |
 | [DEVELOPMENT_CHECKLIST.md](../DEVELOPMENT_CHECKLIST.md) | Development checklist | Daily development |
 | [CREDENTIALS.md](CREDENTIALS.md) | Service credentials | Configuration |
 
@@ -116,9 +117,10 @@ All frontend documentation uses **Feature-Sliced Design (FSD)** architecture.
 
 | Diagram | Description | Location |
 |---------|-------------|----------|
-| system.mmd | Overall system architecture | [docs/system.mmd](system.mmd) |
+| system.mmd | **Current** system architecture | [docs/system.mmd](system.mmd) |
+| **architecture-evolution.mmd** | **🔄 Evolution** from current to future | [docs/architecture-evolution.mmd](architecture-evolution.mmd) |
+| **future-architecture.mmd** | **🚀 Future** architecture vision (14+ services) | [docs/future-architecture.mmd](future-architecture.mmd) |
 | feed-e2e.mmd | Feed service end-to-end flow | [docs/feed-e2e.mmd](feed-e2e.mmd) |
-| future-architecture.mmd | Future architecture vision | [docs/future-architecture.mmd](future-architecture.mmd) |
 | shot-flow.mmd | Short video flow | [docs/shot-flow.mmd](shot-flow.mmd) |
 | api-gateway/flow.mmd | Gateway routing flow | [api-gateway/flow.mmd](../api-gateway/flow.mmd) |
 | auth-service/flow.mmd | Auth flow diagram | [auth-service/docs/flow.mmd](../auth-service/docs/flow.mmd) |

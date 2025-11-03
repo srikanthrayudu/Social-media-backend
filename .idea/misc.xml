@@ -14,6 +14,9 @@
         <option value="$PROJECT_DIR$/content-generator-testing/pom.xml" />
         <option value="$PROJECT_DIR$/content-viewer-testing/pom.xml" />
         <option value="$PROJECT_DIR$/user-service/pom.xml" />
+        <option value="$PROJECT_DIR$/eureka-service/pom.xml" />
+        <option value="$PROJECT_DIR$/messaging-service/pom.xml" />
+        <option value="$PROJECT_DIR$/eureka-server/pom.xml" />
       </list>
     </option>
   </component>

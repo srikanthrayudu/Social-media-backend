@@ -1,0 +1,457 @@
+        {
+          "name": "Actuator Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8087/actuator/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8087",
+              "path": ["actuator", "health"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
+{
+  "info": {
+    "name": "Messaging Service API",
+    "description": "REST API and WebSocket endpoints for messaging service",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Conversations",
+      "item": [
+        {
+          "name": "Create One-to-One Conversation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "user1"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ONE_TO_ONE\",\n  \"participantIds\": [\"user2\"]\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8087/api/conversations",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8087",
+              "path": ["api", "conversations"]
+            }
+          }
+        },
+        {
+          "name": "Create Group Conversation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "user1"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"GROUP\",\n  \"participantIds\": [\"user2\", \"user3\", \"user4\"],\n  \"name\": \"Team Chat\",\n  \"avatarUrl\": \"https://example.com/avatar.jpg\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8087/api/conversations",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8087",
+              "path": ["api", "conversations"]
+            }
+          }
+        },
+        {
+          "name": "Get User Conversations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "user1"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8087/api/conversations",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8087",
+              "path": ["api", "conversations"]
+            }
+          }
+        },
+        {
+          "name": "Get Conversation Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "user1"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8087/api/conversations/:conversationId",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8087",
+              "path": ["api", "conversations", ":conversationId"],
+              "variable": [
+                {
+                  "key": "conversationId",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Add Participant to Group",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "user1"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8087/api/conversations/:conversationId/participants/:participantId",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8087",
+              "path": ["api", "conversations", ":conversationId", "participants", ":participantId"],
+              "variable": [
+                {
+                  "key": "conversationId",
+                  "value": ""
+                },
+                {
+                  "key": "participantId",
+                  "value": "user5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Remove Participant from Group",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "user1"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8087/api/conversations/:conversationId/participants/:participantId",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8087",
+              "path": ["api", "conversations", ":conversationId", "participants", ":participantId"],
+              "variable": [
+                {
+                  "key": "conversationId",
+                  "value": ""
+                },
+                {
+                  "key": "participantId",
+                  "value": "user5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Conversation",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "user1"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8087/api/conversations/:conversationId",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8087",
+              "path": ["api", "conversations", ":conversationId"],
+              "variable": [
+                {
+                  "key": "conversationId",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Messages",
+      "item": [
+        {
+          "name": "Send Text Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "user1"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Hello! How are you?\",\n  \"type\": \"TEXT\",\n  \"isEncrypted\": false\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8087/api/conversations/:conversationId/messages",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8087",
+              "path": ["api", "conversations", ":conversationId", "messages"],
+              "variable": [
+                {
+                  "key": "conversationId",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Send Reply Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "user2"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"I'm doing great, thanks!\",\n  \"type\": \"TEXT\",\n  \"replyToMessageId\": \"msg123\",\n  \"isEncrypted\": false\n}"
+            },
+            "url": {
+              "raw": "http://localhost:8087/api/conversations/:conversationId/messages",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8087",
+              "path": ["api", "conversations", ":conversationId", "messages"],
+              "variable": [
+                {
+                  "key": "conversationId",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Messages (Paginated)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "user1"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8087/api/conversations/:conversationId/messages?page=0&size=50",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8087",
+              "path": ["api", "conversations", ":conversationId", "messages"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "50"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "conversationId",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mark Message as Read",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "user2"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8087/api/conversations/:conversationId/messages/:messageId/read",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8087",
+              "path": ["api", "conversations", ":conversationId", "messages", ":messageId", "read"],
+              "variable": [
+                {
+                  "key": "conversationId",
+                  "value": ""
+                },
+                {
+                  "key": "messageId",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Add Reaction",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "user2"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8087/api/conversations/:conversationId/messages/:messageId/react?emoji=👍",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8087",
+              "path": ["api", "conversations", ":conversationId", "messages", ":messageId", "react"],
+              "query": [
+                {
+                  "key": "emoji",
+                  "value": "👍"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "conversationId",
+                  "value": ""
+                },
+                {
+                  "key": "messageId",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Remove Reaction",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "user2"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8087/api/conversations/:conversationId/messages/:messageId/react",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8087",
+              "path": ["api", "conversations", ":conversationId", "messages", ":messageId", "react"],
+              "variable": [
+                {
+                  "key": "conversationId",
+                  "value": ""
+                },
+                {
+                  "key": "messageId",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Message",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "user1"
+              }
+            ],
+            "url": {
+              "raw": "http://localhost:8087/api/conversations/:conversationId/messages/:messageId",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8087",
+              "path": ["api", "conversations", ":conversationId", "messages", ":messageId"],
+              "variable": [
+                {
+                  "key": "conversationId",
+                  "value": ""
+                },
+                {
+                  "key": "messageId",
+                  "value": ""
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8087/api/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8087",
+              "path": ["api", "health"]
+            }
+          }
+        },
+

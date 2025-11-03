@@ -6,42 +6,58 @@ spring:
       mvc:
         routes:
           - id: feed
-            uri: http://feed-service:8083
+            uri: lb://feed-service
             predicates:
               - Path=/feed/**
           - id: feed-recommend
-            uri: http://feed-service:8083
+            uri: lb://feed-service
             predicates:
               - Path=/recommend/**
           - id: feed-interaction
-            uri: http://feed-service:8083
+            uri: lb://feed-service
             predicates:
               - Path=/interaction/**
           - id: media
-            uri: http://media-service:8082
+            uri: lb://media-service
             predicates:
               - Path=/media/**
           - id: auth
-            uri: http://auth-service:8084
+            uri: lb://auth-service
             predicates:
               - Path=/api/auth/**
           - id: webauthn
-            uri: http://auth-service:8084
+            uri: lb://auth-service
             predicates:
               - Path=/api/webauthn/**
           - id: users
-            uri: http://user-service:8081
+            uri: lb://user-service
             predicates:
               - Path=/users/**
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+
 server:
   port: 8080
+
+# Eureka Client Configuration for Docker
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka-server:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+    hostname: api-gateway
 
 # Actuator endpoints for health checks
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,gateway
   endpoint:
     health:
       show-details: always

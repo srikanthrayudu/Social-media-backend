@@ -52,6 +52,22 @@ services:
     ports:
       - "${ML_MODEL_PORT:-5000}:${ML_MODEL_INTERNAL_PORT:-5000}"
 
+  # ================= Service Discovery =================
+  eureka-server:
+    build: ./eureka-server
+    image: social-eureka-server:${EUREKA_SERVER_TAG:-0.0.1}
+    container_name: sb_eureka_server
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SERVER_PORT: ${EUREKA_SERVER_PORT:-8761}
+    ports:
+      - "${EUREKA_SERVER_PORT:-8761}:8761"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   # ================= Microservices =================
   user-service:
     build: ./user-service
@@ -60,6 +76,7 @@ services:
     depends_on:
       - postgres
       - redis
+      - eureka-server
     environment:
       SERVER_PORT: ${USER_SERVICE_INTERNAL_PORT:-8081}
       SPRING_REDIS_HOST: ${REDIS_HOST:-redis}
@@ -77,6 +94,10 @@ services:
       H2_CONSOLE_ENABLED: false
       APP_SECURITY_ENABLED: ${USER_SERVICE_SECURITY_ENABLED:-false}
       FEED_BASE_URL: ${FEED_BASE_URL:-http://feed-service:${FEED_SERVICE_INTERNAL_PORT:-8083}}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_CLIENT_ENABLED: "true"
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+      SPRING_APPLICATION_NAME: user-service
     ports:
       - "${USER_SERVICE_PORT:-8081}:${USER_SERVICE_INTERNAL_PORT:-8081}"
 
@@ -87,6 +108,7 @@ services:
     depends_on:
       - postgres
       - minio
+      - eureka-server
     environment:
       SERVER_PORT: ${MEDIA_SERVICE_INTERNAL_PORT:-8082}
       SPRING_DATASOURCE_URL: jdbc:postgresql://${POSTGRES_HOST:-postgres}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-mediadb}
@@ -101,6 +123,10 @@ services:
       AWS_REGION: ${AWS_REGION:-us-east-1}
       S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
       S3_BUCKET: ${S3_BUCKET:-my-media-bucket}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_CLIENT_ENABLED: "true"
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+      SPRING_APPLICATION_NAME: media-service
     ports:
       - "${MEDIA_SERVICE_PORT:-8082}:${MEDIA_SERVICE_INTERNAL_PORT:-8082}"
 
@@ -112,12 +138,17 @@ services:
       - user-service
       - media-service
       - ml-model
+      - eureka-server
     environment:
       SERVER_PORT: ${FEED_SERVICE_INTERNAL_PORT:-8083}
       APP_SECURITY_ENABLED: ${FEED_SERVICE_SECURITY_ENABLED:-false}
       FEED_ML_BASE_URL: ${FEED_ML_BASE_URL:-http://ml-model:${ML_MODEL_INTERNAL_PORT:-5000}}
       FEED_USER_BASE_URL: ${FEED_USER_BASE_URL:-http://user-service:${USER_SERVICE_INTERNAL_PORT:-8081}}
       FEED_MEDIA_BASE_URL: ${FEED_MEDIA_BASE_URL:-http://media-service:${MEDIA_SERVICE_INTERNAL_PORT:-8082}}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_CLIENT_ENABLED: "true"
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+      SPRING_APPLICATION_NAME: feed-service
     ports:
       - "${FEED_SERVICE_PORT:-8083}:${FEED_SERVICE_INTERNAL_PORT:-8083}"
 
@@ -127,6 +158,7 @@ services:
     container_name: sb_auth_service
     depends_on:
       - postgres
+      - eureka-server
     environment:
       SERVER_PORT: ${AUTH_SERVICE_INTERNAL_PORT:-8084}
       SPRING_DATASOURCE_URL: jdbc:postgresql://${POSTGRES_HOST:-postgres}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:-mediadb}
@@ -136,6 +168,10 @@ services:
       SPRING_JPA_HIBERNATE_DDL_AUTO: ${AUTH_SERVICE_DDL_AUTO:-update}
       SPRING_JPA_HIBERNATE_DIALECT: org.hibernate.dialect.PostgreSQLDialect
       H2_CONSOLE_ENABLED: false
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_CLIENT_ENABLED: "true"
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+      SPRING_APPLICATION_NAME: auth-service
     ports:
       - "${AUTH_SERVICE_PORT:-8084}:${AUTH_SERVICE_INTERNAL_PORT:-8084}"
 
@@ -144,6 +180,7 @@ services:
     image: social-api-gateway:${API_GATEWAY_TAG:-0.0.1}
     container_name: sb_api_gateway
     depends_on:
+      - eureka-server
       - auth-service
       - user-service
       - media-service
@@ -152,24 +189,10 @@ services:
       SPRING_PROFILES_ACTIVE: docker
       SERVER_PORT: ${API_GATEWAY_INTERNAL_PORT:-8080}
       JAVA_OPTS: ${API_GATEWAY_JAVA_OPTS:-}
-      # Disable Eureka/discovery when no Eureka server is available in this compose
-      EUREKA_CLIENT_ENABLED: "false"
-      SPRING_CLOUD_DISCOVERY_ENABLED: "false"
-      SPRING_CLOUD_NETFLIX_EUREKA_CLIENT_ENABLED: "false"
-      SPRING_CLOUD_NETFLIX_EUREKA_CLIENT_REGISTER_WITH_EUREKA: "false"
-      SPRING_CLOUD_NETFLIX_EUREKA_CLIENT_FETCH_REGISTRY: "false"
-      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "false"
-      # Also set Spring Application JSON as fallback
-      SPRING_APPLICATION_JSON: >-
-        {"eureka": {"client": {"enabled": false, "register-with-eureka": false, "fetch-registry": false}},
-        "spring": {"cloud": {"discovery": {"enabled": false}},
-        "autoconfigure": {"exclude": [
-          "org.springframework.cloud.netflix.eureka.EurekaClientAutoConfiguration",
-          "org.springframework.cloud.netflix.eureka.EurekaDiscoveryClientConfiguration"
-        ]}}}
-      SPRING_AUTOCONFIGURE_EXCLUDE: >-
-        org.springframework.cloud.netflix.eureka.EurekaClientAutoConfiguration,
-        org.springframework.cloud.netflix.eureka.EurekaDiscoveryClientConfiguration
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_CLIENT_ENABLED: "true"
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+      SPRING_APPLICATION_NAME: api-gateway
     ports:
       - "${API_GATEWAY_PORT:-8080}:${API_GATEWAY_INTERNAL_PORT:-8080}"
 

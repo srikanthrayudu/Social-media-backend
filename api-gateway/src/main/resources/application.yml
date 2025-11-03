@@ -6,42 +6,70 @@ spring:
       mvc:
         routes:
           - id: feed
-            uri: http://localhost:8083
+            uri: lb://feed-service
             predicates:
               - Path=/feed/**
           - id: feed-recommend
-            uri: http://localhost:8083
+            uri: lb://feed-service
             predicates:
               - Path=/recommend/**
           - id: feed-interaction
-            uri: http://localhost:8083
+            uri: lb://feed-service
             predicates:
               - Path=/interaction/**
           - id: media
-            uri: http://localhost:8082
+            uri: lb://media-service
             predicates:
               - Path=/media/**
           - id: auth
-            uri: http://localhost:8084
+            uri: lb://auth-service
             predicates:
               - Path=/api/auth/**
           - id: webauthn
-            uri: http://localhost:8084
+            uri: lb://auth-service
             predicates:
               - Path=/api/webauthn/**
           - id: users
-            uri: http://localhost:8081
+            uri: lb://user-service
             predicates:
               - Path=/users/**
+          - id: messaging-api
+            uri: lb://messaging-service
+            predicates:
+              - Path=/api/conversations/**
+          - id: messaging-websocket
+            uri: lb://messaging-service
+            predicates:
+              - Path=/ws/messages/**
+          - id: messaging-health
+            uri: lb://messaging-service
+            predicates:
+              - Path=/api/health
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+
 server:
   port: 8080
+
+# Eureka Client Configuration
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: false
+    hostname: localhost
 
 # Actuator endpoints for health checks
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,gateway
   endpoint:
     health:
       show-details: always
