@@ -84,7 +84,6 @@ public class FeedService {
             List<Reel> list = mediaServiceClient.fetchByCategory(c, 0, perCategory);
             all.addAll(list);
         }
-        // If still low, top-up with latest
         if (all.size() < approx) {
             all.addAll(mediaServiceClient.fetchLatest(approx - all.size()));
         }

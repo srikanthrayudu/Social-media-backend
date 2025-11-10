@@ -60,25 +60,24 @@ public class ReelApplicationService {
         }
 
         try {
-            // Normalize input lists
             List<String> hashtags = normalizeList(command.hashtags());
             List<String> tags = normalizeList(command.tags());
             List<String> categoryBoxes = normalizeList(command.categoryBoxes());
 
-            // Create domain aggregate
             ReelAggregate reel = ReelAggregate.createNew(
                     command.creatorId(),
                     command.title(),
                     command.description(),
                     hashtags,
                     tags,
-                    categoryBoxes
+                    categoryBoxes,
+                    command.language(),
+                    command.visibility(),
+                    command.location()
             );
 
-            // Save initial state
             reel = reelRepository.save(reel);
 
-            // Process media file
             String originalName = file.getOriginalFilename() != null ?
                     file.getOriginalFilename() : "video.mp4";
             String contentType = file.getContentType() != null ?
@@ -87,7 +86,6 @@ public class ReelApplicationService {
             Path tmpVideo = Files.createTempFile("upload-", "-" + originalName);
             file.transferTo(tmpVideo);
 
-            // Probe duration
             long duration = 0L;
             try {
                 duration = thumbnailService.probeDurationSeconds(tmpVideo);
@@ -95,19 +93,15 @@ public class ReelApplicationService {
                 log.warn("Failed to probe duration: {}", e.getMessage());
             }
 
-            // Upload to storage
             String mediaUrl = storageService.uploadFile("media/" + reel.getId(), tmpVideo, contentType);
 
-            // Generate and upload thumbnail
             long atSec = duration > 2 ? Math.max(1, duration / 3) : 1;
             Path thumb = thumbnailService.generateThumbnail(tmpVideo, atSec);
             String thumbUrl = storageService.uploadFile("thumbs/" + reel.getId(), thumb, MediaType.IMAGE_JPEG_VALUE);
 
-            // Update aggregate
             reel.markAsReady(mediaUrl, thumbUrl, duration);
             reel = reelRepository.save(reel);
 
-            // Cleanup
             Files.deleteIfExists(tmpVideo);
             Files.deleteIfExists(thumb);
 
@@ -197,6 +191,9 @@ public class ReelApplicationService {
 
         for (int i = 0; i < n; i++) {
             String category = cats[rnd.nextInt(cats.length)];
+            String[] languages = new String[]{"en", "es", "fr", "de", "hi", "ja"};
+            String[] visibilities = new String[]{"PUBLIC", "PRIVATE", "UNLISTED"};
+            String[] locations = new String[]{"New York", "Los Angeles", "London", "Tokyo", "Mumbai", "Paris"};
 
             ReelAggregate reel = ReelAggregate.createNew(
                     "demo",
@@ -204,7 +201,10 @@ public class ReelApplicationService {
                     "Auto-generated demo media",
                     List.of("#demo", "#" + category),
                     List.of("demo"),
-                    List.of(category)
+                    List.of(category),
+                    languages[rnd.nextInt(languages.length)],
+                    visibilities[rnd.nextInt(visibilities.length)],
+                    locations[rnd.nextInt(locations.length)]
             );
 
             // Simulate ready state with fake URLs

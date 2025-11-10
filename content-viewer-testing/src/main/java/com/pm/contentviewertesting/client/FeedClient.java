@@ -24,7 +24,7 @@ public class FeedClient {
     @Value("${viewer.base-url:http://localhost:8083}")
     private String baseUrl;
 
-    @Value("${viewer.use-gateway:false}")
+    @Value("${viewer.use-gateway:true}")
     private boolean useGateway;
 
     @Value("${viewer.gateway-base-url:http://localhost:8080}")

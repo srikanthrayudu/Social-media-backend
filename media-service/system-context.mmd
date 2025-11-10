@@ -1,0 +1,118 @@
+%% Media Service - System Context Diagram
+%% Shows how the media service fits into the larger system
+
+graph TB
+    subgraph "External World"
+        USER[👤 End Users<br/>Web/Mobile Clients]
+        ADMIN[👨‍💼 Administrators<br/>Backend Tools]
+    end
+
+    subgraph "API Gateway Layer :8080"
+        GATEWAY[API Gateway<br/>Routing & Load Balancing]
+        AUTH[Authentication<br/>JWT Validation]
+    end
+
+    subgraph "Service Discovery"
+        EUREKA[☁️ Eureka Server<br/>:8761<br/>Service Registry]
+    end
+
+    subgraph "Core Microservices"
+        subgraph "Media Service :8082"
+            MEDIA_API[📹 Media Controller<br/>REST API]
+            MEDIA_LOGIC[Business Logic<br/>ReelAggregate]
+            MEDIA_STORE[Storage Layer<br/>Local/S3]
+        end
+
+        AUTH_SVC[🔐 Auth Service<br/>:8081<br/>User Management]
+        FEED_SVC[📱 Feed Service<br/>:8083<br/>Content Delivery]
+        USER_SVC[👥 User Service<br/>User Profiles]
+    end
+
+    subgraph "Data Storage"
+        DB_MEDIA[(💾 Media DB<br/>H2/PostgreSQL<br/>Reel metadata)]
+        FS[📁 Local Storage<br/>./media-storage<br/>Videos & Thumbnails]
+        S3[☁️ AWS S3<br/>Cloud Storage<br/>Production Media]
+    end
+
+    subgraph "External Services"
+        FFMPEG[🎬 FFmpeg<br/>Video Processing<br/>Thumbnail Generation]
+        CDN[🌐 CDN<br/>Content Delivery<br/>Cloudflare/CloudFront]
+    end
+
+    subgraph "Monitoring & Logging"
+        HEALTH[❤️ Health Checks<br/>/actuator/health]
+        METRICS[📊 Metrics<br/>/actuator/metrics]
+        LOGS[📝 Application Logs<br/>Log Files]
+    end
+
+    %% User Interactions
+    USER -->|1. HTTP/HTTPS| GATEWAY
+    ADMIN -->|Management API| GATEWAY
+
+    %% Gateway Routing
+    GATEWAY -->|/media/**| MEDIA_API
+    GATEWAY -->|/auth/**| AUTH_SVC
+    GATEWAY -->|/feed/**| FEED_SVC
+    GATEWAY -.->|Validate Token| AUTH
+
+    %% Service Discovery
+    MEDIA_API -.->|Register| EUREKA
+    AUTH_SVC -.->|Register| EUREKA
+    FEED_SVC -.->|Register| EUREKA
+    GATEWAY -.->|Discover| EUREKA
+
+    %% Media Service Internal Flow
+    MEDIA_API -->|2. Process Request| MEDIA_LOGIC
+    MEDIA_LOGIC -->|3. Save Metadata| DB_MEDIA
+    MEDIA_LOGIC -->|4. Store Files| MEDIA_STORE
+
+    %% Storage Options
+    MEDIA_STORE -->|Dev Mode| FS
+    MEDIA_STORE -->|Production| S3
+
+    %% Media Processing
+    MEDIA_LOGIC -->|5. Generate Thumbnail| FFMPEG
+    FFMPEG -.->|Extract Frame| FFMPEG
+
+    %% CDN Integration
+    S3 -.->|Serve via CDN| CDN
+    CDN -.->|Fast Delivery| USER
+
+    %% Inter-Service Communication
+    FEED_SVC -->|Get Reels| MEDIA_API
+    AUTH_SVC -.->|Validate Creator| USER_SVC
+    MEDIA_API -.->|Verify User| AUTH_SVC
+
+    %% Monitoring
+    MEDIA_API -->|Health Status| HEALTH
+    MEDIA_API -->|Performance Data| METRICS
+    MEDIA_API -->|Error Logs| LOGS
+
+    ADMIN -.->|Monitor| HEALTH
+    ADMIN -.->|View Metrics| METRICS
+    ADMIN -.->|Check Logs| LOGS
+
+    %% Styling
+    classDef userClass fill:#e3f2fd,stroke:#1976d2,stroke-width:3px
+    classDef gatewayClass fill:#fff3e0,stroke:#f57c00,stroke-width:2px
+    classDef serviceClass fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px
+    classDef storageClass fill:#e8f5e9,stroke:#388e3c,stroke-width:2px
+    classDef externalClass fill:#fce4ec,stroke:#c2185b,stroke-width:2px
+    classDef monitorClass fill:#fff9c4,stroke:#f9a825,stroke-width:2px
+    classDef discoveryClass fill:#e0f2f1,stroke:#00796b,stroke-width:2px
+
+    class USER,ADMIN userClass
+    class GATEWAY,AUTH gatewayClass
+    class MEDIA_API,MEDIA_LOGIC,MEDIA_STORE,AUTH_SVC,FEED_SVC,USER_SVC serviceClass
+    class DB_MEDIA,FS,S3 storageClass
+    class FFMPEG,CDN externalClass
+    class HEALTH,METRICS,LOGS monitorClass
+    class EUREKA discoveryClass
+
+    %% Notes
+    note1[📌 Upload Flow:<br/>1. User uploads video via Gateway<br/>2. Media Service processes file<br/>3. Stores in DB & S3/Local<br/>4. Generates thumbnail with FFmpeg<br/>5. Returns success response]
+    note2[📌 Consumption Flow:<br/>1. Feed Service queries Media API<br/>2. Gets reel metadata & URLs<br/>3. Serves to users<br/>4. CDN delivers media files]
+
+    style note1 fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    style note2 fill:#f1f8e9,stroke:#558b2f,stroke-width:2px
+

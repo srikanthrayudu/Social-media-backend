@@ -61,7 +61,8 @@ public class ReelAggregate {
      */
     public static ReelAggregate createNew(String creatorId, String title, String description,
                                           List<String> hashtags, List<String> tags,
-                                          List<String> categoryBoxes) {
+                                          List<String> categoryBoxes, String language,
+                                          String visibility, String location) {
         validateCreatorId(creatorId);
         validateTitle(title);
 
@@ -73,7 +74,10 @@ public class ReelAggregate {
             tags != null ? new ArrayList<>(tags) : new ArrayList<>(),
             categoryBoxes != null ? new ArrayList<>(categoryBoxes) : new ArrayList<>(),
             0L,
-            "seconds"
+            "seconds",
+            language,
+            visibility,
+            location
         );
 
         return new ReelAggregate(
@@ -148,7 +152,6 @@ public class ReelAggregate {
         }
     }
 
-    // Getters
 
     public Long getId() {
         return id;
@@ -188,6 +191,18 @@ public class ReelAggregate {
 
     public String getDurationUnit() {
         return metadata != null ? metadata.getDurationUnit() : "seconds";
+    }
+
+    public String getLanguage() {
+        return metadata != null ? metadata.getLanguage() : null;
+    }
+
+    public String getVisibility() {
+        return metadata != null ? metadata.getVisibility() : "PUBLIC";
+    }
+
+    public String getLocation() {
+        return metadata != null ? metadata.getLocation() : null;
     }
 
     public String getMediaUrl() {

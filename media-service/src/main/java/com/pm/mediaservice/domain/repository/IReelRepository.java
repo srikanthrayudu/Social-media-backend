@@ -24,5 +24,7 @@ public interface IReelRepository {
     Page<ReelAggregate> findByCategory(String category, Pageable pageable);
 
     Page<ReelAggregate> findByCreator(String creatorId, Pageable pageable);
+
+    void deleteAll();
 }
 

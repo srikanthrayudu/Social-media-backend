@@ -48,7 +48,6 @@ public class User {
     @Column(nullable = false)
     private boolean demoUser = false;
 
-    // JSONB: category -> weight (Postgres dialect maps to jsonb)
     @JdbcTypeCode(SqlTypes.JSON)
     private Map<String, Double> categoryWeights = new HashMap<>();
 
@@ -60,7 +59,6 @@ public class User {
     @Column(nullable = false)
     private Instant updatedAt;
 
-    // Getters and setters
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 

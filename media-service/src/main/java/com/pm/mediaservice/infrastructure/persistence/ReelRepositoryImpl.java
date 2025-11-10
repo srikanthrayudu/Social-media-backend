@@ -50,5 +50,10 @@ public class ReelRepositoryImpl implements IReelRepository {
     public Page<ReelAggregate> findByCreator(String creatorId, Pageable pageable) {
         return jpaRepository.findByCreator(creatorId, pageable);
     }
+
+    @Override
+    public void deleteAll() {
+        jpaRepository.deleteAll();
+    }
 }
 

@@ -38,11 +38,18 @@ public class MediaMetadata {
 
     private String durationUnit = "seconds";
 
+    private String language;
+
+    private String visibility = "PUBLIC";
+
+    private String location;
+
     public MediaMetadata() {
     }
 
     public MediaMetadata(String title, String description, String type, List<String> hashtags,
-                         List<String> tags, List<String> categoryBoxes, long duration, String durationUnit) {
+                         List<String> tags, List<String> categoryBoxes, long duration, String durationUnit,
+                         String language, String visibility, String location) {
         this.title = title;
         this.description = description;
         this.type = type;
@@ -51,6 +58,9 @@ public class MediaMetadata {
         this.categoryBoxes = categoryBoxes != null ? categoryBoxes : new ArrayList<>();
         this.duration = duration;
         this.durationUnit = durationUnit;
+        this.language = language;
+        this.visibility = visibility != null ? visibility : "PUBLIC";
+        this.location = location;
     }
 
     public String getTitle() {
@@ -115,6 +125,30 @@ public class MediaMetadata {
 
     public void setDurationUnit(String durationUnit) {
         this.durationUnit = durationUnit;
+    }
+
+    public String getLanguage() {
+        return language;
+    }
+
+    public void setLanguage(String language) {
+        this.language = language;
+    }
+
+    public String getVisibility() {
+        return visibility;
+    }
+
+    public void setVisibility(String visibility) {
+        this.visibility = visibility;
+    }
+
+    public String getLocation() {
+        return location;
+    }
+
+    public void setLocation(String location) {
+        this.location = location;
     }
 }
 

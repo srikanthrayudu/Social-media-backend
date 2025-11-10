@@ -10,6 +10,7 @@
         <module name="content-generator-testing" />
         <module name="auth-service" />
         <module name="messaging-service" />
+        <module name="ml-model-v2" />
         <module name="content-viewer-testing" />
         <module name="feed-service" />
         <module name="media-service" />
@@ -29,6 +30,7 @@
       <module name="feed-service" options="-parameters" />
       <module name="media-service" options="-parameters" />
       <module name="messaging-service" options="-parameters" />
+      <module name="ml-model-v2" options="-parameters" />
       <module name="user-service" options="-parameters" />
     </option>
   </component>

@@ -1,0 +1,121 @@
+%% Media Service - Upload Flow Diagram
+%% This diagram shows the complete flow of uploading a reel
+
+sequenceDiagram
+    participant Client as Client<br/>(Web/Mobile)
+    participant Gateway as API Gateway<br/>:8080
+    participant Controller as MediaController<br/>(Presentation)
+    participant AppService as ReelApplicationService<br/>(Application)
+    participant Aggregate as ReelAggregate<br/>(Domain)
+    participant Repository as ReelRepository<br/>(Infrastructure)
+    participant DB as Database
+    participant Storage as StorageService<br/>(S3/Local)
+    participant Thumbnail as ThumbnailService<br/>(FFmpeg)
+    participant DomainService as ReelDomainService
+
+    rect rgb(240, 248, 255)
+        Note over Client,Gateway: Phase 1: Request Validation
+        Client->>Gateway: POST /media/reels<br/>multipart/form-data<br/>(file, creatorId, title, metadata)
+        Gateway->>Controller: Route request
+        Controller->>Controller: Validate input<br/>(NotBlank, file not empty)
+        alt Invalid Input
+            Controller-->>Client: 400 Bad Request
+        end
+    end
+
+    rect rgb(255, 250, 240)
+        Note over Controller,AppService: Phase 2: Request Mapping
+        Controller->>AppService: uploadReel(file, command)
+        AppService->>AppService: normalizeList(hashtags, tags, categories)
+        AppService->>AppService: Extract file metadata<br/>(name, contentType)
+    end
+
+    rect rgb(240, 255, 240)
+        Note over AppService,DB: Phase 3: Domain Object Creation
+        AppService->>Aggregate: createNew(creatorId, title,<br/>description, hashtags, tags, categories)
+        Aggregate->>Aggregate: validateCreatorId()
+        Aggregate->>Aggregate: validateTitle()
+        Aggregate->>Aggregate: Create MediaMetadata
+        Aggregate->>Aggregate: Create CreatorInfo
+        Aggregate->>Aggregate: Initialize InteractionStats
+        Aggregate->>Aggregate: Set status = UPLOADING
+        Aggregate->>Aggregate: Set uploadTimestamp
+        Aggregate-->>AppService: Return new ReelAggregate
+
+        AppService->>Repository: save(reel)
+        Repository->>DB: INSERT INTO reels<br/>INSERT INTO reel_hashtags<br/>INSERT INTO reel_tags<br/>INSERT INTO reel_category_boxes
+        DB-->>Repository: Success (returns with ID)
+        Repository-->>AppService: ReelAggregate with ID
+    end
+
+    rect rgb(255, 245, 250)
+        Note over AppService,Thumbnail: Phase 4: Media Processing
+        AppService->>AppService: Save file to temp location
+        AppService->>Thumbnail: probeDurationSeconds(tmpVideo)
+        Thumbnail->>Thumbnail: Execute FFmpeg probe
+        Thumbnail-->>AppService: duration (45 seconds)
+
+        AppService->>Storage: uploadFile("media/{id}", tmpVideo, contentType)
+        Storage->>Storage: Generate unique key
+        alt Local Storage
+            Storage->>Storage: Copy file to local directory
+        else S3 Storage
+            Storage->>Storage: Upload to S3 bucket
+        end
+        Storage-->>AppService: mediaUrl
+
+        AppService->>Thumbnail: generateThumbnail(tmpVideo)
+        Thumbnail->>Thumbnail: Execute FFmpeg<br/>(extract frame at 1s)
+        Thumbnail-->>AppService: thumbnail bytes
+
+        AppService->>Storage: uploadBytes("thumbnails/{id}", bytes, "image/jpeg")
+        Storage->>Storage: Save thumbnail
+        Storage-->>AppService: thumbnailUrl
+
+        AppService->>AppService: Clean up temp files
+    end
+
+    rect rgb(255, 250, 240)
+        Note over AppService,DB: Phase 5: Mark as Ready
+        AppService->>Aggregate: markAsReady(mediaUrl,<br/>thumbnailUrl, duration)
+        Aggregate->>Aggregate: Validate status == UPLOADING
+        Aggregate->>Aggregate: Set mediaUrls
+        Aggregate->>Aggregate: Set duration
+        Aggregate->>Aggregate: Set status = READY
+        Aggregate-->>AppService: Updated ReelAggregate
+
+        AppService->>DomainService: calculateEngagementScore(reel)
+        DomainService->>DomainService: score = (views*1) + (likes*5) + (shares*10)
+        DomainService-->>AppService: score (0.0 initially)
+
+        AppService->>Aggregate: updateScore(0.0)
+        Aggregate-->>AppService: Updated ReelAggregate
+
+        AppService->>Repository: save(reel)
+        Repository->>DB: UPDATE reels SET<br/>status='READY',<br/>media_urls_media_url=?,<br/>media_urls_thumbnail_url=?,<br/>metadata_duration=?<br/>WHERE id=?
+        DB-->>Repository: Success
+        Repository-->>AppService: Updated ReelAggregate
+    end
+
+    rect rgb(240, 248, 255)
+        Note over AppService,Client: Phase 6: Response
+        AppService->>AppService: Map to ReelResponse DTO
+        AppService-->>Controller: ReelResponse
+        Controller->>Controller: Create Location header<br/>/media/reels/{id}
+        Controller-->>Gateway: 201 Created<br/>ReelResponse JSON
+        Gateway-->>Client: 201 Created<br/>{id, creatorId, title,<br/>mediaUrl, thumbnailUrl, ...}
+    end
+
+    rect rgb(255, 240, 240)
+        Note over Controller,Client: Error Handling (if any phase fails)
+        alt Processing Failure
+            AppService->>Aggregate: markAsFailed()
+            Aggregate->>Aggregate: Set status = FAILED
+            AppService->>Repository: save(reel)
+            Repository->>DB: UPDATE reels SET status='FAILED'
+            AppService-->>Controller: Throw Exception
+            Controller->>Controller: GlobalExceptionHandler
+            Controller-->>Client: 500 Internal Server Error
+        end
+    end
+

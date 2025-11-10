@@ -1,23 +1,19 @@
-# Exclude heavy and local-only files from the Docker build context
-.venv/
-venv/
-__pycache__/
+__pycache__
 *.pyc
 *.pyo
 *.pyd
-
-# VCS/IDE
-.git/
+.Python
+*.so
+*.egg
+*.egg-info
+dist
+build
+.venv
+venv
+.git
 .gitignore
-.idea/
-.vscode/
-*.iml
-
-# OS
+*.md
 .DS_Store
-Thumbs.db
-
-# Tests and dev-only
-client-test.py
-readme.md
+.pytest_cache
+*.log
 

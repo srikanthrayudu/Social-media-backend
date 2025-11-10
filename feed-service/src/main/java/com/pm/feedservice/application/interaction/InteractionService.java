@@ -19,13 +19,6 @@ public class InteractionService {
     public void processInteraction(InteractionRequest request) {
         log.info("Processing interaction: userId={}, reelId={}, type={}",
                 request.getUserId(), request.getReelId(), request.getType());
-
-        // Placeholder for interaction processing logic
-        // In a full implementation, this would:
-        // 1. Validate the interaction
-        // 2. Update analytics/metrics
-        // 3. Potentially update ML model feedback
-        // 4. Update user preferences
     }
 
     /**
@@ -39,9 +32,8 @@ public class InteractionService {
      * Record a specific interaction type.
      */
     public void recordInteraction(String userId, String reelId, InteractionType type, Object value) {
-        log.debug("Recording interaction: user={}, reel={}, type={}, value={}",
+        log.info("Recording interaction: userId={}, reelId={}, type={}, value={}",
                 userId, reelId, type, value);
-        // Placeholder for recording logic
     }
 }
 

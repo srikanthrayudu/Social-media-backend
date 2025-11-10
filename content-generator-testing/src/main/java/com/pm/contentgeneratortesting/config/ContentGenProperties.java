@@ -16,6 +16,16 @@ public class ContentGenProperties {
     private boolean useGateway = false;
     private String gatewayBaseUrl = "http://localhost:8080";
 
+    // Authentication
+    private String apiKey;  // API key for testing mode (bypasses JWT)
+    private String jwtToken;  // JWT token for production mode
+
+    // Auth-service configuration
+    private String authServiceUrl = "http://localhost:8084";  // Direct auth-service URL
+    private boolean authenticateFirst = true;  // Authenticate before uploading
+    private String authUsername = "demo";  // Username for authentication
+    private String authPassword = "demo";  // Password for authentication
+
     public String getBaseUrl() { return baseUrl; }
     public void setBaseUrl(String baseUrl) { this.baseUrl = baseUrl; }
 
@@ -42,6 +52,25 @@ public class ContentGenProperties {
 
     public String getGatewayBaseUrl() { return gatewayBaseUrl; }
     public void setGatewayBaseUrl(String gatewayBaseUrl) { this.gatewayBaseUrl = gatewayBaseUrl; }
+
+    public String getApiKey() { return apiKey; }
+    public void setApiKey(String apiKey) { this.apiKey = apiKey; }
+
+    public String getJwtToken() { return jwtToken; }
+    public void setJwtToken(String jwtToken) { this.jwtToken = jwtToken; }
+
+    public String getAuthServiceUrl() { return authServiceUrl; }
+    public void setAuthServiceUrl(String authServiceUrl) { this.authServiceUrl = authServiceUrl; }
+
+    public boolean isAuthenticateFirst() { return authenticateFirst; }
+    public void setAuthenticateFirst(boolean authenticateFirst) { this.authenticateFirst = authenticateFirst; }
+
+    public String getAuthUsername() { return authUsername; }
+    public void setAuthUsername(String authUsername) { this.authUsername = authUsername; }
+
+    public String getAuthPassword() { return authPassword; }
+    public void setAuthPassword(String authPassword) { this.authPassword = authPassword; }
+
 
     public String fullUploadUrl() {
         String selectedBase = useGateway ? gatewayBaseUrl : baseUrl;

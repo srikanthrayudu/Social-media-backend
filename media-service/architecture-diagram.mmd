@@ -1,0 +1,143 @@
+%% Media Service - Architecture Diagram
+%% This diagram shows the complete architecture of the media service
+
+graph TB
+    subgraph "External Clients"
+        CLIENT[Client Applications<br/>Web/Mobile]
+    end
+
+    subgraph "API Gateway Layer"
+        GATEWAY[API Gateway<br/>:8080]
+    end
+
+    subgraph "Media Service :8082"
+
+        subgraph "Presentation Layer"
+            CONTROLLER[MediaController<br/>REST Endpoints]
+        end
+
+        subgraph "Application Layer"
+            APP_SERVICE[ReelApplicationService<br/>Use Case Orchestration]
+            MAPPER[ReelApplicationMapper<br/>DTO Conversion]
+            DTO1[UploadReelCommand]
+            DTO2[RecordInteractionCommand]
+            DTO3[ReelResponse]
+        end
+
+        subgraph "Domain Layer"
+            AGGREGATE[ReelAggregate<br/>Aggregate Root]
+            VO1[CreatorInfo<br/>Value Object]
+            VO2[MediaMetadata<br/>Value Object]
+            VO3[MediaUrls<br/>Value Object]
+            VO4[InteractionStats<br/>Value Object]
+            ENUM[ProcessingStatus<br/>Enum]
+            DOMAIN_SVC[ReelDomainService<br/>Domain Logic]
+            REPO_INTERFACE[IReelRepository<br/>Interface]
+        end
+
+        subgraph "Infrastructure Layer"
+            REPO_IMPL[ReelRepositoryImpl<br/>Implementation]
+            JPA_REPO[ReelJpaRepository<br/>Spring Data JPA]
+
+            STORAGE_INTERFACE[IStorageService<br/>Interface]
+            LOCAL_STORAGE[LocalStorageServiceImpl]
+            S3_STORAGE[S3StorageServiceImpl]
+
+            THUMBNAIL_INTERFACE[IThumbnailService<br/>Interface]
+            THUMBNAIL_IMPL[ThumbnailServiceImpl<br/>FFmpeg]
+
+            EXCEPTION[GlobalExceptionHandler]
+            HEALTH[MediaHealthIndicator]
+        end
+    end
+
+    subgraph "External Services"
+        EUREKA[Eureka Server<br/>Service Discovery<br/>:8761]
+        USER_SVC[User Service<br/>:8081]
+        FEED_SVC[Feed Service<br/>:8083]
+    end
+
+    subgraph "Data Storage"
+        DB[(Database<br/>H2/PostgreSQL)]
+        FS[Local File System<br/>./media-storage]
+        S3[AWS S3<br/>Cloud Storage]
+    end
+
+    subgraph "External Tools"
+        FFMPEG[FFmpeg<br/>Media Processing]
+    end
+
+    %% Client connections
+    CLIENT -->|HTTP Requests| GATEWAY
+    GATEWAY -->|Routes /media/**| CONTROLLER
+
+    %% Presentation to Application
+    CONTROLLER -->|Orchestrate| APP_SERVICE
+    APP_SERVICE -->|Uses| MAPPER
+    MAPPER -.->|Creates| DTO1
+    MAPPER -.->|Creates| DTO2
+    MAPPER -.->|Creates| DTO3
+
+    %% Application to Domain
+    APP_SERVICE -->|Calls| AGGREGATE
+    APP_SERVICE -->|Uses| DOMAIN_SVC
+    APP_SERVICE -->|Depends on| REPO_INTERFACE
+
+    %% Domain Model Relationships
+    AGGREGATE -->|Contains| VO1
+    AGGREGATE -->|Contains| VO2
+    AGGREGATE -->|Contains| VO3
+    AGGREGATE -->|Contains| VO4
+    AGGREGATE -->|Has| ENUM
+
+    %% Domain to Infrastructure
+    REPO_INTERFACE -.->|Implemented by| REPO_IMPL
+    REPO_IMPL -->|Uses| JPA_REPO
+    APP_SERVICE -->|Depends on| STORAGE_INTERFACE
+    APP_SERVICE -->|Depends on| THUMBNAIL_INTERFACE
+
+    %% Infrastructure Implementations
+    STORAGE_INTERFACE -.->|Implemented by| LOCAL_STORAGE
+    STORAGE_INTERFACE -.->|Implemented by| S3_STORAGE
+    THUMBNAIL_INTERFACE -.->|Implemented by| THUMBNAIL_IMPL
+
+    %% Persistence
+    JPA_REPO -->|CRUD Operations| DB
+
+    %% Storage
+    LOCAL_STORAGE -->|Writes/Reads| FS
+    S3_STORAGE -->|Uploads/Downloads| S3
+
+    %% Media Processing
+    THUMBNAIL_IMPL -->|Executes| FFMPEG
+
+    %% Exception Handling
+    CONTROLLER -.->|Catches| EXCEPTION
+
+    %% Health Checks
+    HEALTH -->|Checks| STORAGE_INTERFACE
+    HEALTH -->|Checks| DB
+
+    %% Service Discovery
+    GATEWAY -.->|Discovers| EUREKA
+    CONTROLLER -.->|Registers with| EUREKA
+
+    %% Inter-service Communication
+    APP_SERVICE -.->|May call| USER_SVC
+    FEED_SVC -.->|Consumes from| CONTROLLER
+
+    %% Styling
+    classDef presentation fill:#e1f5ff,stroke:#01579b,stroke-width:2px
+    classDef application fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef domain fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef infrastructure fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    classDef external fill:#fce4ec,stroke:#880e4f,stroke-width:2px
+    classDef storage fill:#f1f8e9,stroke:#33691e,stroke-width:2px
+
+    class CONTROLLER presentation
+    class APP_SERVICE,MAPPER,DTO1,DTO2,DTO3 application
+    class AGGREGATE,VO1,VO2,VO3,VO4,ENUM,DOMAIN_SVC,REPO_INTERFACE domain
+    class REPO_IMPL,JPA_REPO,STORAGE_INTERFACE,LOCAL_STORAGE,S3_STORAGE,THUMBNAIL_INTERFACE,THUMBNAIL_IMPL,EXCEPTION,HEALTH infrastructure
+    class CLIENT,GATEWAY,EUREKA,USER_SVC,FEED_SVC,FFMPEG external
+    class DB,FS,S3 storage
+

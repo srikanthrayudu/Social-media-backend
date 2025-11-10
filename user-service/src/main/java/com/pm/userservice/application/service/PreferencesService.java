@@ -11,12 +11,14 @@ import com.pm.userservice.infrastructure.repository.UserRepository;
 import com.pm.userservice.infrastructure.repository.PreferencesRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
@@ -32,6 +34,9 @@ public class PreferencesService {
     private final UserRepository userRepository;
     private final ApplicationEventPublisher events;
     private final RestTemplate restTemplate;
+
+    @Value("${feed.base.url:http://localhost:8083}")
+    private String feedBaseUrl;
 
     public PreferencesService(PreferencesRepository preferencesRepository,
                             UserRepository userRepository,
@@ -154,14 +159,15 @@ public class PreferencesService {
         return weights != null ? weights.getCopy() : new HashMap<>();
     }
 
+    @Async("webhookExecutor")
     private void notifyFeedService(Long userId, Map<String, Double> categoryWeights) {
         try {
-            String baseUrl = System.getProperty("feed.baseUrl",
-                System.getenv().getOrDefault("FEED_BASE_URL", "http://localhost:8083"));
-            String url = baseUrl + "/users/" + userId + "/categories";
+            String url = feedBaseUrl + "/users/" + userId + "/categories";
 
             HttpHeaders headers = new HttpHeaders();
             headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.set("X-Webhook-Event", "category_weights_updated");
+            headers.set("X-Webhook-Source", "user-service");
 
             Map<String, Object> body = new HashMap<>();
             body.put("categoryWeights", categoryWeights);
@@ -170,10 +176,10 @@ public class PreferencesService {
             HttpEntity<Map<String, Object>> entity = new HttpEntity<>(body, headers);
             restTemplate.postForEntity(url, entity, Void.class);
 
-            log.info("Preferences Service notified Feed Service for user {} categories ({} entries)",
+            log.info("Webhook: Notified Feed Service for user {} categories ({} entries)",
                     userId, categoryWeights.size());
         } catch (Exception ex) {
-            log.warn("Preferences Service failed to notify Feed Service for user {}: {}",
+            log.warn("Webhook: Failed to notify Feed Service for user {}: {}",
                     userId, ex.getMessage());
         }
     }
@@ -194,4 +200,3 @@ public class PreferencesService {
         );
     }
 }
-

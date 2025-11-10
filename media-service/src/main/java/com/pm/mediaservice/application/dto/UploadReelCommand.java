@@ -11,6 +11,9 @@ public record UploadReelCommand(
         String description,
         List<String> hashtags,
         List<String> tags,
-        List<String> categoryBoxes
+        List<String> categoryBoxes,
+        String language,
+        String visibility,
+        String location
 ) {}
 

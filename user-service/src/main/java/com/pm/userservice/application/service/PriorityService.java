@@ -41,10 +41,8 @@ public class PriorityService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("User not found"));
 
-        // Delete all existing priorities for this user
         priorityRepository.deleteByUser_Id(userId);
 
-        // Create new priorities
         if (req.priorities != null) {
             for (UserDtos.PriorityUpsertItem item : req.priorities) {
                 UserPriority priority = new UserPriority();

@@ -1,0 +1,59 @@
+version: '3.8'
+
+# This override mounts a host-installed Linux JDK 25 into each Java service container
+# and sets JAVA_HOME/PATH so the container uses the host JDK at runtime.
+# Usage:
+# 1) Ensure HOST_JAVA_HOME points to your Linux JDK 25 directory (no trailing slash), e.g.:
+#    export HOST_JAVA_HOME=/usr/lib/jvm/jdk-25  (if running in Linux/WSL)
+# 2) Run compose with this override:
+#    docker compose -f docker-compose.yml -f docker-compose.localjdk.yml up -d
+
+services:
+  eureka-server:
+    environment:
+      - "JAVA_HOME=/opt/local-jdk-25"
+      - "PATH=/opt/local-jdk-25/bin:$$PATH"
+    volumes:
+      - "${HOST_JAVA_HOME:-/usr/lib/jvm/jdk-25}:/opt/local-jdk-25:ro"
+
+  api-gateway:
+    environment:
+      - "JAVA_HOME=/opt/local-jdk-25"
+      - "PATH=/opt/local-jdk-25/bin:$$PATH"
+    volumes:
+      - "${HOST_JAVA_HOME:-/usr/lib/jvm/jdk-25}:/opt/local-jdk-25:ro"
+
+  auth-service:
+    environment:
+      - "JAVA_HOME=/opt/local-jdk-25"
+      - "PATH=/opt/local-jdk-25/bin:$$PATH"
+    volumes:
+      - "${HOST_JAVA_HOME:-/usr/lib/jvm/jdk-25}:/opt/local-jdk-25:ro"
+
+  user-service:
+    environment:
+      - "JAVA_HOME=/opt/local-jdk-25"
+      - "PATH=/opt/local-jdk-25/bin:$$PATH"
+    volumes:
+      - "${HOST_JAVA_HOME:-/usr/lib/jvm/jdk-25}:/opt/local-jdk-25:ro"
+
+  media-service:
+    environment:
+      - "JAVA_HOME=/opt/local-jdk-25"
+      - "PATH=/opt/local-jdk-25/bin:$$PATH"
+    volumes:
+      - "${HOST_JAVA_HOME:-/usr/lib/jvm/jdk-25}:/opt/local-jdk-25:ro"
+
+  feed-service:
+    environment:
+      - "JAVA_HOME=/opt/local-jdk-25"
+      - "PATH=/opt/local-jdk-25/bin:$$PATH"
+    volumes:
+      - "${HOST_JAVA_HOME:-/usr/lib/jvm/jdk-25}:/opt/local-jdk-25:ro"
+
+  messaging-service:
+    environment:
+      - "JAVA_HOME=/opt/local-jdk-25"
+      - "PATH=/opt/local-jdk-25/bin:$$PATH"
+    volumes:
+      - "${HOST_JAVA_HOME:-/usr/lib/jvm/jdk-25}:/opt/local-jdk-25:ro"

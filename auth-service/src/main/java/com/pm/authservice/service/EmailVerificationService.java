@@ -49,7 +49,6 @@ public class EmailVerificationService {
 
         String base = appBaseUrl == null ? "" : appBaseUrl;
         String link = base + "/api/auth/verify-email?token=" + evt.getToken();
-        // In production, send via SMTP/email provider
         log.info("Verification link for {}: {}", email, link);
     }
 

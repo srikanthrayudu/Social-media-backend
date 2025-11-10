@@ -1,101 +1,125 @@
 # API Gateway
 
-Spring Cloud API Gateway module (with Eureka Server dependency present).
+Spring Cloud API Gateway - Single entry point for all microservices.
 
-Current repo state:
-- Spring Boot app exists, but no Gateway route configuration files are provided in `src/main/resources`.
-- Eureka Server dependency is present; enabling it typically requires `@EnableEurekaServer` and appropriate properties.
+## Current Status
+✅ **FULLY CONFIGURED AND OPERATIONAL**
 
-This README provides guidance/examples to wire it up when you are ready.
+- Spring Boot app with complete Gateway route configuration
+- Eureka Client enabled for service discovery
+- JWT authentication configured
+- Security filters implemented (JWT, Rate Limiting, Testing Mode)
+- All microservice routes configured (4 services)
+- CORS and actuator endpoints enabled
 
-## Tech stack
+See [API_GATEWAY_CONFIGURATION.md](./API_GATEWAY_CONFIGURATION.md) for comprehensive documentation.
+
+## Tech Stack
 - Java 25
-- Spring Boot 3.5
-- Spring Cloud 2025.0 (Gateway MVC, Eureka Server)
-- Spring Security (dependency is present; no explicit config yet)
+- Spring Boot 3.5.6
+- Spring Cloud 2025.0.0 (Gateway MVC Server)
+- Spring Cloud Netflix Eureka Client
+- Spring Security with JWT
+- SpringDoc OpenAPI 2.6.0
 
-## Getting started
-Prerequisites:
+## Configured Routes
+
+All routes are accessible via `/api/{service}/**` pattern:
+
+| Route | Target Service | Port | Authentication |
+|-------|---------------|------|----------------|
+| `/api/auth/**` | Auth Service | 8084 | Public |
+| `/api/users/**` | User Service | 8081 | Required |
+| `/api/media/**` | Media Service | 8082 | Required |
+| `/api/feed/**` | Feed Service | 8083 | Required |
+
+**Note:** Messaging service is not included as it's not fully developed yet.
+
+## Getting Started
+
+### Prerequisites
 - JDK 25
+- Eureka Server running on port 8761
 
-Run from Windows cmd.exe:
+### Run Locally (Windows)
 
-```
+```cmd
 cd api-gateway
 mvnw.cmd spring-boot:run
 ```
 
-By default, no routes are configured. Add configuration before using it as a gateway.
+Gateway will start on port 8080.
 
-## Configure as a Gateway
-Create `src/main/resources/application.yml` and define routes, for example:
+### Run with Docker
 
-```
-spring:
-  application:
-    name: api-gateway
-  cloud:
-    gateway:
-      routes:
-        - id: feed
-          uri: http://localhost:8081
-          predicates:
-            - Path=/feed/**
-        - id: media
-          uri: http://localhost:8082
-          predicates:
-            - Path=/media/**
-        - id: auth
-          uri: http://localhost:8083
-          predicates:
-            - Path=/api/auth/**
-        - id: webauthn
-          uri: http://localhost:8083
-          predicates:
-            - Path=/api/webauthn/**
-server:
-  port: 8080
+```cmd
+docker-compose up api-gateway
 ```
 
-Adjust ports to match your services. In this repo:
-- feed-service defaults to 8081
-- media-service defaults to 8082
-- auth-service defaults to 8083
-- gateway runs on 8080
+## Configuration
 
-## Configure as a Eureka Server (optional)
-1) Add annotation to your main class:
+### Environment Variables
 
-```java
-// import org.springframework.cloud.netflix.eureka.server.EnableEurekaServer;
-//@EnableEurekaServer
-@SpringBootApplication
-public class ApiGatewayApplication { ... }
+**Required:**
+- `JWT_SECRET` - Must match auth-service secret (default provided for dev)
+- `EUREKA_CLIENT_SERVICEURL_DEFAULTZONE` - Eureka server URL
+
+**Optional:**
+- `SPRING_PROFILES_ACTIVE` - Active profile (default: none, use 'docker' for containers)
+- `SECURITY_TESTING_ENABLED` - Enable testing mode (default: false)
+- `SECURITY_TESTING_API_KEY` - API key for bypass authentication
+
+## Health Check
+
+```cmd
+curl http://localhost:8080/actuator/health
 ```
 
-2) Add properties (either properties or YAML):
+## View Routes
 
-```
-server.port=8761
-spring.application.name=eureka-server
-
-# Eureka server settings
-eureka.client.register-with-eureka=false
-eureka.client.fetch-registry=false
+```cmd
+curl http://localhost:8080/actuator/gateway/routes
 ```
 
-3) Visit http://localhost:8761 after starting.
+## Authentication
 
-## Security (placeholder)
-`spring-boot-starter-security` is present, but no security configuration is currently provided. Define a SecurityFilterChain as needed for your routes.
+Protected routes require JWT token in Authorization header:
 
-## API Docs
+```
+Authorization: Bearer <your-jwt-token>
+```
+
+Get token from auth service:
+```cmd
+curl -X POST http://localhost:8080/api/auth/login ^
+  -H "Content-Type: application/json" ^
+  -d "{\"username\":\"demo\",\"password\":\"demo\"}"
+```
+
+## Documentation
+
+- **[API Gateway Configuration Guide](./API_GATEWAY_CONFIGURATION.md)** - Complete configuration documentation
+- **[Connection Fix Summary](./CONNECTION_FIX_SUMMARY.md)** - Detailed fix report
+- **[Connection Verification Checklist](./CONNECTION_VERIFICATION_CHECKLIST.md)** - Testing checklist
+- **[Postman Collection](./postman/)** - API testing collection
+
+## Security Features
+
+✅ JWT Token Validation
+✅ Rate Limiting
+✅ CORS Configuration
+✅ Stateless Session Management
+✅ Testing Mode for Development
+
+## Monitoring
+
+Access actuator endpoints:
+- `/actuator/health` - Health status
+- `/actuator/info` - Service info
+- `/actuator/gateway` - Gateway routes and filters
+
+## API Documentation
+
 - Swagger UI: http://localhost:8080/swagger-ui/index.html
 - OpenAPI JSON: http://localhost:8080/v3/api-docs
 
-Docs include:
-- Global Bearer JWT security scheme (Authorize button -> paste `Bearer <token>`)
-- Reusable error responses: 401 (Unauthorized), 403 (Forbidden), 429 (Too Many Requests)
-
-## Flow diagram
-`flow.mmd` contains a simple conceptual diagram showing the Gateway routing to services.

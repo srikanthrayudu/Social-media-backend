@@ -1,0 +1,41 @@
+%% Media Service - Database Entity Relationship Diagram
+%% This diagram shows the database schema and relationships
+
+erDiagram
+    REELS ||--o{ REEL_HASHTAGS : "has many"
+    REELS ||--o{ REEL_TAGS : "has many"
+    REELS ||--o{ REEL_CATEGORY_BOXES : "has many"
+
+    REELS {
+        bigint id PK "Auto-generated primary key"
+        varchar creator_info_creator_id "Foreign key to User Service"
+        varchar metadata_title "Not null, max 255"
+        varchar metadata_description "Optional, max 4000"
+        varchar metadata_type "Media type (reel)"
+        bigint metadata_duration "Duration value"
+        varchar metadata_duration_unit "seconds"
+        varchar media_urls_media_url "CDN/S3 URL to video"
+        varchar media_urls_thumbnail_url "CDN/S3 URL to thumbnail"
+        bigint stats_views "View count, default 0"
+        bigint stats_likes "Like count, default 0"
+        bigint stats_shares "Share count, default 0"
+        double stats_score "Engagement score, default 0.0"
+        varchar status "UPLOADING, READY, FAILED"
+        timestamp upload_timestamp "Creation time, not null"
+    }
+
+    REEL_HASHTAGS {
+        bigint reel_id FK "Foreign key to REELS"
+        varchar hashtag "Hashtag value"
+    }
+
+    REEL_TAGS {
+        bigint reel_id FK "Foreign key to REELS"
+        varchar tag "Tag value"
+    }
+
+    REEL_CATEGORY_BOXES {
+        bigint reel_id FK "Foreign key to REELS"
+        varchar category "Category name"
+    }
+

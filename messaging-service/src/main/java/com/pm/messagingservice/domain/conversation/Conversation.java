@@ -39,7 +39,6 @@ public class Conversation extends AggregateRoot {
     protected Conversation() {
     }
 
-    // Getters
     public String getId() {
         return id;
     }

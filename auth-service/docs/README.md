@@ -1,30 +1,34 @@
-# Auth Service - Developer Mode JWT
+# Auth Service
 
-This service supports a developer mode that issues a demo JWT for predefined credentials, useful for local testing without full user setup.
+This service handles user authentication and authorization for the social media platform.
 
-## Developer Mode Endpoints
-- POST `/api/auth/login` (short-circuit in dev mode):
-  - If `auth.dev.enabled=true` and the request's `identifier` equals `auth.dev.username` (or `auth.dev.email`) and `password` equals `auth.dev.password`, the service returns a JWT without accessing the database.
-  - Response JSON: `{ token, userId }` where `userId` is taken from `auth.dev.user-id` (omitted if <= 0).
-- GET `/api/auth/dev-token`:
-  - If `auth.dev.enabled=true`, returns a demo token and metadata without credentials.
+## Endpoints
+- POST `/api/auth/register` - Register a new user account
+- POST `/api/auth/login` - Login with username/email and password, returns JWT token
+- GET `/api/auth/me` - Get current authenticated user info
+- POST `/api/auth/forgot-password` - Request password reset
+- POST `/api/auth/reset-password` - Reset password with token
+- GET `/api/auth/verify-email` - Verify email address with token
+- POST `/api/auth/resend-verification` - Resend verification email
+
+## Demo Credentials
+
+For testing and demonstration purposes, you can create a demo user account:
+- Username: `demo`
+- Email: `demo@example.com`
+- Password: `demo`
+
+Use the `/api/auth/register` endpoint to create this account, then login normally with these credentials.
 
 ## Configuration
-Properties (default values shown):
-- `auth.dev.enabled` (default `false`) — enable developer mode.
-- `auth.dev.username` (default `demo`) — accepted dev username.
-- `auth.dev.email` (default empty) — optional accepted email alias.
-- `auth.dev.password` (default `demo`) — accepted dev password.
-- `auth.dev.user-id` (default `0`) — optional numeric user id to include as `uid` claim.
-- `auth.dev.static-token` (default empty) — if set, returned verbatim as the token.
-- `auth.jwt.secret` (default built-in) — HMAC secret used to sign generated tokens.
-
-Notes:
-- If `auth.dev.static-token` is set, ensure the token is a valid JWT signed with the same `auth.jwt.secret` that downstream services use, otherwise validation will fail.
-- If `auth.dev.static-token` is empty, the service generates tokens with subject set to `auth.dev.username` and optional `uid` claim.
+Properties:
+- `auth.jwt.secret` - HMAC secret used to sign JWT tokens
+- `auth.email-verification.enforce-login` - Whether to require email verification before login
+- `auth.email-verification.token-ttl-hours` - Email verification token expiry time
+- `app.base-url` - Base URL for generating verification links
 
 ## Security
-- Developer mode affects only the public `/api/auth` endpoints and is disabled by default. Keep it disabled in production.
-- The signing secret can be overridden via `auth.jwt.secret` to align with other services.
-
+- All tokens are signed with HMAC using the configured JWT secret
+- Passwords are hashed using BCrypt
+- Email verification can be enforced for additional security
 

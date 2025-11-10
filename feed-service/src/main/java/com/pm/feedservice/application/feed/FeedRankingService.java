@@ -35,11 +35,9 @@ public class FeedRankingService {
             sum += v;
         }
         if (sum <= 1e-9) {
-            // Uniform if no weights
             Arrays.fill(w, 1.0);
             sum = w.length;
         }
-        // Normalize and compute initial allocations (largest remainder method)
         double[] ideal = new double[w.length];
         int[] alloc = new int[w.length];
         double[] frac = new double[w.length];
@@ -75,10 +73,9 @@ public class FeedRankingService {
             for (int k = 0; k < need && it.hasNext(); k++) {
                 result.add(it.next());
             }
-            alloc[i] = need; // track used
+            alloc[i] = need;
         }
 
-        // If still short, fill via simple round-robin over remaining items
         if (result.size() < target) {
             List<Iterator<Reel>> rem = new ArrayList<>();
             for (int i = 0; i < cats.size(); i++) {

@@ -1,70 +1,53 @@
+server:
+  port: 8080
+
 spring:
   application:
     name: api-gateway
   cloud:
     gateway:
-      mvc:
-        routes:
-          - id: feed
-            uri: lb://feed-service
-            predicates:
-              - Path=/feed/**
-          - id: feed-recommend
-            uri: lb://feed-service
-            predicates:
-              - Path=/recommend/**
-          - id: feed-interaction
-            uri: lb://feed-service
-            predicates:
-              - Path=/interaction/**
-          - id: media
-            uri: lb://media-service
-            predicates:
-              - Path=/media/**
-          - id: auth
-            uri: lb://auth-service
-            predicates:
-              - Path=/api/auth/**
-          - id: webauthn
-            uri: lb://auth-service
-            predicates:
-              - Path=/api/webauthn/**
-          - id: users
-            uri: lb://user-service
-            predicates:
-              - Path=/users/**
-          - id: messaging-api
-            uri: lb://messaging-service
-            predicates:
-              - Path=/api/conversations/**
-          - id: messaging-websocket
-            uri: lb://messaging-service
-            predicates:
-              - Path=/ws/messages/**
-          - id: messaging-health
-            uri: lb://messaging-service
-            predicates:
-              - Path=/api/health
       discovery:
         locator:
           enabled: true
           lower-case-service-id: true
+      routes:
+        - id: auth-service
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - StripPrefix=2
+        - id: user-service
+          uri: lb://user-service
+          predicates:
+            - Path=/api/users/**
+          filters:
+            - StripPrefix=2
+        - id: media-service
+          uri: lb://media-service
+          predicates:
+            - Path=/api/media/**
+          filters:
+            - StripPrefix=2
+        - id: feed-service
+          uri: lb://feed-service
+          predicates:
+            - Path=/api/feed/**
+          filters:
+            - StripPrefix=2
 
-server:
-  port: 8080
+# JWT Configuration - must match auth-service secret
+security:
+  jwt:
+    secret: ${JWT_SECRET:a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ}
 
-# Eureka Client Configuration
 eureka:
   client:
-    service-url:
+    serviceUrl:
       defaultZone: http://localhost:8761/eureka/
-    register-with-eureka: true
     fetch-registry: true
-  instance:
-    prefer-ip-address: false
-    hostname: localhost
+    register-with-eureka: true
 
-# Actuator endpoints for health checks
 management:
   endpoints:
     web:
@@ -73,12 +56,4 @@ management:
   endpoint:
     health:
       show-details: always
-      probes:
-        enabled: true
 
-security:
-  jwt:
-    secret: a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ
-
-rateLimit:
-  perMinute: 60

@@ -14,12 +14,16 @@ public final class ReelMapper {
         return new ReelDto(
                 r.getId(),
                 r.getTitle(),
+                r.getDescription(),
+                r.getCreatorId(),
                 r.getViews(),
                 r.getLikes(),
                 r.getWatchTime(),
                 r.getShares(),
                 r.getCategory(),
-                r.getScore()
+                r.getScore(),
+                r.getMediaUrl(),
+                r.getThumbnailUrl()
         );
     }
 }

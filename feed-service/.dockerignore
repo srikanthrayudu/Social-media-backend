@@ -1,13 +1,17 @@
-# Ignore build output and metadata
-/target/
-/.git/
-/.gitignore
-/.idea/
-/*.iml
-/.mvn/
-/mvnw
-/mvnw.cmd
-/postman/
-*.log
-*.tmp
+target/
+.mvn/
+*.iml
+.idea/
+.git/
+*.md
+.gitignore
+.DS_Store
+target/
+.mvn/
+*.iml
+.idea/
+.git/
+*.md
+.gitignore
+.DS_Store
 

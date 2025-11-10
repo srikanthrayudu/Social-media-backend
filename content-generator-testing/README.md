@@ -1,99 +1,333 @@
 # Content Generator Testing
 
-This module auto-generates media content metadata and posts multipart/form-data uploads to the media-service `/media/reels` endpoint.
+A Spring Boot utility for bulk-uploading test reels to the **media-service** through the **API Gateway** with JWT authentication.
 
-## What it does
-- Auto-generate data: random title, description, hashtags, tags, and categories
-- Add metadata: creatorId, title, description, hashtags, tags, categoryBoxes
-- Randomize hashtags/tags and simulate users/time with optional delay and concurrency
-- POST multipart/form-data with a file part and text fields to media-service
+## Overview
 
-## Endpoint Contract (from media-service)
-- URL: `POST http://localhost:8082/media/reels`
-- multipart/form-data parts:
-  - file: binary (video)
-  - creatorId: string (required)
-  - title: string (required)
-  - description: string (optional)
-  - hashtags: string[] (optional, can repeat or a single comma-separated string)
-  - tags: string[] (optional)
-  - categoryBoxes: string[] (optional)
-- Response: JSON ReelDto with id, mediaUrl, thumbnailUrl, etc.
+This tool generates random video content with metadata and uploads it to test the media-service. It supports all fields including:
+- `creatorId`, `title`, `description`
+- `hashtags`, `tags`, `categoryBoxes`
+- **`language`** (e.g., en, es, fr, de, hi, ja)
+- **`visibility`** (PUBLIC, PRIVATE, UNLISTED)
+- **`location`** (e.g., "New York, USA", "Tokyo, Japan")
 
-## Configuration (application.properties)
-- `contentgen.base-url`: Base URL of media-service (default: http://localhost:8082)
-- `contentgen.path`: Endpoint path (default: /media/reels)
-- `contentgen.count`: Number of uploads to generate (default: 5)
-- `contentgen.concurrent`: Concurrent workers (default: 1)
-- `contentgen.delay-millis`: Delay between submissions in ms (default: 500)
-- `contentgen.sample-file`: Optional path to a valid local MP4 to upload; recommended for local runs
-- `contentgen.enabled`: Set to true to auto-run on startup (default: false)
-- `contentgen.use-gateway`: Route through API Gateway (default: false)
-- `contentgen.gateway-base-url`: API Gateway URL (default: http://localhost:8080)
+## Features
 
-## How to run
+- ✅ Generates random realistic reel metadata
+- ✅ Supports all media-service fields (including language, visibility, location)
+- ✅ Routes through API Gateway with JWT authentication
+- ✅ Automatic authentication with demo credentials
+- ✅ Configurable concurrent uploads
+- ✅ Configurable delay between uploads
+- ✅ Support for real video files or placeholder data
 
-### Option 1: Direct to Media Service (Default)
-```cmd
+## Authentication
+
+The service automatically authenticates with auth-service using demo credentials:
+
+```properties
+contentgen.authenticate-first=true
+contentgen.auth-username=demo
+contentgen.auth-password=demo
+```
+
+**Authentication Flow:**
+1. Service starts and calls auth-service: `POST /api/auth/login`
+2. Sends demo credentials (auto-created by auth-service when `auth.dev.enabled=true`)
+3. Receives JWT token
+4. Uses JWT token for all uploads via API Gateway
+
+The demo user is automatically created by auth-service. No manual setup required!
+
+## Quick Start
+
+### 1. Using API Gateway (Recommended)
+
+```bash
+# Make sure API Gateway and media-service are running
+# Start Eureka (optional but recommended)
+cd eureka-server
 mvnw spring-boot:run
+
+# Start API Gateway
+cd api-gateway
+mvnw spring-boot:run  # Port 8080
+
+# Start media-service
+cd media-service
+mvnw spring-boot:run  # Port 8082
+
+# Run content generator (routes through API Gateway)
+cd content-generator-testing
+mvnw spring-boot:run -Dspring-boot.run.arguments="--contentgen.enabled=true"
 ```
 
-### Option 2: Through API Gateway
-```cmd
-mvnw spring-boot:run -Dspring-boot.run.profiles=gateway
-```
+### 2. Direct to Media Service
 
-Or use the convenience script from the root directory:
-```cmd
-..\test-generator-gateway.bat
-```
+### Prerequisites
 
-### Option 3: With Environment Variables
-```cmd
-set CONTENTGEN_USE_GATEWAY=true
+You need these services running:
+
+1. **Auth Service** (port 8084) - Creates demo user and issues JWT tokens
+2. **API Gateway** (port 8080) - Validates JWT and routes requests
+3. **Media Service** (port 8082) - Processes uploads
+
+### Running
+# Start media-service only
+cd media-service
+# 1. Start Auth Service (creates demo user automatically)
+cd auth-service
+cd content-generator-testing
+# Look for: "✓ Demo user created successfully: Username: demo"
+mvnw spring-boot:run -Dspring.profiles.active=direct -Dspring-boot.run.arguments="--contentgen.enabled=true"
+# 2. Start API Gateway
+
 mvnw spring-boot:run
+# Routes through API Gateway (RECOMMENDED)
+# 3. Start Media Service
+### Configuration Options
+
+| Property | Default | Description |
+# 4. Run Content Generator (authenticates automatically!)
+| `contentgen.enabled` | false | Enable auto-run on startup |
+mvnw spring-boot:run -Dspring-boot.run.arguments="--contentgen.enabled=true"
 ```
 
-## Local Testing Requirements
-1) Start media-service on port 8082 with valid S3/MinIO configuration and ffmpeg/ffprobe available on PATH.
-2) If testing through API Gateway, also start the API Gateway on port 8080.
-3) In this module, set `contentgen.enabled=true` and optionally `contentgen.sample-file=C:/path/to/sample.mp4` in `src/main/resources/application.properties` or via environment/properties.
-4) Launch this Spring Boot app. It will POST uploads to media-service using the configured settings.
+### Expected Output
 
-## Testing Through API Gateway
+```
+INFO : Content generator starting: count=5, concurrent=1, delay=500ms
+INFO : Using API Gateway: http://localhost:8080
+INFO : Authenticating with auth-service...
+INFO : Logging in with credentials: username=demo
+INFO : ✅ Authentication successful! JWT token obtained.
+INFO : Uploaded reel id=1 title=Adventure Coding...
+INFO : Uploaded reel id=2 title=Music Travel...
+INFO : Content generator finished
+```
 
-To test the API Gateway routing:
+## Configuration
 
-1. **Start all required services:**
-   ```cmd
-   docker-compose up -d
-   ```
+| Property | Default | Description |
+|----------|---------|-------------|
+| `contentgen.enabled` | false | Enable content generation on startup |
+| `contentgen.use-gateway` | true | Always routes through API Gateway |
+| `contentgen.gateway-base-url` | http://localhost:8080 | API Gateway URL |
+| `contentgen.authenticate-first` | true | Authenticate with auth-service |
+| `contentgen.auth-service-url` | http://localhost:8084 | Auth service URL |
+| `contentgen.auth-username` | demo | Demo user credentials |
+| `contentgen.auth-password` | demo | Demo user credentials |
+| `contentgen.path` | /media/reels | Upload endpoint path |
+| `contentgen.count` | 5 | Number of reels to generate |
+| `contentgen.concurrent` | 1 | Number of parallel uploads |
+| `contentgen.delay-millis` | 500 | Delay between uploads (ms) |
+| `contentgen.sample-file` | null | Path to real video file |
 
-2. **Run the generator through the gateway:**
-   ```cmd
-   mvnw spring-boot:run -Dspring-boot.run.profiles=gateway
-   ```
+## Usage Examples
 
-3. **Monitor the logs** to see requests going through `http://localhost:8080/media/reels`
+### Example 1: Generate 10 reels
 
-## Notes
-- If you don't supply a real sample file, the generator uses small random bytes which are not a valid video; media-service may fail thumbnail/duration probing unless you disable/adjust that behavior.
-- The module includes a unit test `MediaServiceClientTest` that verifies the multipart request/response parsing using a mocked server.
-- When using API Gateway mode, ensure port 8080 is available and the gateway service is running.
-- The gateway profile enables debug logging for RestTemplate to help troubleshoot routing issues.
+```bash
+mvnw spring-boot:run -Dspring-boot.run.arguments="--contentgen.enabled=true --contentgen.count=10"
+```
+
+### Example 2: Generate 20 reels with 3 concurrent threads
+
+```bash
+mvnw spring-boot:run -Dspring-boot.run.arguments="--contentgen.enabled=true --contentgen.count=20 --contentgen.concurrent=3 --contentgen.delay-millis=1000"
+```
+
+### Example 3: Use real video file
+
+```bash
+mvnw spring-boot:run -Dspring-boot.run.arguments="--contentgen.enabled=true --contentgen.sample-file=C:/videos/sample.mp4"
+```
+
+### Example 4: Direct to media-service (bypass gateway)
+
+```bash
+mvnw spring-boot:run -Dspring.profiles.active=direct -Dspring-boot.run.arguments="--contentgen.enabled=true"
+```
+
+## Profiles
+
+### `default` - API Gateway Mode
+Routes requests through API Gateway (port 8080) to media-service.
+```bash
+mvnw spring-boot:run -Dspring-boot.run.arguments="--contentgen.enabled=true"
+```
+
+### `gateway` - API Gateway Mode (Explicit)
+Same as default, explicitly uses gateway.
+```bash
+mvnw spring-boot:run -Dspring.profiles.active=gateway -Dspring-boot.run.arguments="--contentgen.enabled=true"
+```
+
+### `direct` - Direct to Media Service
+Bypasses API Gateway, calls media-service directly (port 8082).
+```bash
+mvnw spring-boot:run -Dspring.profiles.active=direct -Dspring-boot.run.arguments="--contentgen.enabled=true"
+```
+
+## Generated Data
+
+### Random Fields
+
+The generator creates realistic random data:
+
+**Languages**: `en`, `es`, `fr`, `de`, `hi`, `ja`, `zh`, `ar`, `pt`, `ru`
+
+**Visibilities**: `PUBLIC` (most common), `PRIVATE`, `UNLISTED`
+
+**Locations**: 
+- New York, USA
+- Los Angeles, USA
+- London, UK
+- Paris, France
+- Tokyo, Japan
+- Mumbai, India
+- Berlin, Germany
+- Sydney, Australia
+- Toronto, Canada
+- Dubai, UAE
+- Singapore
+- Seoul, South Korea
+- São Paulo, Brazil
+- Mexico City, Mexico
+- Bangkok, Thailand
+
+**Other Fields**:
+- Random creator IDs: `user-1000` to `user-9999`
+- Titles: Combination of random words
+- Hashtags: 0-5 random hashtags
+- Tags: 0-3 random tags
+- Categories: 0-2 random categories
+
+## Sample Output
+
+```
+2025-11-08 14:00:00.123  INFO : Content generator starting: count=5, concurrent=1, delay=500ms -> http://localhost:8080/media/reels
+2025-11-08 14:00:00.124  INFO : Using API Gateway: http://localhost:8080
+2025-11-08 14:00:01.456  INFO : Uploaded reel id=1 title=Adventure Coding 42 language=en visibility=PUBLIC location=New York, USA
+2025-11-08 14:00:02.789  INFO : Uploaded reel id=2 title=Music Travel 73 language=es visibility=PUBLIC location=Paris, France
+2025-11-08 14:00:03.012  INFO : Uploaded reel id=3 title=Gaming Sunset 15 language=ja visibility=PRIVATE location=Tokyo, Japan
+2025-11-08 14:00:04.234  INFO : Uploaded reel id=4 title=Coffee Nature 88 language=fr visibility=PUBLIC location=London, UK
+2025-11-08 14:00:05.567  INFO : Uploaded reel id=5 title=Fitness Dance 29 language=hi visibility=UNLISTED location=Mumbai, India
+2025-11-08 14:00:05.568  INFO : Content generator finished
+```
+
+## Architecture
+
+```
+Content Generator
+       │
+       ├─ RandomReelGenerator (generates data)
+       │   └─ Creates: language, visibility, location + all other fields
+       │
+       ├─ MediaServiceClient (HTTP client)
+       │   └─ Sends multipart/form-data with all fields
+       │
+       └─ GeneratorRunner (orchestration)
+           └─ Manages concurrent uploads
+
+Routes to:
+    ↓
+API Gateway (port 8080)
+    ↓
+Media Service (port 8082)
+    ↓
+Database (H2/PostgreSQL)
+```
+
+## Response Fields
+
+After upload, the media-service returns all fields:
+
+```json
+{
+  "id": 1,
+  "creatorId": "user-1234",
+  "title": "Adventure Coding 42",
+  "description": "Auto-upload at 2025-11-08T14:00:00Z",
+  "type": "reel",
+  "mediaUrl": "http://cdn.example.com/media/1",
+  "thumbnailUrl": "http://cdn.example.com/thumbnails/1",
+  "hashtags": ["#adventure", "#coding"],
+  "tags": ["@motivation"],
+  "categoryBoxes": ["cat-tech"],
+  "uploadTimestamp": "2025-11-08T14:00:00Z",
+  "duration": 0,
+  "durationUnit": "seconds",
+  "language": "en",
+  "visibility": "PUBLIC",
+  "location": "New York, USA",
+  "views": 0,
+  "likes": 0,
+  "shares": 0,
+  "score": 0.0,
+  "status": "READY"
+}
+```
 
 ## Troubleshooting
 
-**Connection refused to port 8080:**
-- API Gateway is not running
-- Check: `curl http://localhost:8080/actuator/health`
+### API Gateway not found
+```
+Error: Connection refused: http://localhost:8080
+```
+**Solution**: Make sure API Gateway is running on port 8080
 
-**404 Not Found:**
-- Media service is not accessible through the gateway
-- Check gateway routes in `api-gateway/src/main/resources/application.yml`
+### Media Service not found
+```
+Error: Connection refused: http://localhost:8082
+```
+**Solution**: Make sure media-service is running on port 8082
 
-**Upload fails:**
-- Ensure MinIO and PostgreSQL are running
-- Check ffmpeg/ffprobe are available on PATH
+### Uploads failing
+```
+Error: 400 Bad Request
+```
+**Solution**: Check that all required fields (creatorId, title) are present
 
+### Slow uploads
+**Solution**: Increase `contentgen.concurrent` for parallel uploads:
+```bash
+--contentgen.concurrent=5
+```
+
+## Testing
+
+```bash
+# Run tests
+mvnw test
+
+# Run specific test
+mvnw test -Dtest=MediaServiceClientTest
+```
+
+## Dependencies
+
+- Spring Boot 3.5.6
+- Spring Web (RestTemplate)
+- Spring Boot Configuration Processor
+
+## Notes
+
+- The generator uses placeholder video data by default (512 random bytes)
+- For realistic testing, provide a real video file with `contentgen.sample-file`
+- API Gateway routing is recommended for production-like testing
+- Direct mode is useful for debugging media-service in isolation
+
+## Next Steps
+
+1. Start all services (Eureka, API Gateway, Media Service)
+2. Run the generator with desired count
+3. Check media-service H2 console to see uploaded data: `http://localhost:8082/h2-console`
+4. Verify data includes language, visibility, and location fields
+
+---
+
+**Status**: ✅ Updated with new fields  
+**Last Updated**: November 8, 2025  
+**Version**: Enhanced with language, visibility, location support
 

@@ -32,7 +32,8 @@ public class MediaServiceClient {
 
     public ReelDto upload(byte[] fileBytes, String filename,
                           String creatorId, String title, String description,
-                          List<String> hashtags, List<String> tags, List<String> categoryBoxes) {
+                          List<String> hashtags, List<String> tags, List<String> categoryBoxes,
+                          String language, String visibility, String location) {
         String url = props.fullUploadUrl();
 
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
@@ -57,15 +58,35 @@ public class MediaServiceClient {
         addRepeated(body, "tags", tags);
         addRepeated(body, "categoryBoxes", categoryBoxes);
 
+        // NEW: Add language, visibility, and location
+        if (language != null && !language.isBlank()) body.add("language", language);
+        if (visibility != null && !visibility.isBlank()) body.add("visibility", visibility);
+        if (location != null && !location.isBlank()) body.add("location", location);
+
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.MULTIPART_FORM_DATA);
         headers.setAccept(List.of(MediaType.APPLICATION_JSON));
         headers.setAcceptCharset(List.of(StandardCharsets.UTF_8));
 
+        if (props.isUseGateway()) {
+            if (props.getJwtToken() != null && !props.getJwtToken().isBlank()) {
+                headers.add("Authorization", "Bearer " + props.getJwtToken());
+                log.debug("Using JWT token authentication");
+            }
+            else if (props.getApiKey() != null && !props.getApiKey().isBlank()) {
+                headers.add("X-API-Key", props.getApiKey());
+                log.debug("Using API Key authentication");
+            }
+            else {
+                log.warn("No authentication configured! Gateway may reject the request.");
+            }
+        }
+
         HttpEntity<MultiValueMap<String, Object>> request = new HttpEntity<>(body, headers);
         ResponseEntity<ReelDto> response = restTemplate.postForEntity(url, request, ReelDto.class);
         ReelDto dto = response.getBody();
-        log.info("Uploaded reel id={} title={}", dto != null ? dto.id() : null, title);
+        log.info("Uploaded reel id={} title={} language={} visibility={} location={}",
+                dto != null ? dto.id() : null, title, language, visibility, location);
         return dto;
     }
 

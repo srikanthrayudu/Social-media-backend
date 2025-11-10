@@ -24,12 +24,10 @@ public class WebClientConfig {
     public WebClient mlWebClient(
             @Value("${feed.ml.base.url:http://localhost:5000}") String baseUrl
     ) {
-        // Increase buffer size a bit to be safe for JSON arrays
         ExchangeStrategies strategies = ExchangeStrategies.builder()
                 .codecs(c -> c.defaultCodecs().maxInMemorySize(2 * 1024 * 1024))
                 .build();
 
-        // Configure reasonable timeouts to avoid hanging requests to ML service
         HttpClient httpClient = HttpClient.create()
                 .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 2000)
                 .responseTimeout(Duration.ofSeconds(5))

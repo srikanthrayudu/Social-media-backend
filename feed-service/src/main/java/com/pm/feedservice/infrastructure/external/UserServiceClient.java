@@ -59,14 +59,12 @@ public class UserServiceClient {
             return cw;
         } catch (Exception e) {
             log.warn("Failed to fetch category weights for user {}: {}", id, e.getMessage());
-            // Fallback to local cache, if any
             Map<String, Double> local = categoryWeightsStore.get(id);
             if (local != null && !local.isEmpty()) return local;
             return Collections.emptyMap();
         }
     }
 
-    // Matches user-service DTO: { userId: number, categoryWeights: { "Tech": 0.5, ... } }
     private static class CategoryWeightsResponse {
         public Long userId;
         public Map<String, Double> categoryWeights;

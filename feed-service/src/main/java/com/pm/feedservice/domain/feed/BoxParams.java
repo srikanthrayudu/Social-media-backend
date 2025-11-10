@@ -54,7 +54,6 @@ public class BoxParams {
         }
     }
 
-    // Getters and Setters
     public double getWViews() {
         return wViews;
     }

@@ -43,10 +43,14 @@ public class MediaController {
             @RequestParam(value = "description", required = false) String description,
             @RequestParam(value = "hashtags", required = false) List<String> hashtags,
             @RequestParam(value = "tags", required = false) List<String> tags,
-            @RequestParam(value = "categoryBoxes", required = false) List<String> categoryBoxes
+            @RequestParam(value = "categoryBoxes", required = false) List<String> categoryBoxes,
+            @RequestParam(value = "language", required = false) String language,
+            @RequestParam(value = "visibility", required = false, defaultValue = "PUBLIC") String visibility,
+            @RequestParam(value = "location", required = false) String location
     ) {
         UploadReelCommand command = new UploadReelCommand(
-                creatorId, title, description, hashtags, tags, categoryBoxes
+                creatorId, title, description, hashtags, tags, categoryBoxes,
+                language, visibility, location
         );
         ReelResponse created = applicationService.uploadReel(file, command);
         return ResponseEntity.created(URI.create("/media/reels/" + created.id())).body(created);

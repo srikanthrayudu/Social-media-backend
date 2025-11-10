@@ -20,13 +20,8 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
-        // Enable a simple in-memory broker for broadcasting messages
         registry.enableSimpleBroker("/topic", "/queue");
-
-        // Define prefix for messages from clients to server
         registry.setApplicationDestinationPrefixes("/app");
-
-        // Define prefix for user-specific destinations
         registry.setUserDestinationPrefix("/user");
 
         log.info("Message broker configured");
@@ -34,10 +29,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
-        // Register STOMP endpoint
         registry.addEndpoint("/ws/messages")
                 .setAllowedOrigins(allowedOrigins.split(","))
-                .withSockJS(); // Fallback option for browsers that don't support WebSocket
+                .withSockJS();
 
         log.info("STOMP endpoints registered with allowed origins: {}", allowedOrigins);
     }

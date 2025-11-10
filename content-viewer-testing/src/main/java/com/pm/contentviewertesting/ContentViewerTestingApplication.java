@@ -25,16 +25,16 @@ public class ContentViewerTestingApplication {
 
     private static final Logger log = LoggerFactory.getLogger(ContentViewerTestingApplication.class);
 
-    @Value("${viewer.use-gateway:false}")
+    @Value("${viewer.use-gateway:true}")
     private boolean useGateway;
 
-    @Value("${viewer.auth-enabled:false}")
+    @Value("${viewer.auth-enabled:true}")
     private boolean authEnabled;
 
-    @Value("${viewer.auth-username:testuser}")
+    @Value("${viewer.auth-username:demo}")
     private String authUsername;
 
-    @Value("${viewer.auth-password:Test123!}")
+    @Value("${viewer.auth-password:demo}")
     private String authPassword;
 
     @Value("${viewer.jwt-token:#{null}}")
@@ -71,7 +71,6 @@ public class ContentViewerTestingApplication {
                     return;
                 }
                 log.info("Authentication successful. Token acquired.");
-                // Set the token for the feed client to use
                 System.setProperty("viewer.jwt-token", token);
             } else if (jwtToken != null && !jwtToken.isEmpty()) {
                 log.info("Using pre-configured JWT token");

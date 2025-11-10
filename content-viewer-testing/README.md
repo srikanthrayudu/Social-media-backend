@@ -3,11 +3,20 @@
 This service is a testing client for the Feed Service that can operate in two modes:
 1. **Direct Mode**: Calls Feed Service directly (default)
 2. **Gateway Mode**: Routes requests through the API Gateway with JWT authentication
-
-## Features
-
-- ✅ Fetch personalized feed for a user
-- ✅ Post user interactions (likes, views, etc.)
+1. **Direct Mode**: Calls Feed Service directly (default)
+2. **Gateway Mode**: Routes requests through the API Gateway with JWT authentication
+1. **Direct Mode**: Calls Feed Service directly (default)
+2. **Gateway Mode**: Routes requests through the API Gateway with JWT authentication
+1. **Direct Mode**: Calls Feed Service directly (default)
+- ✅ Support for direct service calls
+- ✅ Support for API Gateway routing with authentication
+- ✅ Automatic JWT token acquisition via login
+- ✅ Support for direct service calls
+- ✅ Support for API Gateway routing with authentication
+- ✅ Automatic JWT token acquisition via login
+- ✅ Support for direct service calls
+- ✅ Support for API Gateway routing with authentication
+- ✅ Automatic JWT token acquisition via login
 - ✅ Support for direct service calls
 - ✅ Support for API Gateway routing with authentication
 - ✅ Automatic JWT token acquisition via login
@@ -19,35 +28,28 @@ This service is a testing client for the Feed Service that can operate in two mo
 ### Direct Mode (Default)
 
 Calls Feed Service directly without authentication:
-
-```properties
-viewer.use-gateway=false
+### Auto-Login with Demo Credentials (Default)
 viewer.base-url=http://localhost:8083
-viewer.auth-enabled=false
-```
-
-### Gateway Mode with Auto-Login
-
-Routes through API Gateway and automatically logs in to get JWT token:
-
-```properties
-viewer.use-gateway=true
+Routes through API Gateway and automatically logs in using demo credentials:
 viewer.gateway-base-url=http://localhost:8080
 viewer.auth-enabled=true
-viewer.auth-username=testuser
-viewer.auth-password=Test123!
+viewer.auth-username=demo
+viewer.auth-password=demo
 ```
+
+The demo user is automatically created by auth-service when `auth.dev.enabled=true`.
 
 ### Gateway Mode with Pre-configured Token
 
 If you already have a JWT token:
-
+### Alternative: Pre-configured JWT Token
 ```properties
-viewer.use-gateway=true
+If you already have a JWT token, you can skip auto-login:
 viewer.gateway-base-url=http://localhost:8080
 viewer.jwt-token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ```
 
+viewer.auth-enabled=false
 ## Running the Service
 
 ### Prerequisites
@@ -57,50 +59,33 @@ viewer.jwt-token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 
 **Gateway Mode:**
 - API Gateway running on port 8080
-- Feed Service running on port 8083
+- Demo user automatically created by auth-service (username: demo, password: demo)
 - Auth Service running on port 8084 (if using auto-login)
 - User account created (username: testuser, password: Test123!)
 
 ### Option 1: Direct Mode (Default)
 
 ```cmd
-cd content-viewer-testing
-mvnw spring-boot:run
-```
-
 or
+- Feed Service running on port 8083
+- Auth Service running on port 8084
 
-```cmd
-test-viewer-direct.bat
 ```
 
-### Option 2: Gateway Mode (Recommended)
+### Option 1: Default (Auto-Login with Demo Credentials)
 
 ```cmd
 cd content-viewer-testing
-mvnw spring-boot:run -Dspring-boot.run.profiles=gateway
-```
-
-or
-
-```cmd
-test-viewer-gateway.bat
-```
-
-### Option 3: Gateway Mode with Environment Variables
-
-```cmd
-cd content-viewer-testing
-set VIEWER_USE_GATEWAY=true
+mvnw spring-boot:run -Dspring.profiles.active=gateway
 set VIEWER_AUTH_ENABLED=true
-set VIEWER_AUTH_USERNAME=testuser
-set VIEWER_AUTH_PASSWORD=Test123!
+set VIEWER_AUTH_USERNAME=demo
+set VIEWER_AUTH_PASSWORD=demo
 mvnw spring-boot:run
 ```
 
 ### Option 4: Gateway Mode with Manual Token
 
-```cmd
+### Option 2: With Environment Variables
 cd content-viewer-testing
 set VIEWER_USE_GATEWAY=true
 set VIEWER_JWT_TOKEN=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
@@ -118,26 +103,24 @@ mvnw spring-boot:run
 | `viewer.interaction-path` | `/interaction` | Interaction endpoint path |
 | `viewer.auth-enabled` | `false` | Enable auto-login authentication |
 | `viewer.auth-base-url` | `http://localhost:8080` | Auth service URL (via gateway) |
-| `viewer.auth-login-path` | `/api/auth/login` | Login endpoint path |
-| `viewer.auth-username` | `testuser` | Username for auto-login |
-| `viewer.auth-password` | `Test123!` | Password for auto-login |
-| `viewer.jwt-token` | `null` | Pre-configured JWT token (optional) |
+mvnw spring-boot:run -Dspring.profiles.active=gateway
+| `viewer.auth-username` | `demo` | Username for auto-login (demo user) |
+| `viewer.auth-password` | `demo` | Password for auto-login (demo user) |
+### Option 3: With Pre-configured JWT Token
 | `server.port` | `8092` | Application port |
 
 ## What the Service Does
-
 1. **Authentication** (if enabled):
-   - Logs in to get a JWT token
+mvnw spring-boot:run -Dspring.profiles.active=gateway
    - Uses the token for all subsequent requests
 
 2. **Fetch Feed**:
    - Requests feed for user "demo-user"
-   - Displays up to 3 reels from the response
+| `viewer.use-gateway` | `true` | Routes through API Gateway (always true) |
 
-3. **Post Interaction**:
    - Posts a LIKE interaction on the first reel
    - Confirms successful interaction
-
+| `viewer.auth-enabled` | `true` | Enable auto-login authentication |
 ## Output Example
 
 ### Successful Run
@@ -261,22 +244,32 @@ Complete end-to-end testing workflow:
                                            │
                                            ▼
                                  ┌───────────────────┐
-                                 │   Feed Service    │
-                                 │   (port 8083)     │
-                                 └───────────────────┘
-```
-
-## Related Services
-
+            │ Always routes through API Gateway
+            │
+            ▼
+┌────────────────────────┐
+│   Auth Service         │
+│   (port 8084)          │
+│   - Demo user login    │
+│   - JWT token issued   │
+└────────────────────────┘
 - **api-gateway**: Main API Gateway with authentication
-- **feed-service**: Feed generation and recommendation service
-- **auth-service**: Authentication and user management
-- **content-generator-testing**: Test data generator
-- **media-service**: Media storage and retrieval
-
-## See Also
-
-- [TESTING_SERVICES_GATEWAY_GUIDE.md](../TESTING_SERVICES_GATEWAY_GUIDE.md) - Comprehensive testing guide
-- [API Gateway README](../api-gateway/README.md) - API Gateway documentation
-- [Feed Service Docs](../feed-service/docs/) - Feed Service documentation
-
+            │ JWT Token
+            │
+            ▼
+┌────────────────────────┐
+│   API Gateway          │
+│   (port 8080)          │
+│   - JWT Validation     │
+│   - Request Routing    │
+└───────────┬────────────┘
+            │
+            │ Authenticated Request
+            │
+            ▼
+┌────────────────────────┐
+│   Feed Service         │
+│   (port 8083)          │
+│   - Personalized feed  │
+│   - User interactions  │
+└────────────────────────┘

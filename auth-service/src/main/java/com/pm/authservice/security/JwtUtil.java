@@ -31,7 +31,6 @@ public class JwtUtil {
                 .compact();
     }
 
-    // Include optional user id claim for convenience
     public String generateToken(String username, Long userId) {
         var builder = Jwts.builder()
                 .setSubject(username)

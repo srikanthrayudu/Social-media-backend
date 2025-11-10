@@ -1,0 +1,81 @@
+package com.pm.contentgeneratortesting.client;
+
+import com.pm.contentgeneratortesting.config.ContentGenProperties;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestTemplate;
+
+import java.util.Map;
+
+/**
+ * Client for authenticating with auth-service and obtaining JWT tokens
+ */
+@Component
+public class AuthServiceClient {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthServiceClient.class);
+
+    private final RestTemplate restTemplate;
+    private final ContentGenProperties props;
+
+    public AuthServiceClient(RestTemplate restTemplate, ContentGenProperties props) {
+        this.restTemplate = restTemplate;
+        this.props = props;
+    }
+
+    /**
+     * Login to auth-service and get JWT token
+     *
+     * @param username Username for login
+     * @param password Password for login
+     * @return JWT token
+     */
+    public String login(String username, String password) {
+        String authUrl = buildAuthUrl();
+
+        try {
+            Map<String, String> loginRequest = Map.of(
+                "identifier", username,
+                "password", password
+            );
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+
+            HttpEntity<Map<String, String>> request = new HttpEntity<>(loginRequest, headers);
+
+            log.info("Authenticating with auth-service: {}", authUrl);
+            ResponseEntity<Map> response = restTemplate.postForEntity(authUrl, request, Map.class);
+
+            Map<String, Object> body = response.getBody();
+            if (body != null && body.containsKey("token")) {
+                String token = (String) body.get("token");
+                log.info("Successfully authenticated. Token received: {}...",
+                        token.substring(0, Math.min(20, token.length())));
+                return token;
+            } else {
+                log.error("Authentication response missing token");
+                throw new RuntimeException("Authentication failed: no token in response");
+            }
+        } catch (Exception e) {
+            log.error("Authentication failed: {}", e.getMessage());
+            throw new RuntimeException("Failed to authenticate with auth-service", e);
+        }
+    }
+
+    private String buildAuthUrl() {
+        String baseUrl = props.isUseGateway()
+            ? props.getGatewayBaseUrl()
+            : props.getAuthServiceUrl();
+
+        return baseUrl.endsWith("/")
+            ? baseUrl + "api/auth/login"
+            : baseUrl + "/api/auth/login";
+    }
+}
+

@@ -20,6 +20,21 @@ public class RandomReelGenerator {
             "dance", "art", "gaming", "food", "pets", "motivation", "workflow"
     };
 
+    private static final String[] LANGUAGES = new String[]{
+            "en", "es", "fr", "de", "hi", "ja", "zh", "ar", "pt", "ru"
+    };
+
+    private static final String[] VISIBILITIES = new String[]{
+            "PUBLIC", "PUBLIC", "PUBLIC", "PRIVATE", "UNLISTED"  // More PUBLIC for realistic data
+    };
+
+    private static final String[] LOCATIONS = new String[]{
+            "New York, USA", "Los Angeles, USA", "London, UK", "Paris, France",
+            "Tokyo, Japan", "Mumbai, India", "Berlin, Germany", "Sydney, Australia",
+            "Toronto, Canada", "Dubai, UAE", "Singapore", "Seoul, South Korea",
+            "São Paulo, Brazil", "Mexico City, Mexico", "Bangkok, Thailand"
+    };
+
     private final Random rnd = new Random();
     private final ContentGenProperties props;
 
@@ -35,6 +50,11 @@ public class RandomReelGenerator {
         List<String> tags = randomList("@" + word(), 0, 3);
         List<String> categories = randomList("cat-" + word(), 0, 2);
 
+        // NEW: Generate random language, visibility, and location
+        String language = LANGUAGES[rnd.nextInt(LANGUAGES.length)];
+        String visibility = VISIBILITIES[rnd.nextInt(VISIBILITIES.length)];
+        String location = LOCATIONS[rnd.nextInt(LOCATIONS.length)];
+
         byte[] bytes;
         String filename = "video-" + System.currentTimeMillis() + ".mp4";
         if (props.getSampleFile() != null && !props.getSampleFile().isBlank()) {
@@ -43,12 +63,12 @@ public class RandomReelGenerator {
             String name = p.getFileName().toString();
             if (name.contains(".")) filename = name;
         } else {
-            // Fallback: tiny placeholder bytes (not a valid video). Intended for mocked tests.
             bytes = new byte[512];
             rnd.nextBytes(bytes);
         }
 
-        return new Payload(bytes, filename, creatorId, title, description, hashtags, tags, categories);
+        return new Payload(bytes, filename, creatorId, title, description,
+                          hashtags, tags, categories, language, visibility, location);
     }
 
     private List<String> randomList(String seed, int min, int max) {
@@ -69,6 +89,9 @@ public class RandomReelGenerator {
             String description,
             List<String> hashtags,
             List<String> tags,
-            List<String> categoryBoxes
+            List<String> categoryBoxes,
+            String language,
+            String visibility,
+            String location
     ) {}
 }

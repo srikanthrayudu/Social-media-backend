@@ -7,6 +7,8 @@ package com.pm.feedservice.domain.content;
 public class Reel {
     private String id;
     private String title;
+    private String description;
+    private String creatorId;
     private long views;
     private long likes;
     // watchTime is in seconds for simplicity
@@ -15,18 +17,25 @@ public class Reel {
     // Category name like: Tech, Music, Comedy, Sports, News
     private String category;
     private double score;
+    private String mediaUrl;
+    private String thumbnailUrl;
 
     public Reel() {}
 
-    public Reel(String id, String title, long views, long likes, long watchTime, long shares, String category, double score) {
+    public Reel(String id, String title, String description, String creatorId, long views, long likes,
+                long watchTime, long shares, String category, double score, String mediaUrl, String thumbnailUrl) {
         this.id = id;
         this.title = title;
+        this.description = description;
+        this.creatorId = creatorId;
         this.views = views;
         this.likes = likes;
         this.watchTime = watchTime;
         this.shares = shares;
         this.category = category;
         this.score = score;
+        this.mediaUrl = mediaUrl;
+        this.thumbnailUrl = thumbnailUrl;
     }
 
     // Builder pattern
@@ -37,12 +46,16 @@ public class Reel {
     public static class ReelBuilder {
         private String id;
         private String title;
+        private String description;
+        private String creatorId;
         private long views;
         private long likes;
         private long watchTime;
         private long shares;
         private String category;
         private double score;
+        private String mediaUrl;
+        private String thumbnailUrl;
 
         public ReelBuilder id(String id) {
             this.id = id;
@@ -51,6 +64,16 @@ public class Reel {
 
         public ReelBuilder title(String title) {
             this.title = title;
+            return this;
+        }
+
+        public ReelBuilder description(String description) {
+            this.description = description;
+            return this;
+        }
+
+        public ReelBuilder creatorId(String creatorId) {
+            this.creatorId = creatorId;
             return this;
         }
 
@@ -84,12 +107,21 @@ public class Reel {
             return this;
         }
 
+        public ReelBuilder mediaUrl(String mediaUrl) {
+            this.mediaUrl = mediaUrl;
+            return this;
+        }
+
+        public ReelBuilder thumbnailUrl(String thumbnailUrl) {
+            this.thumbnailUrl = thumbnailUrl;
+            return this;
+        }
+
         public Reel build() {
-            return new Reel(id, title, views, likes, watchTime, shares, category, score);
+            return new Reel(id, title, description, creatorId, views, likes, watchTime, shares, category, score, mediaUrl, thumbnailUrl);
         }
     }
 
-    // Getters and Setters
     public String getId() {
         return id;
     }
@@ -104,6 +136,22 @@ public class Reel {
 
     public void setTitle(String title) {
         this.title = title;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public String getCreatorId() {
+        return creatorId;
+    }
+
+    public void setCreatorId(String creatorId) {
+        this.creatorId = creatorId;
     }
 
     public long getViews() {
@@ -153,5 +201,20 @@ public class Reel {
     public void setScore(double score) {
         this.score = score;
     }
-}
 
+    public String getMediaUrl() {
+        return mediaUrl;
+    }
+
+    public void setMediaUrl(String mediaUrl) {
+        this.mediaUrl = mediaUrl;
+    }
+
+    public String getThumbnailUrl() {
+        return thumbnailUrl;
+    }
+
+    public void setThumbnailUrl(String thumbnailUrl) {
+        this.thumbnailUrl = thumbnailUrl;
+    }
+}

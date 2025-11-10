@@ -2,6 +2,8 @@ package com.pm.apigateway.config;
 
 import com.pm.apigateway.security.JwtAuthFilter;
 import com.pm.apigateway.security.RateLimitFilter;
+import com.pm.apigateway.security.TestingApiKeyFilter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -21,6 +23,12 @@ public class SecurityConfig {
     private final JwtAuthFilter jwtAuthFilter;
     private final RateLimitFilter rateLimitFilter;
 
+    @Value("${security.testing.enabled:false}")
+    private boolean testingModeEnabled;
+
+    @Value("${security.testing.api-key:}")
+    private String testingApiKey;
+
     public SecurityConfig(JwtAuthFilter jwtAuthFilter, RateLimitFilter rateLimitFilter) {
         this.jwtAuthFilter = jwtAuthFilter;
         this.rateLimitFilter = rateLimitFilter;
@@ -34,12 +42,23 @@ public class SecurityConfig {
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/**", "/api/webauthn/**").permitAll()
-                .requestMatchers("/feed/**", "/media/**").authenticated()
+                .requestMatchers("/actuator/**").permitAll()  // Allow actuator endpoints
+                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()  // Allow Swagger UI
+                .requestMatchers("/api/users/**").authenticated()  // Protect user service
+                .requestMatchers("/api/media/**").authenticated()  // Protect media service
+                .requestMatchers("/api/feed/**").authenticated()  // Protect feed service
                 .anyRequest().permitAll()
-            )
-            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+            );
+
+        // Add testing API key filter if testing mode is enabled
+        if (testingModeEnabled && testingApiKey != null && !testingApiKey.isEmpty()) {
+            http.addFilterBefore(new TestingApiKeyFilter(testingApiKey), UsernamePasswordAuthenticationFilter.class);
+        }
+
+        http.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterAfter(rateLimitFilter, JwtAuthFilter.class)
             .httpBasic(Customizer.withDefaults());
+
         return http.build();
     }
 
@@ -48,7 +67,7 @@ public class SecurityConfig {
         CorsConfiguration c = new CorsConfiguration();
         c.setAllowedOrigins(List.of("*"));
         c.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        c.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
+        c.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-API-Key"));
         c.setAllowCredentials(false);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", c);

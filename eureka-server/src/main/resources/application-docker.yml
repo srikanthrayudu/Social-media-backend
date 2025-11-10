@@ -1,22 +1,21 @@
+server:
+  port: 8761
+
 spring:
   application:
     name: eureka-server
 
-server:
-  port: 8761
-
 eureka:
   instance:
     hostname: eureka-server
-    prefer-ip-address: true
   client:
-    register-with-eureka: false
-    fetch-registry: false
-    service-url:
+    registerWithEureka: false
+    fetchRegistry: false
+    serviceUrl:
       defaultZone: http://eureka-server:8761/eureka/
   server:
     enable-self-preservation: false
-    eviction-interval-timer-in-ms: 5000
+    eviction-interval-timer-in-ms: 10000
 
 management:
   endpoints:

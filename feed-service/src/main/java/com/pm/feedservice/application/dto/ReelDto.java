@@ -7,11 +7,15 @@ package com.pm.feedservice.application.dto;
 public record ReelDto(
         String id,
         String title,
+        String description,
+        String creatorId,
         long views,
         long likes,
         long watchTime,
         long shares,
         String category,
-        double score
+        double score,
+        String mediaUrl,
+        String thumbnailUrl
 ) {}
 

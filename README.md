@@ -1,165 +1,303 @@
-# social-backend
+# Social Media Backend - Microservices Platform
 
-Monorepo for the social app backend services.
+> **Modern microservices architecture** for short-form video content with AI-powered recommendations
 
-Modules:
-- api-gateway: Spring Cloud Gateway (and optional Eureka Server)
-- auth-service: Authentication service (see module README if present)
-- user-service: User management and profiles
-- media-service: Short-video uploads to S3 with ffmpeg thumbnailing
-- feed-service: Ranked feed orchestration with optional Python ML ranking
-- ml-model: FastAPI + PyTorch ranking service (see module readme and flow.mmd)
-- content-generator-testing: Testing client for generating content
-- content-viewer-testing: Testing client for consuming content
+[![Java](https://img.shields.io/badge/Java-25-orange.svg)](https://openjdk.java.net/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4-green.svg)](https://spring.io/projects/spring-boot)
+[![Python](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/)
+[![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://www.docker.com/)
 
-## Quick start (Windows cmd.exe)
-Prerequisites per service:
-- Common: JDK 25, Maven Wrapper
-- media-service: PostgreSQL, S3/MinIO, ffmpeg+ffprobe
-- feed-service: optional Python ML service at http://localhost:5000 (fallback exists)
-- ml-model: Python 3.12, PyTorch CPU, FastAPI/uvicorn
+---
 
-Run each service in separate terminals:
+## 🚀 What Is This?
 
-```
-cd api-gateway && mvnw.cmd spring-boot:run
-```
+A production-ready social media backend featuring:
+- 🎬 **Short-form video platform** (TikTok/Reels style)
+- 🤖 **AI-powered feed ranking** with PyTorch ML models
+- 🏗️ **Microservices architecture** with service discovery
+- 🔐 **Modern authentication** (JWT + WebAuthn)
+- 📦 **Cloud storage** (S3-compatible)
+- 💬 **Real-time messaging** with WebSocket
 
-```
-cd media-service && mvnw.cmd spring-boot:run
-```
+---
 
-```
-cd feed-service && mvnw.cmd spring-boot:run
-```
+## 📋 Services
 
-auth-service may require its own configuration; consult its README if available.
+| Service | Port | Purpose |
+|---------|------|---------|
+| **api-gateway** | 8080 | API Gateway with routing & load balancing |
+| **eureka-server** | 8761 | Service discovery & registration |
+| **auth-service** | 8084 | Authentication & authorization |
+| **user-service** | 8081 | User profiles & preferences |
+| **media-service** | 8082 | Video upload, storage, processing |
+| **feed-service** | 8083 | Personalized feed generation |
+| **ml-model** | 5000 | AI ranking service (Python/PyTorch) |
+| **messaging-service** | 8085 | Direct messaging & conversations |
 
-## Testing Services
+---
 
-Two dedicated testing services are included for integration testing:
+## ⚡ Quick Start
 
-### Quick Test Commands
-```cmd
-# Test through API Gateway
-test-generator-gateway.bat    # Generate random content via gateway
-test-viewer-gateway.bat        # View content and post interactions via gateway
-test-e2e-gateway.bat          # Complete end-to-end test
-```
+### Prerequisites
+- **Java 25** JDK
+- **Python 3.12** (for ML service)
+- **PostgreSQL 16**
+- **MinIO** or AWS S3
+- **FFmpeg** (for video processing)
+- **Docker** (optional, recommended)
 
-### content-generator-testing
-- Generates and uploads random reels to media-service
-- Can route directly or through API Gateway
-- Run with: `cd content-generator-testing && mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=gateway`
-- See [content-generator-testing/README.md](content-generator-testing/README.md)
+### Docker Compose (Recommended)
 
-### content-viewer-testing
-- Fetches feeds and posts interactions to feed-service
-- Simulates end-user content consumption behavior
-- Can route directly or through API Gateway
-- Run with: `cd content-viewer-testing && mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=gateway`
-- See [content-viewer-testing/README.md](content-viewer-testing/README.md)
-
-**For detailed testing guide:** [TESTING_SERVICES_GATEWAY_GUIDE.md](docs/TESTING_SERVICES_GATEWAY_GUIDE.md)
-
-## System overview
-- API Gateway fronts the backend services. Define routes (see `api-gateway/README.md`).
-- Feed Service provides GET /feed and optionally calls an external Python ML service.
-- Media Service exposes /media/reels for multipart uploads, stores media to S3, and uses ffmpeg for thumbnails.
-- ML Model service exposes /health and /rank for scoring candidates.
-
-Open `system.mmd` for a Mermaid diagram of the overall flow.
-
-For an end-to-end GET /feed request path across services, open `feed-e2e.mmd`.
-
-## Frontend Integration
-
-🎨 **Building a React Frontend?**
-
-This project uses **Feature-Sliced Design (FSD)** - a modern, DDD-inspired architecture for frontend applications that aligns perfectly with our microservices backend.
-
-### 📚 Complete FSD Documentation
-
-**Quick Start** (Choose your path):
-- [FSD_VISUAL_GUIDE.md](frontend-docs/FSD_VISUAL_GUIDE.md) - 🎨 **Visual diagrams and flowcharts** (Start here if you're a visual learner!)
-- [FSD_QUICK_REFERENCE.md](frontend-docs/FSD_QUICK_REFERENCE.md) - 📋 **One-page reference** with all FSD concepts
-- [REACT_QUICK_START.md](frontend-docs/REACT_QUICK_START.md) - ⚡ **5-minute setup** with TypeScript and working code
-
-**Deep Dive**:
-- [FRONTEND_ARCHITECTURE_GUIDE.md](frontend-docs/FRONTEND_ARCHITECTURE_GUIDE.md) - 🏗️ **Complete architecture guide** with detailed examples
-- [FRONTEND_INTEGRATION_GUIDE.md](frontend-docs/FRONTEND_INTEGRATION_GUIDE.md) - 🔌 **API integration** details and backend connection
-- [FRONTEND_FSD_MIGRATION_SUMMARY.md](frontend-docs/FRONTEND_FSD_MIGRATION_SUMMARY.md) - 📝 **Migration summary** and checklist
-
-### 🏗️ FSD 6-Layer Architecture
-
-```
-🔴 app       - Application initialization, routing, providers
-🟠 pages     - Full-page route components  
-🟡 widgets   - Complex composite UI blocks (header, sidebar, feed)
-🟢 features  - User interactions (login, like, upload, comment)
-🔵 entities  - Business entities (user, reel, comment)
-🟣 shared    - Reusable utilities and UI kit
+```bash
+docker-compose up -d
+docker-compose ps
+docker-compose logs -f
 ```
 
-### ✨ Why Feature-Sliced Design?
+### Manual Start
 
-- **🏗️ DDD-Aligned**: Matches backend microservices architecture
-- **📦 Modular**: Isolated features, easy to add/remove
-- **👥 Team-Friendly**: Multiple developers can work without conflicts
-- **🧪 Testable**: Each layer independently tested
-- **📈 Scalable**: Grows with your application
-- **🎯 Clear Boundaries**: Each layer has specific responsibilities
+```bash
+cd eureka-server
+mvnw spring-boot:run
 
-## Future Development
+cd api-gateway
+mvnw spring-boot:run
 
-📋 **Planning Your Next Sprint?** Check these resources:
-- [TODO_ROADMAP.md](TODO_ROADMAP.md) - Comprehensive roadmap with 35+ features and microservices
-- [DEVELOPMENT_CHECKLIST.md](DEVELOPMENT_CHECKLIST.md) - Quick reference checklist and sprint planning template
-- [docs/future-architecture.mmd](docs/future-architecture.mmd) - Visual architecture diagram (current vs future)
+cd auth-service
+mvnw spring-boot:run
 
-🎓 **Preparing for College Project Demo?**
-- [MVP_COLLEGE_PROJECT.md](MVP_COLLEGE_PROJECT.md) - Complete MVP guide, demo script, and Q&A preparation
-- [docs/PRESENTATION_GUIDE.md](docs/PRESENTATION_GUIDE.md) - 15-minute presentation outline with slides and talking points
+cd user-service
+mvnw spring-boot:run
 
-**Priority Focus Areas:**
-1. 🔴 **Critical**: Comments, Following System, Direct Messaging, Notifications, Search
-2. 🟡 **Important**: Analytics, Stories, Content Moderation, Enhanced ML Recommendations
-3. 🔧 **Infrastructure**: Message Queue (Kafka), Redis Cache, Kubernetes, Monitoring Stack
+cd media-service
+mvnw spring-boot:run
 
-## Links
+cd feed-service
+mvnw spring-boot:run
 
-**📖 [Documentation Quick Start](DOCS_QUICKSTART.md)** - "I want to..." guide for fast navigation  
-**📚 [Complete Documentation Index](docs/DOCUMENTATION_INDEX.md)** - All documentation organized by topic and audience
+cd ml-model
+pip install -r requirements.txt
+python main.py
 
-### 🚀 Getting Started
-- **[SETUP.md](SETUP.md)** - Complete setup guide (Docker & manual)
-- **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** - System architecture & DDD design
-- **[docs/AI_FEATURES_GUIDE.md](docs/AI_FEATURES_GUIDE.md)** - 🤖 AI/ML features & integration
-- **[DEMO_DAY_CHEAT_SHEET.md](DEMO_DAY_CHEAT_SHEET.md)** - Quick reference for demos
+cd messaging-service
+mvnw spring-boot:run
+```
 
-### 📚 Service Documentation
-- [api-gateway/README.md](api-gateway/README.md)
-- [media-service/README.md](media-service/README.md)
-- [feed-service/README.md](feed-service/README.md)
-- [ml-model/README.md](ml-model/README.md)
-- [content-generator-testing/README.md](content-generator-testing/README.md)
-- [content-viewer-testing/README.md](content-viewer-testing/README.md)
+---
 
-### 🧪 Testing
-- [docs/TESTING_SERVICES_GATEWAY_GUIDE.md](docs/TESTING_SERVICES_GATEWAY_GUIDE.md) - Complete testing guide
-- [docs/MICROSERVICES_COMMUNICATION.md](docs/MICROSERVICES_COMMUNICATION.md) - Service communication
+## 🛠️ Technology Stack
 
-### 📋 Planning & Development
-- **[TODO_ROADMAP.md](TODO_ROADMAP.md)** - Comprehensive future development roadmap
-- **[DEVELOPMENT_CHECKLIST.md](DEVELOPMENT_CHECKLIST.md)** - Quick reference checklist
+### Backend Services
+- **Java 25** with Spring Boot 3.4
+- **Spring Cloud Gateway** for API routing
+- **Netflix Eureka** for service discovery
+- **Spring Security** with JWT
+- **Spring Data JPA** with PostgreSQL
+- **WebSocket** for real-time features
 
-### 🎓 College Project / Demo
-- **[MVP_COLLEGE_PROJECT.md](MVP_COLLEGE_PROJECT.md)** - Complete MVP guide for demo
-- **[docs/PRESENTATION_GUIDE.md](docs/PRESENTATION_GUIDE.md)** - 15-minute presentation outline
+### ML & AI
+- **Python 3.12** with FastAPI
+- **PyTorch** for deep learning
+- **scikit-learn** for ML utilities
+- **NumPy** & **Pandas** for data processing
 
-### 🎨 Frontend Integration
-- **[frontend-docs/REACT_QUICK_START.md](frontend-docs/REACT_QUICK_START.md)** - 5-minute React setup
-- **[frontend-docs/FRONTEND_ARCHITECTURE_GUIDE.md](frontend-docs/FRONTEND_ARCHITECTURE_GUIDE.md)** - Complete FSD guide
-- **[frontend-docs/FSD_QUICK_REFERENCE.md](frontend-docs/FSD_QUICK_REFERENCE.md)** - One-page FSD reference
-- **[frontend-docs/FSD_VISUAL_GUIDE.md](frontend-docs/FSD_VISUAL_GUIDE.md)** - Visual diagrams
+### Storage & Cache
+- **PostgreSQL 16** for structured data
+- **MongoDB** for messaging
+- **MinIO/S3** for media storage
+- **FFmpeg** for video processing
+
+### DevOps
+- **Docker** & **Docker Compose**
+- **Maven** for build management
+- **Git** for version control
+
+---
+
+## 📚 API Endpoints
+
+### Authentication
+```
+POST   /api/auth/register
+POST   /api/auth/login
+POST   /api/auth/refresh
+```
+
+### Users
+```
+GET    /api/users/me
+PUT    /api/users/me
+GET    /api/users/{id}
+```
+
+### Media (Reels)
+```
+POST   /api/media/reels
+GET    /api/media/reels
+GET    /api/media/reels/{id}
+DELETE /api/media/reels/{id}
+```
+
+### Feed
+```
+GET    /api/feed
+POST   /api/feed/interactions
+```
+
+### Messaging
+```
+GET    /api/messaging/conversations
+POST   /api/messaging/conversations
+GET    /api/messaging/conversations/{id}
+POST   /api/messaging/conversations/{id}
+```
+
+---
+
+## 🎯 Key Features
+
+### Current Implementation
+- ✅ User registration and authentication (JWT + WebAuthn)
+- ✅ Video upload with thumbnail generation
+- ✅ S3-compatible cloud storage
+- ✅ AI-powered feed ranking
+- ✅ Service discovery with Eureka
+- ✅ API Gateway with load balancing
+- ✅ Direct messaging system
+- ✅ Real-time notifications (WebSocket)
+
+### Architecture Highlights
+- **Domain-Driven Design (DDD)** for clean architecture
+- **Event-driven patterns** for loose coupling
+- **Microservices** for scalability
+- **Cloud-native** design principles
+- **Production-ready** error handling and logging
+
+---
+
+## 🔮 Future Roadmap
+
+See **[TODO_ROADMAP.md](TODO_ROADMAP.md)** for the complete plan. Key upcoming features:
+
+### Critical Priority
+- 💬 **Comments System** - Nested comments with reactions
+- 👥 **Social Graph** - Follow/unfollow functionality
+- 🔔 **Notifications Service** - Push & in-app notifications
+- 🔍 **Search Service** - Content and user search
+
+### High Priority
+- 📊 **Analytics Service** - User insights and metrics
+- 📖 **Stories Feature** - 24-hour ephemeral content
+- 🛡️ **Content Moderation** - AI-powered moderation
+- 🎯 **Enhanced ML** - Improved recommendation algorithms
+
+### Infrastructure
+- 📨 **Message Queue** - Kafka for event streaming
+- 🚀 **Redis Cache** - Performance optimization
+- ☁️ **Kubernetes** - Container orchestration
+- 📈 **Monitoring** - Prometheus & Grafana
+
+---
+
+## 📂 Project Structure
+
+```
+social-backend/
+├── api-gateway/
+├── eureka-server/
+├── auth-service/
+├── user-service/
+├── media-service/
+├── feed-service/
+├── ml-model/
+├── messaging-service/
+├── content-generator-testing/
+├── content-viewer-testing/
+├── docs/
+└── docker-compose.yml
+```
+
+---
+
+## 🧪 Testing
+
+### End-to-End Testing
+```bash
+cd content-generator-testing
+mvnw spring-boot:run
+
+cd content-viewer-testing
+mvnw spring-boot:run
+```
+
+### API Testing
+Import Postman collections from each service's `postman/` directory.
+
+---
+
+## 🔐 Configuration
+
+### Environment Variables
+
+```bash
+DATABASE_URL=jdbc:postgresql://localhost:5432/socialdb
+DATABASE_USERNAME=postgres
+DATABASE_PASSWORD=your_password
+
+S3_ENDPOINT=http://localhost:9000
+S3_ACCESS_KEY=minioadmin
+S3_SECRET_KEY=minioadmin
+S3_BUCKET_NAME=reels
+
+JWT_SECRET=your-secret-key-change-in-production
+JWT_EXPIRATION=86400000
+
+EUREKA_SERVER_URL=http://localhost:8761/eureka/
+```
+
+See **[docs/CREDENTIALS.md](docs/CREDENTIALS.md)** for default development credentials.
+
+---
+
+## 📖 Documentation
+
+### Current State
+- **[README.md](README.md)** - This file
+- **Service READMEs** - Each service has its own README
+- **[docs/CREDENTIALS.md](docs/CREDENTIALS.md)** - Access credentials
+
+### Future Plans
+- **[TODO_ROADMAP.md](TODO_ROADMAP.md)** - Complete feature roadmap
+- **[docs/FUTURE_ARCHITECTURE_INDEX.md](docs/FUTURE_ARCHITECTURE_INDEX.md)** - Future architecture plans
+- **[docs/future-architecture.mmd](docs/future-architecture.mmd)** - Architecture diagrams
+
+---
+
+## 🤝 Contributing
+
+This is a college/learning project. Contributions are welcome!
+
+1. Fork the repository
+2. Create a feature branch
+3. Commit your changes
+4. Push to the branch
+5. Open a Pull Request
+
+---
+
+## 📄 License
+
+This project is for educational purposes.
+
+---
+
+## 🆘 Support
+
+- Check service-specific READMEs for detailed documentation
+- Review the TODO_ROADMAP.md for planned features
+- Examine the docs/ folder for architecture guides
+
+---
+
+**Built with ❤️ using modern microservices architecture**
 

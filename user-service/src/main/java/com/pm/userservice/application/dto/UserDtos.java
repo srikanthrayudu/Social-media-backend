@@ -42,18 +42,16 @@ public class UserDtos {
         public String otherSettingsJson;
     }
 
-    // Existing priority DTOs kept for backward-compatibility (not used by categories endpoints)
     public record PriorityItem(String category, double weight, Instant lastUpdated) {}
     public record PriorityResponse(Long userId, List<PriorityItem> priorities) {}
     public static class UpdatePriorityRequest { public List<PriorityUpsertItem> priorities; }
     public static class PriorityUpsertItem { public String category; public double weight; }
     public static class UpdateWeightRequest { public double weight; }
 
-    // New JSONB-based categories DTOs
     public record CategoryWeightsResponse(Long userId, Map<String, Double> categoryWeights) {}
     public static class UpdateCategoryWeightsRequest {
         public Map<String, Double> categoryWeights;
-        public Boolean replace; // if true, replaces entirely; else merges/upserts provided entries
+        public Boolean replace;
     }
 }
 

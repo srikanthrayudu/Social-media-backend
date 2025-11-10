@@ -83,11 +83,13 @@ public class FeedController {
         return ResponseEntity.accepted().build();
     }
 
-    @Operation(summary = "Upsert user category weights (from User Service)")
+    @Operation(summary = "Upsert user category weights (webhook from User Service)")
     @PostMapping("/users/{userId}/categories")
     public ResponseEntity<Void> upsertUserCategories(
             @PathVariable("userId") Long userId,
-            @RequestBody CategoryWeightsUpdateRequest req
+            @RequestBody CategoryWeightsUpdateRequest req,
+            @RequestHeader(value = "X-Webhook-Event", required = false) String webhookEvent,
+            @RequestHeader(value = "X-Webhook-Source", required = false) String webhookSource
     ) {
         boolean replace = req != null && req.replace != null ? req.replace : false;
         if (replace) {
@@ -95,7 +97,8 @@ public class FeedController {
         } else {
             categoryWeightsStore.merge(userId, req != null ? req.categoryWeights : null);
         }
-        log.info("Feed Service updated categories for user {} (replace={})", userId, replace);
+        log.info("Webhook received: event={}, source={}, user={}, replace={}",
+                 webhookEvent, webhookSource, userId, replace);
         return ResponseEntity.accepted().build();
     }
 }

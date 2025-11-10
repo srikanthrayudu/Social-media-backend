@@ -33,13 +33,10 @@ public class AuthService {
 
     public AppUser register(String username, String rawPassword, String email) {
         String normEmail = (email == null || email.isBlank()) ? null : email.trim().toLowerCase();
-        // Email uniqueness (when provided)
         if (normEmail != null) {
             userRepo.findByEmail(normEmail).ifPresent(u -> { throw new UserAlreadyExistsException("user already exists"); });
         }
-        // If username not provided, derive from email; if provided, normalize
         String uname = (username == null || username.isBlank()) ? deriveUsernameFromEmail(normEmail) : username.trim();
-        // Ensure username unique (adjust if collision)
         if (userRepo.findByUsername(uname).isPresent()) {
             uname = uniquifyUsername(uname);
         }
@@ -77,7 +74,6 @@ public class AuthService {
 
     private String deriveUsernameFromEmail(String email) {
         if (email == null) {
-            // Fallback: generic base with counter
             return uniquifyUsername("user");
         }
         String base = email.contains("@") ? email.substring(0, email.indexOf('@')) : email;
@@ -93,7 +89,7 @@ public class AuthService {
         while (userRepo.findByUsername(candidate).isPresent()) {
             candidate = b + i;
             i++;
-            if (i > 1000) break; // safety
+            if (i > 1000) break;
         }
         return candidate;
     }
