@@ -57,7 +57,7 @@ coverage.xml
 .hypothesis/
 .pytest_cache/
 .venv
-venv/
+untitled/venv/
 ENV/
 env/
 .virtualenv

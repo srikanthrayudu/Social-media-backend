@@ -4,7 +4,7 @@ Clean, focused documentation for present state and future roadmap.
 
 ---
 
-## 📂 Root Documentation
+## 🗂 Root Documentation
 
 ### Present State (What Exists Now)
 ```
@@ -23,8 +23,9 @@ Clean, focused documentation for present state and future roadmap.
 ```
 📄 QUICK_REFERENCE.txt          Command reference
 📄 docker-compose.yml           Container orchestration
-📄 build-and-start-with-eureka.bat  Quick start script
+📄 docker-compose.localjdk.yml  Local JDK override example
 ```
+(Former Windows-only helper scripts removed in favor of direct `docker compose` commands.)
 
 ---
 
@@ -45,7 +46,7 @@ docs/
 
 ---
 
-## 🗄️ archive/ - Historical Documents
+## 📝 archive/ - Historical Documents
 
 All past implementation summaries, cleanup reports, setup completions, and historical guides have been moved to `archive/`. These are preserved for reference but not part of active documentation.
 
@@ -119,10 +120,7 @@ eureka-server/README.md        Service discovery docs
 - Technology decisions
 
 ### Historical Documentation
-- Archived but preserved
-- Past implementation summaries
-- Setup completion reports
-- Migration guides
+- Retained for audit & reference; not updated
 
 ---
 
@@ -168,4 +166,3 @@ All future planning documents are in `docs/`:
 
 **Last Updated:** November 8, 2025  
 **Status:** Clean, organized, and ready for development!
-

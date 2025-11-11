@@ -30,13 +30,13 @@ docker --version       # Should show Docker version
 ### 1. Start Services
 ```bash
 cd social-backend
-docker-compose up -d
+docker compose up -d
 ```
 
 ### 2. Verify Services
 ```bash
 # Check all services are running
-docker-compose ps
+docker compose ps
 
 # Check Eureka dashboard
 # Open: http://localhost:8761
@@ -67,8 +67,7 @@ brew services start postgresql   # macOS
 
 # Create database
 psql -U postgres
-CREATE DATABASE socialdb;
-\q
+CREATE DATABASE socialdb;\q
 ```
 
 ### 2. MinIO Setup
@@ -95,15 +94,12 @@ docker run -d \
 ```bash
 cd eureka-server
 ./mvnw spring-boot:run
-# Wait for: "Eureka Server started"
-# Dashboard: http://localhost:8761
 ```
 
 **Terminal 2: API Gateway**
 ```bash
 cd api-gateway
 ./mvnw spring-boot:run
-# Wait for: "Registered with Eureka"
 ```
 
 **Terminal 3: Auth Service**
@@ -138,7 +134,7 @@ cd feed-service
 ```bash
 cd ml-model
 python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -r requirements.txt
 python main.py
 ```
@@ -151,9 +147,7 @@ cd messaging-service
 
 ### 4. Verify All Services
 
-Check Eureka Dashboard: http://localhost:8761
-
-You should see all services registered.
+Check Eureka Dashboard: http://localhost:8761 — all services should appear.
 
 ---
 
@@ -178,9 +172,7 @@ jwt.secret=change-this-in-production
 jwt.expiration=86400000
 ```
 
-### Environment Variables
-
-Set these for production:
+### Environment Variables (Production Examples)
 ```bash
 export DATABASE_URL=jdbc:postgresql://prod-db:5432/socialdb
 export DATABASE_USERNAME=your_username
@@ -215,7 +207,6 @@ curl -X POST http://localhost:8080/api/auth/login \
     "password": "SecurePass123!"
   }'
 ```
-
 Save the JWT token from the response.
 
 ### 3. Upload a Video
@@ -239,40 +230,30 @@ curl http://localhost:8080/api/feed \
 
 ### Service won't start
 ```bash
-# Check if port is in use
-netstat -ano | findstr :8080   # Windows
-lsof -i :8080                  # macOS/Linux
-
+# Check if port is in use (Linux/macOS)
+lsof -i :8080
 # Kill process if needed
-taskkill /PID <PID> /F         # Windows
-kill -9 <PID>                  # macOS/Linux
+kill -9 <PID>
 ```
 
 ### Database connection failed
 ```bash
-# Check PostgreSQL is running
 pg_isready
-
-# Check credentials
 psql -U postgres -d socialdb
 ```
 
 ### FFmpeg not found
 ```bash
-# Windows: Add to PATH or install via chocolatey
-choco install ffmpeg
-
 # macOS
 brew install ffmpeg
-
-# Linux
-sudo apt-get install ffmpeg
+# Linux (Debian/Ubuntu)
+sudo apt-get install -y ffmpeg
 ```
 
 ### Eureka shows service as DOWN
 - Wait 30 seconds for heartbeat
 - Check service logs for errors
-- Verify eureka.client.service-url in application.properties
+- Verify `eureka.client.service-url` value
 
 ---
 
@@ -302,5 +283,10 @@ See **[docs/CREDENTIALS.md](docs/CREDENTIALS.md)** for all default credentials.
 
 - 📖 Check service READMEs in each service directory
 - 🔮 Review [TODO_ROADMAP.md](TODO_ROADMAP.md) for feature plans
-- 📧 Open an issue on GitHub
+- 💬 Open an issue on GitHub
 
+---
+
+## Cross-Platform Notes
+- All commands use POSIX shell style; on Windows with Git Bash or WSL they work as-is.
+- If using native Windows PowerShell, replace `export VAR=value` with `$Env:VAR="value"`.

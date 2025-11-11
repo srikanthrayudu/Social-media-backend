@@ -41,19 +41,19 @@ All routes are accessible via `/api/{service}/**` pattern:
 - JDK 25
 - Eureka Server running on port 8761
 
-### Run Locally (Windows)
+### Run Locally (Cross-platform)
 
-```cmd
+```bash
 cd api-gateway
-mvnw.cmd spring-boot:run
+./mvnw spring-boot:run
 ```
 
 Gateway will start on port 8080.
 
 ### Run with Docker
 
-```cmd
-docker-compose up api-gateway
+```bash
+docker compose up api-gateway
 ```
 
 ## Configuration
@@ -71,13 +71,13 @@ docker-compose up api-gateway
 
 ## Health Check
 
-```cmd
+```bash
 curl http://localhost:8080/actuator/health
 ```
 
 ## View Routes
 
-```cmd
+```bash
 curl http://localhost:8080/actuator/gateway/routes
 ```
 
@@ -90,10 +90,10 @@ Authorization: Bearer <your-jwt-token>
 ```
 
 Get token from auth service:
-```cmd
-curl -X POST http://localhost:8080/api/auth/login ^
-  -H "Content-Type: application/json" ^
-  -d "{\"username\":\"demo\",\"password\":\"demo\"}"
+```bash
+curl -X POST http://localhost:8080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"demo","password":"demo"}'
 ```
 
 ## Documentation
@@ -122,4 +122,3 @@ Access actuator endpoints:
 
 - Swagger UI: http://localhost:8080/swagger-ui/index.html
 - OpenAPI JSON: http://localhost:8080/v3/api-docs
-

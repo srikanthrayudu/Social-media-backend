@@ -27,12 +27,8 @@ All services are now containerized and ready to run with Docker Compose:
    - Python `requirements.txt` with dependencies
    - Eureka client configurations
 
-4. **Helper Scripts** - Easy management
-   - `docker-start.bat` - Start all services
-   - `docker-stop.bat` - Stop all services
-   - `docker-clean.bat` - Clean everything
-   - `docker-status.bat` - Check health
-   - `docker-validate.bat` - Validate setup
+4. **Helper Usage (scripts removed)**  
+   Previous Windows-only helper `.bat` scripts have been removed. Use direct Docker Compose commands instead (shown below).
 
 5. **Documentation**
    - `DOCKER_DEPLOYMENT.md` - Comprehensive guide
@@ -42,13 +38,13 @@ All services are now containerized and ready to run with Docker Compose:
 ## Quick Start (3 Steps)
 
 ### Step 1: Validate Setup
-```cmd
-docker-validate.bat
+```bash
+docker compose config
 ```
 
 ### Step 2: Start All Services
-```cmd
-docker-start.bat
+```bash
+docker compose up -d
 ```
 
 ### Step 3: Verify Running Services
@@ -86,24 +82,24 @@ Access all services via the gateway:
 
 ## Management Commands
 
-```cmd
+```bash
 # Start all services
-docker-start.bat
+docker compose up -d
 
 # Check status
-docker-status.bat
+docker compose ps
 
-# View logs
-docker-compose logs -f
+# View logs (follow)
+docker compose logs -f
 
 # Stop all services
-docker-stop.bat
+docker compose down
 
-# Clean everything (removes volumes too)
-docker-clean.bat
+# Remove volumes (CAUTION)
+docker compose down -v
 
-# Validate setup
-docker-validate.bat
+# Rebuild images
+docker compose up --build -d
 ```
 
 ## Architecture Highlights
@@ -120,15 +116,15 @@ docker-validate.bat
 
 ### Health Checks
 - All services have health endpoints
-- Docker monitors and restarts unhealthy services
-- Proper startup dependencies ensure correct order
+- Docker restarts unhealthy services
+- Startup dependencies ensure correct order
 
 ### Network Design
 - All services in `social-network` bridge network
 - Services communicate using container names
 - External access via port mapping
 
-## What Happens When You Run `docker-start.bat`
+## What Happens When You Run `docker compose up -d`
 
 1. **Build Phase** - Docker builds all images from Dockerfiles
    - Java services: Multi-stage build (Maven → JRE)
@@ -153,35 +149,32 @@ docker-validate.bat
 ## Troubleshooting
 
 ### Services Won't Start
-```cmd
-# Check logs
-docker-compose logs [service-name]
+```bash
+# Check logs for a specific service
+docker compose logs <service-name>
 
 # Common service names:
-# eureka-server, api-gateway, auth-service, user-service, 
+# eureka-server, api-gateway, auth-service, user-service,
 # media-service, feed-service, ml-model, postgres-auth, etc.
 ```
 
 ### Port Conflicts
-```cmd
-# Check what's using the ports
-netstat -ano | findstr "8080 8081 8082 8083 8084 8761 5000 5432"
-
-# Stop conflicting services or change ports in docker-compose.yml
+```bash
+# Check what's using common ports (Linux/macOS)
+lsof -i :8080
+lsof -i :8761
+# Or all at once
+lsof -i | grep -E '8080|8081|8082|8083|8084|8761|5000|5432|5433|5434'
 ```
 
 ### Out of Memory
-- Open Docker Desktop
-- Go to Settings → Resources
-- Increase Memory to at least 8GB
-- Apply & Restart
+- Increase Docker Desktop memory (if using Desktop)
+- Ensure at least 4–8 GB allocated for all services
 
 ### Build Failures
-```cmd
-# Clear cache and rebuild
-docker-compose down -v
-docker builder prune -a
-docker-compose up --build -d
+```bash
+# Clear volumes & rebuild (destructive)
+docker compose down -v && docker builder prune -a && docker compose up --build -d
 ```
 
 ## File Structure
@@ -189,11 +182,6 @@ docker-compose up --build -d
 ```
 social-backend/
 ├── docker-compose.yml              # Main orchestration file
-├── docker-start.bat                # Start helper
-├── docker-stop.bat                 # Stop helper
-├── docker-clean.bat                # Cleanup helper
-├── docker-status.bat               # Status checker
-├── docker-validate.bat             # Validation script
 ├── DOCKER_DEPLOYMENT.md            # Full documentation
 ├── DOCKER_QUICK_START.md           # Quick reference
 │
@@ -236,9 +224,9 @@ social-backend/
 
 ## Testing Checklist
 
-After running `docker-start.bat`:
+After running `docker compose up -d`:
 
-- [ ] All containers running: `docker-compose ps`
+- [ ] All containers running: `docker compose ps`
 - [ ] Eureka shows 6 services: http://localhost:8761
 - [ ] Gateway health: http://localhost:8080/actuator/health
 - [ ] Auth health: http://localhost:8084/actuator/health
@@ -246,7 +234,7 @@ After running `docker-start.bat`:
 - [ ] Media health: http://localhost:8082/actuator/health
 - [ ] Feed health: http://localhost:8083/actuator/health
 - [ ] ML health: http://localhost:5000/health
-- [ ] No errors in logs: `docker-compose logs`
+- [ ] No errors in logs: `docker compose logs`
 
 ## Production Readiness
 
@@ -268,8 +256,8 @@ After running `docker-start.bat`:
 
 ## Next Steps
 
-1. **Run the setup**: `docker-start.bat`
-2. **Monitor startup**: `docker-compose logs -f`
+1. **Run the setup**: `docker compose up -d`
+2. **Monitor startup**: `docker compose logs -f`
 3. **Verify in Eureka**: http://localhost:8761
 4. **Test endpoints**: Use Postman or curl
 5. **Review logs**: Check for any warnings
@@ -278,8 +266,7 @@ After running `docker-start.bat`:
 
 - **Quick Start**: See `DOCKER_QUICK_START.md`
 - **Full Guide**: See `DOCKER_DEPLOYMENT.md`
-- **Validation**: Run `docker-validate.bat`
-- **Status Check**: Run `docker-status.bat`
+- **Status Check**: `docker compose ps`
 
 ## Summary
 
@@ -292,5 +279,4 @@ The entire microservices architecture is now containerized and can be started wi
 - Connect to PostgreSQL databases
 - Be accessible via API Gateway
 
-**Just run `docker-start.bat` and you're good to go!** 🚀
-
+**Just run `docker compose up -d` and you're good to go!** 🚀
