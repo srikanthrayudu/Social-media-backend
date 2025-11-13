@@ -2,6 +2,31 @@
 
 A Spring Boot utility for bulk-uploading test reels to the **media-service** through the **API Gateway** with JWT authentication.
 
+## 🎬 NEW: 1-Minute Video Generation
+
+**Now generates 1-minute (60-second) test videos!**
+
+- ✅ **Configurable duration** (default: 60 seconds)
+- ✅ **FFmpeg support** for real MP4 videos with timer overlays (1920x1080 @ 30 FPS)
+- ✅ **Automatic fallback** to dummy files if FFmpeg not available
+- ✅ **Easy configuration**: `contentgen.video-duration-seconds=60`
+
+📖 See [VIDEO_GENERATION.md](VIDEO_GENERATION.md) for complete documentation.
+
+## 🐳 Docker Support
+
+**Full Docker support with FFmpeg included!**
+
+```bash
+# Build image
+./build-docker.sh
+
+# Run (5 videos, 60 seconds each)
+./run-docker.sh 5 60
+```
+
+📖 See [DOCKER_README.md](DOCKER_README.md) for complete Docker guide.
+
 ## Overview
 
 This tool generates random video content with metadata and uploads it to test the media-service. It supports all fields including:
@@ -13,13 +38,14 @@ This tool generates random video content with metadata and uploads it to test th
 
 ## Features
 
+- ✅ **Generates 1-minute test videos** (configurable duration)
 - ✅ Generates random realistic reel metadata
 - ✅ Supports all media-service fields (including language, visibility, location)
 - ✅ Routes through API Gateway with JWT authentication
 - ✅ Automatic authentication with demo credentials
 - ✅ Configurable concurrent uploads
 - ✅ Configurable delay between uploads
-- ✅ Support for real video files or placeholder data
+- ✅ Support for real video files or FFmpeg-generated videos
 
 ## Authentication
 
@@ -323,6 +349,46 @@ mvnw test -Dtest=MediaServiceClientTest
 1. Start all services (Eureka, API Gateway, Media Service)
 2. Run the generator with desired count
 3. Check media-service H2 console to see uploaded data: `http://localhost:8082/h2-console`
+
+---
+
+## 📚 Documentation
+
+### Core Documentation
+- **[README.md](README.md)** - This file, main project documentation
+- **[VIDEO_GENERATION.md](VIDEO_GENERATION.md)** - Complete video generation guide
+- **[QUICK_START_VIDEO.md](QUICK_START_VIDEO.md)** - Quick start for video generation
+
+### Docker Documentation
+- **[DOCKER_README.md](DOCKER_README.md)** - Complete Docker guide
+- **[DOCKER_QUICK_REFERENCE.md](DOCKER_QUICK_REFERENCE.md)** - Quick command reference
+- **[DOCKER_SETUP_COMPLETE.md](DOCKER_SETUP_COMPLETE.md)** - Docker setup summary
+
+### Implementation & Planning
+- **[VIDEO_IMPLEMENTATION_SUMMARY.md](VIDEO_IMPLEMENTATION_SUMMARY.md)** - Video feature implementation
+- **[FUTURE_IMPLEMENTATION.md](FUTURE_IMPLEMENTATION.md)** - 🚀 Future features and roadmap
+
+### Authentication & Configuration
+- **[AUTHENTICATION_GUIDE.md](AUTHENTICATION_GUIDE.md)** - Authentication setup
+- **[GATEWAY_MODE_ONLY.md](GATEWAY_MODE_ONLY.md)** - Gateway configuration
+- **[RUNNING_LOCALLY.md](RUNNING_LOCALLY.md)** - Local development guide
+
+---
+
+## 🔮 Future Enhancements
+
+Want to see what's coming next? Check out our comprehensive roadmap:
+
+**[FUTURE_IMPLEMENTATION.md](FUTURE_IMPLEMENTATION.md)** - Detailed future implementation plan including:
+- 🎬 Enhanced video generation (multiple formats, resolutions, audio tracks)
+- 🔧 Advanced configuration (templates, batch processing, rate limiting)
+- 📊 Data & analytics (statistics, profiling, reporting)
+- 🧪 Testing & validation (load testing, error injection)
+- 🌐 Integration & extensibility (webhooks, plugins, REST API)
+- 🔐 Security & compliance (OAuth, encryption, audit logging)
+- 🚀 DevOps & operations (Kubernetes, CI/CD, monitoring)
+
+See the [full roadmap](FUTURE_IMPLEMENTATION.md) for details, priorities, and timelines.
 4. Verify data includes language, visibility, and location fields
 
 ---

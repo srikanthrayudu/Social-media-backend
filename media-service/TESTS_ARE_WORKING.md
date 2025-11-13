@@ -160,9 +160,16 @@ mvn test 2>&1 | Select-String -Pattern "Tests run|BUILD"
 
 To quickly verify tests are working:
 
+**Windows:**
 ```bash
 cd C:\Users\srika\Desktop\sp\social-full\social-backend\media-service
 mvn test -Dtest=ReelAggregateTest
+```
+
+**Linux/macOS:**
+```bash
+cd ~/startup/social-backend/media-service
+./mvnw test -Dtest=ReelAggregateTest
 ```
 
 **Expected Output:**
@@ -223,4 +230,3 @@ mvn test
 Don't use `-X` (debug mode) unless you need to troubleshoot - it creates very verbose output that makes it hard to see the actual test results.
 
 **The tests have been working all along!** ✅
-

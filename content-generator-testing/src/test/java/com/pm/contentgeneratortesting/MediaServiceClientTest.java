@@ -66,7 +66,8 @@ class MediaServiceClientTest {
 
         byte[] bytes = new byte[]{1,2,3,4};
         ReelDto dto = client.upload(bytes, "test.mp4", "user-1234", "Sample", "d",
-                List.of("#a", "#b"), List.of("@x"), List.of("c1"));
+                List.of("#a", "#b"), List.of("@x"), List.of("c1"),
+                "en", "PUBLIC", "Test Location");
 
         assertThat(dto).isNotNull();
         assertThat(dto.id()).isEqualTo(1L);

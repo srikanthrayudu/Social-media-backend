@@ -1,5 +1,7 @@
 # 🚀 Messaging Service - Quick Start Guide
 
+> Canonical Quick Start lives at `../docs/../docs/QUICK_START.md` (project-level). This service-specific guide focuses on messaging setup.
+
 ## ✅ Implementation Status
 
 The messaging-service has been **successfully refactored** to use **Domain-Driven Design (DDD)** architecture **WITHOUT Lombok**.
@@ -298,4 +300,3 @@ Check that Eureka Server is running on `http://localhost:8761`
 **No Lombok**: ✅ Pure Java Implementation  
 **Status**: ✅ Ready to Run  
 **Last Updated**: November 2, 2025
-
