@@ -241,7 +241,6 @@ void setUp() {
     repository.deleteAll();
 }
 ```
-**Benefits:** Fast, reliable, doesn't require transaction management
 
 ---
 
@@ -321,9 +320,16 @@ void setUp() {
 
 Run this to verify the fix:
 
+**Windows:**
 ```bash
 cd C:\Users\srika\Desktop\sp\social-full\social-backend\media-service
 mvn clean test -Dtest=MediaServiceIntegrationTest
+```
+
+**Linux/macOS:**
+```bash
+cd ~/startup/social-backend/media-service
+./mvnw clean test -Dtest=MediaServiceIntegrationTest
 ```
 
 **Expected Output:**
@@ -343,4 +349,3 @@ mvn clean test -Dtest=MediaServiceIntegrationTest
 ✅ **Maintainable** - Simple, clear pattern
 
 **The integration test data persistence issue is completely resolved!** 🎉
-

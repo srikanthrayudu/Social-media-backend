@@ -158,6 +158,7 @@ Client → http://localhost:8080/api/conversations
 
 ### Step 1: Start All Services
 
+**Windows:**
 ```cmd
 # Terminal 1 - Eureka Server (Service Registry)
 cd C:\Users\srika\Desktop\sp\social-full\social-backend\eureka-server
@@ -170,6 +171,21 @@ mvnw.cmd spring-boot:run
 # Terminal 3 - Messaging Service
 cd C:\Users\srika\Desktop\sp\social-full\social-backend\messaging-service
 mvnw.cmd spring-boot:run
+```
+
+**Linux/macOS:**
+```bash
+# Terminal 1 - Eureka Server (Service Registry)
+cd ~/startup/social-backend/eureka-server
+./mvnw spring-boot:run
+
+# Terminal 2 - API Gateway
+cd ~/startup/social-backend/api-gateway
+./mvnw spring-boot:run
+
+# Terminal 3 - Messaging Service
+cd ~/startup/social-backend/messaging-service
+./mvnw spring-boot:run
 ```
 
 ### Step 2: Verify Registration
@@ -258,12 +274,14 @@ This script will:
 ### Environment Variables
 ```json
 {
-  "BASE_URL": "http://localhost:8080",        // Gateway
-  "DIRECT_URL": "http://localhost:8087",      // Direct
+  "BASE_URL": "http://localhost:8080",
+  "DIRECT_URL": "http://localhost:8087",
   "WEBSOCKET_URL": "ws://localhost:8080/ws/messages",
   "USER_ID": "user1"
 }
 ```
+
+Note: BASE_URL is the API Gateway base; DIRECT_URL is the direct service base.
 
 ### Update Collection
 - All requests now use `{{BASE_URL}}` which points to gateway

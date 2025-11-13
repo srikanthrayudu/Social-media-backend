@@ -1,0 +1,71 @@
+%% Simplified ER Diagram - Core Entities Only
+%% Social Media Backend Platform
+%% Date: November 13, 2025
+
+erDiagram
+    %% CORE ENTITIES - SIMPLIFIED VIEW
+
+    auth_user ||--o{ userapp : "authenticates"
+    userapp ||--|| users : "syncs-with"
+    users ||--|| user_preferences : "configures"
+    users ||--o{ reels : "creates"
+    users ||--o{ conversations : "participates"
+    conversations ||--o{ messages : "contains"
+    reels ||--o{ reel_hashtags : "tagged-with"
+
+    auth_user {
+        bigint id PK
+        varchar roles
+        varchar status
+    }
+
+    userapp {
+        bigint id PK
+        varchar username UK
+        varchar email UK
+        varchar password_hash
+    }
+
+    users {
+        bigint id PK
+        varchar username UK
+        varchar email UK
+        varchar name
+        varchar bio
+    }
+
+    user_preferences {
+        bigint id PK
+        bigint user_id FK
+        varchar language
+        varchar theme
+    }
+
+    reels {
+        bigint id PK
+        varchar creator_id FK
+        varchar title
+        varchar media_url
+        varchar status
+        bigint views
+    }
+
+    reel_hashtags {
+        bigint reel_id FK
+        varchar hashtag
+    }
+
+    conversations {
+        ObjectId _id PK
+        array participants
+        string type
+    }
+
+    messages {
+        ObjectId _id PK
+        string conversationId FK
+        object sender
+        object content
+        date timestamp
+    }
+

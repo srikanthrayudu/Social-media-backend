@@ -63,8 +63,17 @@ Due to file concatenation issues during automated creation, the following files 
 ### Option 3: Continue Automated Process
 Run the following commands to complete the restructuring:
 
+**Windows:**
 ```bash
 cd C:\Users\srika\Desktop\sp\social-full\social-backend\user-service
+
+# Create missing service files from the old structure
+# (if old files still exist in target/classes)
+```
+
+**Linux/macOS:**
+```bash
+cd ~/startup/social-backend/user-service
 
 # Create missing service files from the old structure
 # (if old files still exist in target/classes)
@@ -124,4 +133,3 @@ If issues arise, the old structure files were backed up before deletion. To roll
 
 **Created:** October 27, 2025  
 **Status:** Partial completion - Manual intervention required for 5 service files
-

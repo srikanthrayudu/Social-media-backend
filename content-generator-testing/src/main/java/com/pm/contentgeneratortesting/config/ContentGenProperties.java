@@ -11,6 +11,7 @@ public class ContentGenProperties {
     private long delayMillis = 0;
     private String sampleFile;
     private boolean enabled = false;
+    private int videoDurationSeconds = 60; // Default: 1 minute videos
 
     // New: route through API Gateway when enabled (typically in dev mode)
     private boolean useGateway = false;
@@ -46,6 +47,9 @@ public class ContentGenProperties {
 
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
+    public int getVideoDurationSeconds() { return videoDurationSeconds; }
+    public void setVideoDurationSeconds(int videoDurationSeconds) { this.videoDurationSeconds = videoDurationSeconds; }
+
 
     public boolean isUseGateway() { return useGateway; }
     public void setUseGateway(boolean useGateway) { this.useGateway = useGateway; }

@@ -1,6 +1,8 @@
 package com.pm.contentgeneratortesting.generator;
 
 import com.pm.contentgeneratortesting.config.ContentGenProperties;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -13,6 +15,8 @@ import java.util.Random;
 
 @Component
 public class RandomReelGenerator {
+
+    private static final Logger log = LoggerFactory.getLogger(RandomReelGenerator.class);
 
     private static final String[] WORDS = new String[]{
             "adventure", "coding", "spring", "music", "travel", "fitness", "coffee",
@@ -37,9 +41,11 @@ public class RandomReelGenerator {
 
     private final Random rnd = new Random();
     private final ContentGenProperties props;
+    private final VideoGenerator videoGenerator;
 
-    public RandomReelGenerator(ContentGenProperties props) {
+    public RandomReelGenerator(ContentGenProperties props, VideoGenerator videoGenerator) {
         this.props = props;
+        this.videoGenerator = videoGenerator;
     }
 
     public Payload next() throws IOException {
@@ -57,14 +63,22 @@ public class RandomReelGenerator {
 
         byte[] bytes;
         String filename = "video-" + System.currentTimeMillis() + ".mp4";
+
+        // Check if sample file is provided
         if (props.getSampleFile() != null && !props.getSampleFile().isBlank()) {
             Path p = Path.of(props.getSampleFile());
             bytes = Files.readAllBytes(p);
             String name = p.getFileName().toString();
             if (name.contains(".")) filename = name;
+            log.info("Using sample file: {}", props.getSampleFile());
         } else {
-            bytes = new byte[512];
-            rnd.nextBytes(bytes);
+            // Generate a video with configured duration (default: 60 seconds = 1 minute)
+            int durationSeconds = props.getVideoDurationSeconds();
+            log.info("Generating {}s ({} minute) test video", durationSeconds, durationSeconds / 60.0);
+            Path videoPath = videoGenerator.generateTestVideo(durationSeconds);
+            bytes = Files.readAllBytes(videoPath);
+            // Clean up temp file
+            Files.deleteIfExists(videoPath);
         }
 
         return new Payload(bytes, filename, creatorId, title, description,
@@ -95,3 +109,4 @@ public class RandomReelGenerator {
             String location
     ) {}
 }
+

@@ -20,10 +20,18 @@ Tips to view:
 
 Uses H2 in-memory DB and security disabled by default.
 
+**Windows:**
 ```cmd
 cd C:\Users\srika\Desktop\sp\social-full\social-backend\user-service
 mvnw.cmd clean package
 mvnw.cmd spring-boot:run
+```
+
+**Linux/macOS:**
+```bash
+cd ~/startup/social-backend/user-service
+./mvnw clean package
+./mvnw spring-boot:run
 ```
 
 Service: http://localhost:8080
@@ -37,10 +45,18 @@ JWT mode (resource server) can be enabled; Swagger endpoints are whitelisted, an
 
 Enable JWT mode via environment variables (example):
 
+**Windows:**
 ```cmd
 set APP_SECURITY_ENABLED=true
 set SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://auth-service/.well-known/openid-configuration
 mvnw.cmd spring-boot:run
+```
+
+**Linux/macOS (bash):**
+```bash
+export APP_SECURITY_ENABLED=true
+export SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://auth-service/.well-known/openid-configuration
+./mvnw spring-boot:run
 ```
 
 ## PostgreSQL (Recommended for JSONB)
@@ -66,9 +82,16 @@ mvnw.cmd spring-boot:run
 
 ## Run Tests
 
+**Windows:**
 ```cmd
 cd C:\Users\srika\Desktop\sp\social-full\social-backend\user-service
 mvnw.cmd -DskipTests=false clean test
+```
+
+**Linux/macOS:**
+```bash
+cd ~/startup/social-backend/user-service
+./mvnw -DskipTests=false clean test
 ```
 
 - Integration tests use H2 and MockMvc.
@@ -104,6 +127,7 @@ Legacy priority endpoints (kept for compatibility):
 
 ## Quick Try (Dev)
 
+**Windows (cmd):**
 ```cmd
 curl -s -X POST http://localhost:8080/users -H "Content-Type: application/json" ^
   -d "{\"name\":\"Alice\",\"email\":\"alice@example.com\",\"username\":\"alice\"}"
@@ -112,4 +136,15 @@ curl -s http://localhost:8080/users/1/categories
 
 curl -s -X POST http://localhost:8080/users/1/categories -H "Content-Type: application/json" ^
   -d "{\"categoryWeights\":{\"tech\":0.8,\"sports\":0.1},\"replace\":false}"
+```
+
+**Linux/macOS (bash):**
+```bash
+curl -s -X POST http://localhost:8080/users -H "Content-Type: application/json" \
+  -d '{"name":"Alice","email":"alice@example.com","username":"alice"}'
+
+curl -s http://localhost:8080/users/1/categories
+
+curl -s -X POST http://localhost:8080/users/1/categories -H "Content-Type: application/json" \
+  -d '{"categoryWeights":{"tech":0.8,"sports":0.1},"replace":false}'
 ```

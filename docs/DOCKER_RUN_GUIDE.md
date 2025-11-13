@@ -11,6 +11,11 @@ Before running the services in Docker, ensure you have:
 - Install Docker Desktop for Windows
 - **IMPORTANT:** Make sure Docker Desktop is running (check system tray for Docker icon)
 
+**Linux/macOS:**
+- Install Docker Engine and Docker Compose plugin
+- On Ubuntu, a common setup is: docker.io + docker-compose-plugin
+- Ensure your user is in the `docker` group, or use `sudo`
+
 **To verify Docker is running:**
 ```cmd
 docker --version
@@ -32,7 +37,7 @@ CONTAINER ID   IMAGE   ...   (empty list is OK)
 
 ## Step-by-Step Docker Startup
 
-### Step 1: Start Docker Desktop
+### Step 1: Start Docker
 
 **Windows:**
 1. Search for "Docker Desktop" in Start Menu
@@ -40,14 +45,25 @@ CONTAINER ID   IMAGE   ...   (empty list is OK)
 3. Wait for Docker icon in system tray to stop animating
 4. Icon should show "Docker Desktop is running"
 
+**Linux/macOS:**
+- Ensure Docker Engine is installed and the daemon is running
+- On Ubuntu, check: `systemctl status docker`
+
 **Verify Docker is ready:**
 ```cmd
 docker info
 ```
 
 ### Step 2: Navigate to Project Directory
+
+**Windows:**
 ```cmd
 cd C:\Users\srika\Desktop\sp\social-full\social-backend
+```
+
+**Linux/macOS:**
+```bash
+cd ~/startup/social-backend
 ```
 
 ### Step 3: Check Current Status
@@ -59,7 +75,7 @@ This shows any currently running containers.
 
 ### Step 4: Build and Start All Services
 
-**Option A: Use the automated script (RECOMMENDED)**
+**Windows - Option A: Use the automated script (RECOMMENDED)**
 ```cmd
 rebuild-and-start.bat
 ```
@@ -70,27 +86,41 @@ This will:
 - ✅ Start all services
 - ✅ Run health checks
 
-**Option B: Manual commands**
-```cmd
-REM Stop any running containers
+**Linux/macOS - Option A:**
+- If you have a helper script, run it; otherwise use the manual commands below.
+
+**Option B: Manual commands (Windows / Linux / macOS)**
+```bash
+# Stop any running containers
 docker compose down
 
-REM Build all images
+# Build all images
 docker compose build
 
-REM Start all services
+# Start all services
 docker compose up -d
 
-REM View logs
+# View logs
 docker compose logs -f
 ```
 
 ### Step 5: Wait for Services to Start
+
+**Windows:**
 ```cmd
 REM Wait 30-60 seconds for all services to initialize
 timeout /t 30
 
 REM Check service status
+docker compose ps
+```
+
+**Linux/macOS:**
+```bash
+# Wait ~30-60 seconds for all services to initialize
+sleep 30
+
+# Check service status
 docker compose ps
 ```
 
@@ -108,10 +138,16 @@ sb_api_gateway      Up
 ```
 
 ### Step 6: Verify Services Are Working
+
+**Windows:**
 ```cmd
 verify-communication.bat
 verify-postgres.bat
 ```
+
+**Linux/macOS:**
+- Use docker logs or curl via API Gateway endpoints to verify health.
+- Example: `docker compose logs -f api-gateway`
 
 ---
 
@@ -119,73 +155,73 @@ verify-postgres.bat
 
 ### Starting Services
 
-```cmd
-REM Start all services
+```bash
+# Start all services
 docker compose up -d
 
-REM Start specific service
+# Start specific service
 docker compose up -d user-service
 
-REM Start with logs visible
+# Start with logs visible
 docker compose up
 ```
 
 ### Stopping Services
 
-```cmd
-REM Stop all services
+```bash
+# Stop all services
 docker compose stop
 
-REM Stop specific service
+# Stop specific service
 docker compose stop user-service
 
-REM Stop and remove containers (data preserved in volumes)
+# Stop and remove containers (data preserved in volumes)
 docker compose down
 
-REM Stop and remove everything including volumes (DATA LOSS!)
+# Stop and remove everything including volumes (DATA LOSS!)
 docker compose down -v
 ```
 
 ### Viewing Logs
 
-```cmd
-REM View all logs
+```bash
+# View all logs
 docker compose logs -f
 
-REM View specific service logs
+# View specific service logs
 docker compose logs -f user-service
 docker compose logs -f feed-service
 
-REM View last 100 lines
+# View last 100 lines
 docker compose logs --tail=100 user-service
 ```
 
 ### Checking Status
 
-```cmd
-REM List all containers
+```bash
+# List all containers
 docker compose ps
 
-REM List all containers with details
+# List all containers with details
 docker compose ps -a
 
-REM Check resource usage
+# Check resource usage
 docker stats
 ```
 
 ### Rebuilding Services
 
-```cmd
-REM Rebuild all services
+```bash
+# Rebuild all services
 docker compose build
 
-REM Rebuild specific service
+# Rebuild specific service
 docker compose build user-service
 
-REM Rebuild without cache (fresh build)
+# Rebuild without cache (fresh build)
 docker compose build --no-cache
 
-REM Rebuild and restart
+# Rebuild and restart
 docker compose up -d --build
 ```
 
@@ -485,7 +521,7 @@ services:
 
 ## Quick Start Summary
 
-### First Time Setup
+### First Time Setup (Windows)
 ```cmd
 1. Start Docker Desktop
 2. cd C:\Users\srika\Desktop\sp\social-full\social-backend
@@ -494,18 +530,30 @@ services:
 5. verify-communication.bat
 ```
 
-### Daily Usage
-```cmd
-REM Start
+### First Time Setup (Linux/macOS)
+```bash
+# From project root
+cd ~/startup/social-backend
+
+# Build and start everything
+docker compose up -d --build
+
+# Tail logs for a few key services
+docker compose logs -f api-gateway auth-service user-service
+```
+
+### Daily Usage (Windows / Linux / macOS)
+```bash
+# Start
 docker compose up -d
 
-REM Check
+# Check
 docker compose ps
 
-REM Logs
+# Logs
 docker compose logs -f
 
-REM Stop
+# Stop
 docker compose down
 ```
 
@@ -513,18 +561,10 @@ docker compose down
 
 ## 🎉 Ready to Run!
 
-Everything is configured and ready. Just run:
+Everything is configured and ready. On Linux/macOS, use the docker compose commands above. On Windows, you can run:
 
 ```cmd
 rebuild-and-start.bat
-```
-
-Or manually:
-
-```cmd
-docker compose build
-docker compose up -d
-docker compose logs -f
 ```
 
 ---
@@ -541,4 +581,3 @@ Or check logs:
 ```cmd
 docker compose logs --tail=100 user-service
 ```
-
