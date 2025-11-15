@@ -9,7 +9,7 @@ This directory contains the complete Postman collection and environment for test
 
 ## What's Included
 
-The updated collection includes comprehensive coverage of all microservices accessible through the API Gateway:
+The updated collection (November 2025) includes comprehensive coverage of all microservices accessible through the API Gateway:
 
 ### 1. Auth Service (via Gateway)
 - ✅ Register - Create new user account
@@ -34,21 +34,121 @@ The updated collection includes comprehensive coverage of all microservices acce
 - ✅ Update User Preferences - Update user preferences
 - ✅ Get User Priority - Get content priority settings
 - ✅ Update User Priority - Update content priorities
+- ✅ Get User Categories - Get user category weights
+- ✅ Update User Categories - Update user category weights
 
-### 4. Feed Service (via Gateway)
+### 4. Profiles Service (via Gateway)
+- ✅ Get Profile by ID - Get user profile by ID
+- ✅ Get Profile by Username - Get user profile by username
+- ✅ Update Profile - Update user profile information
+
+### 5. Accounts Service (via Gateway)
+- ✅ Create Account - Create new account
+- ✅ Get Account by ID - Get account details by ID
+- ✅ Get Account by Email - Get account details by email
+- ✅ Update Account - Update account information
+
+### 6. User Preferences (Alternative Endpoints via Gateway)
+- ✅ Get User Preferences - Alternative endpoint for preferences
+- ✅ Update User Preferences - Alternative endpoint to update preferences
+- ✅ Get Category Weights Only - Get only category weights
+- ✅ Update Category Weights Only - Update only category weights
+
+### 7. Feed Service (via Gateway)
 - ✅ Get Feed - Get personalized content feed
 - ✅ Get Recommendations - Get content recommendations
+- ✅ Update User Categories - Webhook endpoint for category updates
 
-### 5. Interactions (via Gateway)
+### 8. Interactions (via Gateway)
 - ✅ Record Like - Record a like interaction
 - ✅ Record View - Record a view interaction (with watch time)
 - ✅ Record Share - Record a share interaction
+- ✅ Record Comment - Record a comment interaction
 
-### 6. Media Service (via Gateway)
+### 9. Media Service (via Gateway)
 - ✅ List Reels - Get paginated list of reels
+- ✅ List Reels by Category - Filter reels by category
+- ✅ List Reels by Creator - Filter reels by creator
 - ✅ Get Reel by ID - Get specific reel details
 - ✅ Upload Reel - Upload new video reel (multipart/form-data)
-- ✅ Delete Reel - Delete a reel
+- ✅ Record Reel Interaction - Record interaction on a reel
+- ✅ Auto-generate Demo Reels - Generate demo reels for testing
+
+### 10. Health & Monitoring
+- ✅ Gateway Health Check - Check gateway health status
+- ✅ Gateway Info - Get gateway information
+- ✅ Gateway Routes - List all configured routes
+- ✅ Refresh Gateway Routes - Refresh gateway routes
+
+### 11. Gateway Testing
+- ✅ Test Auth Service Route - Test routing to auth service
+- ✅ Test User Service Route - Test routing to user service
+- ✅ Test Media Service Route - Test routing to media service
+- ✅ Test Feed Service Route - Test routing to feed service
+
+## Service Routes
+
+All requests go through the API Gateway at `http://localhost:8080` (or your configured gateway URL).
+
+The gateway routes requests to:
+- **Auth Service**: `/api/auth/**` → `lb://auth-service` (port 8084)
+- **User Service**: `/api/users/**` → `lb://user-service` (port 8081)
+- **Media Service**: `/api/media/**` → `lb://media-service` (port 8082)
+- **Feed Service**: `/api/feed/**` → `lb://feed-service` (port 8083)
+
+## Environment Variables
+
+The collection uses the following variables (configured in the environment file):
+
+- `gateway_base` - Gateway base URL (default: `http://localhost:8080`)
+- `userId` - User ID for testing
+- `creatorId` - Creator ID for content creation
+- `username` - Test username
+- `password` - Test password
+- `email` - Test email
+- `token` - JWT token (auto-populated on login)
+- `resetToken` - Password reset token
+- `emailVerifyToken` - Email verification token
+- `rawId` - WebAuthn credential ID
+- `reelId` - Reel ID (auto-populated from responses)
+- `accountId` - Account ID
+- `profileUsername` - Profile username
+
+## Usage
+
+1. Import the collection: `API Gateway.postman_collection.json`
+2. Import the environment: `API Gateway.local.postman_environment.json`
+3. Select the "API Gateway.local" environment
+4. Run the "Register" or "Login" request first to get a JWT token
+5. The token is automatically saved to the environment and used in subsequent requests
+6. Test individual endpoints or run the entire collection
+
+## Testing Flow
+
+A typical testing workflow:
+
+1. **Setup**: Create account and login
+   - Register → Login (saves token)
+   
+2. **User Management**: Create and manage users
+   - Create User → Get User → Update User
+   
+3. **Content**: Upload and browse content
+   - Auto-generate Demo Reels → List Reels → Get Reel by ID
+   
+4. **Feed**: Get personalized content
+   - Get Feed → Get Recommendations
+   
+5. **Interactions**: Record user engagement
+   - Record View → Record Like → Record Share
+
+## Notes
+
+- All authenticated endpoints require a Bearer token in the Authorization header
+- The token is automatically included in requests after login
+- Use the "Auto-generate Demo Reels" endpoint to populate test data
+- Check "Gateway Routes" to see all configured service routes
+- Health checks don't require authentication
 
 ### 7. Health & Monitoring
 - ✅ Gateway Health Check - Check gateway health status

@@ -1,10 +1,10 @@
 {
   "info": {
     "name": "API Gateway",
-    "description": "Complete API Gateway collection for all microservices routes. Routes to: Auth Service (8084), User Service (8081), Media Service (8082), Feed Service (8083). Gateway runs on port 8080.",
+    "description": "Complete API Gateway collection for all microservices routes. Routes to: Auth Service (8084), User Service (8081), Media Service (8082), Feed Service (8083). Gateway runs on port 8080. Updated November 2025.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_postman_id": "2a7a6f44-8760-4c3a-b15c-6a6f2e0b5001",
-    "_exporter_id": "api-gateway-v2"
+    "_exporter_id": "api-gateway-v3"
   },
   "variable": [
     { "key": "userId", "value": "1", "type": "string" },
@@ -16,7 +16,9 @@
     { "key": "resetToken", "value": "", "type": "string" },
     { "key": "emailVerifyToken", "value": "", "type": "string" },
     { "key": "rawId", "value": "", "type": "string" },
-    { "key": "reelId", "value": "", "type": "string" }
+    { "key": "reelId", "value": "", "type": "string" },
+    { "key": "accountId", "value": "", "type": "string" },
+    { "key": "profileUsername", "value": "", "type": "string" }
   ],
   "item": [
     {
@@ -353,7 +355,7 @@
               "mode": "raw",
               "raw": "{\n  \"name\": \"Alice\",\n  \"email\": \"{{uniqueEmail}}\",\n  \"username\": \"{{uniqueUsername}}\",\n  \"avatarUrl\": null,\n  \"demoUser\": true\n}"
             },
-            "url": "{{gateway_base}}/users"
+            "url": "{{gateway_base}}/api/users"
           },
           "response": []
         },
@@ -378,7 +380,7 @@
               { "key": "Accept", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{token}}" }
             ],
-            "url": "{{gateway_base}}/users/{{userId}}"
+            "url": "{{gateway_base}}/api/users/{{userId}}"
           },
           "response": []
         },
@@ -407,7 +409,7 @@
               "mode": "raw",
               "raw": "{\n  \"name\": \"Alice Cooper\",\n  \"avatarUrl\": \"https://example.com/a.png\",\n  \"demoUser\": false\n}"
             },
-            "url": "{{gateway_base}}/users/{{userId}}"
+            "url": "{{gateway_base}}/api/users/{{userId}}"
           },
           "response": []
         },
@@ -432,7 +434,7 @@
               { "key": "Accept", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{token}}" }
             ],
-            "url": "{{gateway_base}}/users/{{userId}}/preferences"
+            "url": "{{gateway_base}}/api/users/{{userId}}/preferences"
           },
           "response": []
         },
@@ -462,7 +464,7 @@
               "mode": "raw",
               "raw": "{\n  \"language\": \"fr\",\n  \"notificationsEnabled\": false,\n  \"theme\": \"dark\",\n  \"otherSettingsJson\": \"{\\\"fontSize\\\":\\\"large\\\"}\"\n}"
             },
-            "url": "{{gateway_base}}/users/{{userId}}/preferences"
+            "url": "{{gateway_base}}/api/users/{{userId}}/preferences"
           },
           "response": []
         },
@@ -487,7 +489,7 @@
               { "key": "Accept", "value": "application/json" },
               { "key": "Authorization", "value": "Bearer {{token}}" }
             ],
-            "url": "{{gateway_base}}/users/{{userId}}/priority"
+            "url": "{{gateway_base}}/api/users/{{userId}}/priority"
           },
           "response": []
         },
@@ -518,7 +520,7 @@
               "mode": "raw",
               "raw": "{\n  \"priorities\": [\n    { \"category\": \"sports\", \"weight\": 0.8 },\n    { \"category\": \"tech\", \"weight\": 0.6 }\n  ]\n}"
             },
-            "url": "{{gateway_base}}/users/{{userId}}/priority"
+            "url": "{{gateway_base}}/api/users/{{userId}}/priority"
           },
           "response": []
         }
@@ -546,9 +548,9 @@
             "method": "GET",
             "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ],
             "url": {
-              "raw": "{{gateway_base}}/feed?userId={{userId}}&count=20",
+              "raw": "{{gateway_base}}/api/feed/feed?userId={{userId}}&count=20",
               "host": ["{{gateway_base}}"],
-              "path": ["feed"],
+              "path": ["api", "feed", "feed"],
               "query": [
                 { "key": "userId", "value": "{{userId}}" },
                 { "key": "count", "value": "20" }
@@ -574,14 +576,43 @@
             "method": "GET",
             "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ],
             "url": {
-              "raw": "{{gateway_base}}/recommend?userId={{userId}}&count=10",
+              "raw": "{{gateway_base}}/api/feed/recommend?userId={{userId}}&count=10",
               "host": ["{{gateway_base}}"],
-              "path": ["recommend"],
+              "path": ["api", "feed", "recommend"],
               "query": [
                 { "key": "userId", "value": "{{userId}}" },
                 { "key": "count", "value": "10" }
               ]
             }
+          },
+          "response": []
+        },
+        {
+          "name": "Update User Categories (Feed Webhook)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 204', function () { pm.expect([200, 204]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "X-Webhook-Event", "value": "category.update" },
+              { "key": "X-Webhook-Source", "value": "user-service" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryWeights\": {\n    \"tech\": 0.9,\n    \"sports\": 0.7\n  },\n  \"replace\": true\n}"
+            },
+            "url": "{{gateway_base}}/api/feed/users/{{userId}}/categories"
           },
           "response": []
         }
@@ -598,7 +629,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 200 or 201', function () { pm.expect([200, 201]).to.include(pm.response.code); });"
+                  "pm.test('Status 200 or 202', function () { pm.expect([200, 202]).to.include(pm.response.code); });"
                 ]
               }
             }
@@ -613,7 +644,7 @@
               "mode": "raw",
               "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"contentId\": \"{{reelId}}\",\n  \"interactionType\": \"LIKE\"\n}"
             },
-            "url": "{{gateway_base}}/interaction"
+            "url": "{{gateway_base}}/api/feed/interaction"
           },
           "response": []
         },
@@ -625,7 +656,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 200 or 201', function () { pm.expect([200, 201]).to.include(pm.response.code); });"
+                  "pm.test('Status 200 or 202', function () { pm.expect([200, 202]).to.include(pm.response.code); });"
                 ]
               }
             }
@@ -640,7 +671,7 @@
               "mode": "raw",
               "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"contentId\": \"{{reelId}}\",\n  \"interactionType\": \"VIEW\",\n  \"watchTimeSeconds\": 15\n}"
             },
-            "url": "{{gateway_base}}/interaction"
+            "url": "{{gateway_base}}/api/feed/interaction"
           },
           "response": []
         },
@@ -652,7 +683,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 200 or 201', function () { pm.expect([200, 201]).to.include(pm.response.code); });"
+                  "pm.test('Status 200 or 202', function () { pm.expect([200, 202]).to.include(pm.response.code); });"
                 ]
               }
             }
@@ -667,7 +698,34 @@
               "mode": "raw",
               "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"contentId\": \"{{reelId}}\",\n  \"interactionType\": \"SHARE\"\n}"
             },
-            "url": "{{gateway_base}}/interaction"
+            "url": "{{gateway_base}}/api/feed/interaction"
+          },
+          "response": []
+        },
+        {
+          "name": "Record Comment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 202', function () { pm.expect([200, 202]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"contentId\": \"{{reelId}}\",\n  \"interactionType\": \"COMMENT\",\n  \"metadata\": \"Great video!\"\n}"
+            },
+            "url": "{{gateway_base}}/api/feed/interaction"
           },
           "response": []
         }
@@ -804,6 +862,103 @@
           "request": {
             "method": "GET",
             "url": "{{gateway_base}}/actuator/info"
+          },
+          "response": []
+        },
+        {
+          "name": "Gateway Routes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test('Has routes', function () { pm.expect(Array.isArray(json)).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gateway_base}}/actuator/gateway/routes"
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh Gateway Routes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{gateway_base}}/actuator/gateway/refresh"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Gateway Testing",
+      "item": [
+        {
+          "name": "Test Auth Service Route",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ],
+            "url": "{{gateway_base}}/api/auth/me"
+          },
+          "response": []
+        },
+        {
+          "name": "Test User Service Route",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ],
+            "url": "{{gateway_base}}/api/users/{{userId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Test Media Service Route",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ],
+            "url": {
+              "raw": "{{gateway_base}}/api/media/media/reels?page=0&size=5",
+              "host": ["{{gateway_base}}"],
+              "path": ["api", "media", "media", "reels"],
+              "query": [
+                { "key": "page", "value": "0" },
+                { "key": "size", "value": "5" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Test Feed Service Route",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ],
+            "url": {
+              "raw": "{{gateway_base}}/api/feed/feed?userId={{userId}}&count=5",
+              "host": ["{{gateway_base}}"],
+              "path": ["api", "feed", "feed"],
+              "query": [
+                { "key": "userId", "value": "{{userId}}" },
+                { "key": "count", "value": "5" }
+              ]
+            }
           },
           "response": []
         }

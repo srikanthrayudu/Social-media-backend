@@ -1,0 +1,13 @@
+# Chart dependencies
+charts/
+*.tgz
+# Helm lock file
+Chart.lock
+# Temporary files
+*.tmp
+*.bak
+# IDE files
+.idea/
+*.swp
+*.swo
+*~

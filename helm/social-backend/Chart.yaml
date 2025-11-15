@@ -1,0 +1,27 @@
+apiVersion: v2
+name: social-backend
+description: A Helm chart for Social Media Backend Platform
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+keywords:
+  - social-media
+  - microservices
+  - spring-boot
+  - java
+maintainers:
+  - name: Social Backend Team
+    email: team@example.com
+dependencies:
+  - name: postgresql
+    version: "12.x.x"
+    repository: "https://charts.bitnami.com/bitnami"
+    condition: postgresql.enabled
+    tags:
+      - database
+  - name: redis
+    version: "17.x.x"
+    repository: "https://charts.bitnami.com/bitnami"
+    condition: redis.enabled
+    tags:
+      - cache

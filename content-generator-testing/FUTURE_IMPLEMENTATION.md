@@ -4,6 +4,10 @@
 
 This document outlines future enhancements and features for the content-generator-testing service to make it more powerful, flexible, and production-ready.
 
+> **Note**: For project-wide container orchestration and deployment strategies, see:
+> - [CONTAINER_ORCHESTRATION_ROADMAP.md](../CONTAINER_ORCHESTRATION_ROADMAP.md) - Docker, Podman, and Kubernetes strategy
+> - [TODO_ROADMAP.md](../TODO_ROADMAP.md) - Complete project roadmap
+
 ---
 
 ## 🎯 Phase 1: Enhanced Video Generation (High Priority)

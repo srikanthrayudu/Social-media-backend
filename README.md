@@ -6,6 +6,27 @@
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4-green.svg)](https://spring.io/projects/spring-boot)
 [![Python](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://www.docker.com/)
+[![Kubernetes](https://img.shields.io/badge/Kubernetes-Ready-blue.svg)](https://kubernetes.io/)
+
+---
+
+## 🐳 Container Orchestration - NEW! ⭐
+
+**Complete strategy for Docker → Podman → Kubernetes**
+
+👉 **[START HERE: Container Orchestration Index](CONTAINER_ORCHESTRATION_INDEX.md)** - Complete navigation guide
+
+| Phase | Technology | Status | Timeline | Documentation |
+|-------|-----------|--------|----------|---------------|
+| **Phase 1** | Docker | ✅ Working | Current | [Docker Docs](DOCKER_README.md) |
+| **Phase 2** | Podman | 📖 Ready | Q1 2026 | [Podman Guide](CONTAINER_ORCHESTRATION_ROADMAP.md#phase-2-podman-for-production) |
+| **Phase 3** | Kubernetes | 📖 Ready | Q2-Q3 2026 | [K8s Guide](CONTAINER_ORCHESTRATION_ROADMAP.md#phase-3-kubernetes-for-scale) + [Helm Charts](helm/social-backend/) |
+
+**Quick Links**:
+- 📚 [Documentation Index](CONTAINER_ORCHESTRATION_INDEX.md) - Navigate all docs
+- 🚀 [Quick Start Guide](CONTAINER_ORCHESTRATION_QUICK_START.md) - Commands & troubleshooting
+- 🗺️ [Complete Roadmap](CONTAINER_ORCHESTRATION_ROADMAP.md) - Technical deep dive (170 pages)
+- 📋 [Implementation Summary](CONTAINER_ORCHESTRATION_IMPLEMENTATION_SUMMARY.md) - Status & timeline
 
 ---
 
@@ -46,6 +67,34 @@ The ML model service has been significantly enhanced with state-of-the-art featu
 
 📖 See [ml-model/ENHANCED_MODEL_QUICKSTART.md](ml-model/ENHANCED_MODEL_QUICKSTART.md) for details  
 📖 See [ml-model/FUTURE_IMPLEMENTATION.md](ml-model/FUTURE_IMPLEMENTATION.md) for roadmap
+
+---
+
+### ⚡ Virtual Threads & Structured Concurrency - NOT YET IMPLEMENTED
+
+**Status**: ⚠️ Ready to implement - Java 25 & Spring Boot 3.5.6 fully support these features!
+
+#### Virtual Threads (Project Loom)
+**Potential Benefits**:
+- 🚀 **5-10x Throughput** - From 500 req/s to 2,500+ req/s per service
+- 💾 **95% Memory Reduction** - 1 KB per virtual thread vs 1 MB per platform thread
+- 📈 **100,000+ Concurrent Connections** - Support massive concurrency
+- 🔧 **Zero Code Changes** - Just configuration!
+
+#### Structured Concurrency (JEP 453/462)
+**Potential Benefits**:
+- 🔗 **Automatic Cleanup** - Child tasks cannot outlive parent scope
+- 🛡️ **Clear Error Handling** - Failures propagate properly
+- 🚫 **No Thread Leaks** - Guaranteed resource management
+- 📊 **Better Observability** - Clear task hierarchy
+- ✨ **Simplified Code** - Less boilerplate than CompletableFuture
+
+**Implementation Priority**: 
+- Virtual Threads: HIGH - Immediate performance gains (Week 1-4)
+- Structured Concurrency: MEDIUM - Better concurrency patterns (Q2 2026)
+
+📖 See [VIRTUAL_THREADS_IMPLEMENTATION.md](VIRTUAL_THREADS_IMPLEMENTATION.md) for complete guide  
+📖 See [TODO_ROADMAP.md](TODO_ROADMAP.md#21-virtual-threads-project-loom-implementation--new) for roadmap
 
 ---
 
@@ -278,6 +327,12 @@ See **[docs/CREDENTIALS.md](docs/CREDENTIALS.md)** for default development crede
 - **[README.md](README.md)** - This file
 - **Service READMEs** - Each service has its own README
 - **[docs/CREDENTIALS.md](docs/CREDENTIALS.md)** - Access credentials
+
+### Container Orchestration ⭐ NEW
+- **[CONTAINER_ORCHESTRATION_ROADMAP.md](CONTAINER_ORCHESTRATION_ROADMAP.md)** - Complete Docker → Podman → Kubernetes strategy
+- **[CONTAINER_ORCHESTRATION_QUICK_START.md](CONTAINER_ORCHESTRATION_QUICK_START.md)** - Quick reference guide
+- **[DOCKER_README.md](DOCKER_README.md)** - Current Docker setup
+- **[helm/social-backend/](helm/social-backend/)** - Kubernetes Helm charts
 
 ### Future Plans
 - **[TODO_ROADMAP.md](TODO_ROADMAP.md)** - Complete feature roadmap

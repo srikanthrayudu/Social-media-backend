@@ -640,18 +640,395 @@ git checkout -b feature/advanced-algorithms
 
 ---
 
-### 21. **Container Orchestration**
-**Priority**: MEDIUM  
-**Status**: 🟡 Docker Compose exists, needs K8s
+### 21. **Virtual Threads (Project Loom) Implementation** ⭐ NEW
+**Priority**: HIGH  
+**Status**: ⚠️ Not Implemented (Java 25 Ready)
+
+> **Java Version**: ✅ Java 25 (Virtual Threads Stable)  
+> **Spring Boot**: ✅ 3.5.6 (Full Virtual Thread Support)
+
+**Current State**:
+- Project uses Java 25 and Spring Boot 3.5.6
+- Virtual threads are NOT currently enabled
+- All services use traditional platform threads
+
+**Why Virtual Threads?**:
+- ✅ **10-100x more threads** - Millions of virtual threads vs. thousands of platform threads
+- ✅ **Improved throughput** - 2-5x better for I/O-bound operations
+- ✅ **Reduced memory** - 1 MB per platform thread vs. ~1 KB per virtual thread
+- ✅ **Simplified code** - No need for reactive programming (Project Reactor)
+- ✅ **Better debugging** - Stack traces work naturally
+- ✅ **Perfect for microservices** - High concurrent HTTP/DB requests
+
+**Performance Benefits**:
+- API Gateway: Handle 10,000+ concurrent requests instead of 200-500
+- Database operations: Parallel queries without thread pool exhaustion
+- External API calls: Concurrent calls to ML service, storage, etc.
+- WebSocket connections: Support 100,000+ concurrent connections
 
 **Requirements**:
-- Migrate from Docker Compose to Kubernetes
-- Helm charts for each service
-- Auto-scaling based on metrics
-- Rolling updates and rollbacks
-- Resource limits and quotas
-- Health checks and readiness probes
-- Service discovery
+
+#### Phase 1: Enable Virtual Threads (Week 1) - IMMEDIATE
+**All Services**: api-gateway, auth-service, user-service, media-service, feed-service, etc.
+
+**Configuration Changes**:
+
+1. **application.yml** (All services):
+```yaml
+spring:
+  threads:
+    virtual:
+      enabled: true  # Enable virtual threads globally
+
+# Optional: Configure thread pool
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,threaddump
+```
+
+2. **Application.java** (Alternative programmatic approach):
+```java
+@SpringBootApplication
+public class ApiGatewayApplication {
+    public static void main(String[] args) {
+        // Enable virtual threads for async task execution
+        System.setProperty("spring.threads.virtual.enabled", "true");
+        SpringApplication.run(ApiGatewayApplication.class, args);
+    }
+    
+    @Bean
+    public TomcatProtocolHandlerCustomizer<?> protocolHandlerVirtualThreadExecutorCustomizer() {
+        return protocolHandler -> {
+            protocolHandler.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
+        };
+    }
+}
+```
+
+3. **WebClient Configuration** (For reactive services):
+```java
+@Configuration
+public class WebClientConfig {
+    @Bean
+    public WebClient webClient() {
+        return WebClient.builder()
+            .clientConnector(new ReactorClientHttpConnector(
+                HttpClient.create()
+                    .runOn(SchedulerUtil.virtualThreadScheduler()) // Use virtual threads
+            ))
+            .build();
+    }
+}
+```
+
+---
+
+#### Phase 2: Optimize Database Access (Week 2)
+
+**HikariCP Configuration** (Virtual thread friendly):
+```yaml
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 50  # Can be increased with virtual threads
+      minimum-idle: 10
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+```
+
+**Repository Methods** with @Async:
+```java
+@Service
+public class UserService {
+    
+    @Async  // Now uses virtual threads automatically
+    public CompletableFuture<User> findUserAsync(Long id) {
+        return CompletableFuture.completedFuture(userRepository.findById(id).orElse(null));
+    }
+    
+    // Parallel database queries
+    public UserProfile getUserProfileWithStats(Long userId) {
+        var userFuture = CompletableFuture.supplyAsync(() -> userRepository.findById(userId));
+        var postsFuture = CompletableFuture.supplyAsync(() -> postRepository.countByUserId(userId));
+        var followersFuture = CompletableFuture.supplyAsync(() -> followRepository.countFollowers(userId));
+        
+        return new UserProfile(
+            userFuture.join().orElse(null),
+            postsFuture.join(),
+            followersFuture.join()
+        );
+    }
+}
+```
+
+---
+
+#### Phase 3: Optimize External API Calls (Week 3)
+
+**ML Model Service Integration**:
+```java
+@Service
+public class FeedService {
+    
+    @Async
+    public CompletableFuture<List<RankedPost>> getRankedFeed(Long userId) {
+        // Fetch posts from database (virtual thread)
+        var posts = postRepository.findRecentPosts(100);
+        
+        // Call ML service for ranking (virtual thread - no blocking)
+        var rankedPosts = mlServiceClient.rankPosts(userId, posts);
+        
+        return CompletableFuture.completedFuture(rankedPosts);
+    }
+    
+    // Parallel processing of multiple feeds
+    public DashboardData getDashboard(Long userId) {
+        var forYouFeed = CompletableFuture.supplyAsync(() -> getForYouFeed(userId));
+        var followingFeed = CompletableFuture.supplyAsync(() -> getFollowingFeed(userId));
+        var trendingFeed = CompletableFuture.supplyAsync(() -> getTrendingFeed());
+        
+        return new DashboardData(
+            forYouFeed.join(),
+            followingFeed.join(),
+            trendingFeed.join()
+        );
+    }
+}
+```
+
+---
+
+#### Phase 4: Monitor & Benchmark (Week 4)
+
+**Metrics to Track**:
+- Thread count (before/after)
+- Response time (p50, p95, p99)
+- Throughput (requests/second)
+- Memory usage
+- CPU usage
+
+**Monitoring Configuration**:
+```yaml
+management:
+  metrics:
+    enable:
+      jvm: true
+      process: true
+      system: true
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,threaddump
+```
+
+**JVM Flags** (Optional tuning):
+```bash
+# In Dockerfile or docker-compose.yml
+JAVA_OPTS: >-
+  -XX:+UseZGC
+  -XX:+UnlockExperimentalVMOptions
+  -XX:+UseVirtualThreads
+  -Xmx2g
+  -Xms512m
+```
+
+---
+
+### Expected Performance Improvements
+
+| Service | Current Threads | With Virtual Threads | Improvement |
+|---------|----------------|---------------------|-------------|
+| **API Gateway** | 200 threads | 10,000+ threads | 50x capacity |
+| **Auth Service** | 200 threads | 5,000+ threads | 25x capacity |
+| **Feed Service** | 200 threads | 10,000+ threads | 50x capacity |
+| **Media Service** | 200 threads | 10,000+ threads | 50x capacity |
+| **User Service** | 200 threads | 5,000+ threads | 25x capacity |
+
+**Throughput Improvements**:
+- API Gateway: 500 req/s → 2,500+ req/s (5x)
+- Database-heavy services: 300 req/s → 1,500+ req/s (5x)
+- External API calls: 100 req/s → 1,000+ req/s (10x)
+
+**Memory Savings**:
+- Platform threads: 200 threads × 1 MB = 200 MB
+- Virtual threads: 10,000 threads × 1 KB = 10 MB
+- **Savings**: 190 MB per service (95% reduction)
+
+---
+
+### Implementation Checklist
+
+**Phase 1: Configuration (Week 1)**
+- [ ] Enable virtual threads in api-gateway
+- [ ] Enable virtual threads in auth-service
+- [ ] Enable virtual threads in user-service
+- [ ] Enable virtual threads in media-service
+- [ ] Enable virtual threads in feed-service
+- [ ] Enable virtual threads in content-generator-testing
+- [ ] Enable virtual threads in content-viewer-testing
+- [ ] Test all services locally
+- [ ] Update docker-compose.yml with JVM flags
+
+**Phase 2: Database Optimization (Week 2)**
+- [ ] Update HikariCP configuration
+- [ ] Add @Async methods for parallel DB queries
+- [ ] Test concurrent database access
+- [ ] Monitor connection pool usage
+- [ ] Benchmark database query performance
+
+**Phase 3: External API Optimization (Week 3)**
+- [ ] Refactor ML service client for async calls
+- [ ] Implement parallel feed generation
+- [ ] Optimize media service API calls
+- [ ] Test concurrent external API requests
+- [ ] Benchmark throughput improvements
+
+**Phase 4: Monitoring & Tuning (Week 4)**
+- [ ] Set up metrics collection
+- [ ] Create Grafana dashboards for thread metrics
+- [ ] Perform load testing
+- [ ] Compare before/after performance
+- [ ] Document performance improvements
+- [ ] Update architecture documentation
+
+**Phase 5: Structured Concurrency (Advanced) - Q2 2026** ⭐ NEW
+- [ ] Evaluate Structured Concurrency for high-value services
+- [ ] Convert FeedService to use StructuredTaskScope
+- [ ] Convert UserService to use StructuredTaskScope
+- [ ] Convert MediaService to use StructuredTaskScope
+- [ ] Create reusable structured concurrency utilities
+- [ ] Implement custom task scopes for specific patterns
+- [ ] Add ScopedValue for context propagation
+- [ ] Update error handling patterns
+- [ ] Add monitoring and metrics
+- [ ] Document best practices and migration guide
+
+---
+
+### Structured Concurrency (JEP 453/462) ⭐ NEW
+
+**What is Structured Concurrency?**
+
+Structured Concurrency is a complementary feature to Virtual Threads that ensures concurrent tasks have a clear lifecycle and proper cleanup.
+
+**Key Benefits**:
+- ✅ **Automatic Cleanup**: Child tasks cannot outlive parent scope
+- ✅ **Clear Error Handling**: Failures propagate properly
+- ✅ **No Thread Leaks**: Guaranteed resource cleanup
+- ✅ **Better Observability**: Clear task hierarchy
+- ✅ **Simplified Code**: Less boilerplate than CompletableFuture
+
+**Example - Before (CompletableFuture)**:
+```java
+// Unstructured - tasks may outlive parent
+var userFuture = CompletableFuture.supplyAsync(() -> fetchUser(id));
+var postsFuture = CompletableFuture.supplyAsync(() -> fetchPosts(id));
+
+// Complex error handling and cleanup
+try {
+    CompletableFuture.allOf(userFuture, postsFuture).join();
+    return new Profile(userFuture.join(), postsFuture.join());
+} catch (Exception e) {
+    userFuture.cancel(true);  // Manual cleanup
+    postsFuture.cancel(true);
+    throw e;
+}
+```
+
+**Example - After (Structured Concurrency)**:
+```java
+// Structured - tasks bound to scope, automatic cleanup
+try (var scope = new StructuredTaskScope.ShutdownOnFailure()) {
+    
+    var userTask = scope.fork(() -> fetchUser(id));
+    var postsTask = scope.fork(() -> fetchPosts(id));
+    
+    scope.join();           // Wait for all
+    scope.throwIfFailed();  // Propagate errors
+    
+    return new Profile(userTask.get(), postsTask.get());
+    
+} // Automatic cleanup - all tasks cancelled on scope exit
+```
+
+**Scope Types**:
+
+1. **ShutdownOnFailure**: All tasks must succeed, fail fast on first error
+2. **ShutdownOnSuccess**: First successful result wins (race scenarios)
+3. **Custom Scopes**: Implement your own logic (collect all results, partial success, etc.)
+
+**Implementation Priority**: MEDIUM (after Virtual Threads stable)  
+**Timeline**: Q2 2026  
+**Java Version**: Final in Java 23+, Preview in Java 21-22
+
+---
+
+### Code Examples Repository
+
+**Create**: `docs/VIRTUAL_THREADS_IMPLEMENTATION.md` with:
+- Complete configuration examples for each service
+- Before/after code comparisons for Virtual Threads
+- Structured Concurrency patterns and examples
+- Complete configuration examples for each service
+- Before/after code comparisons
+- Performance benchmarking scripts
+- Troubleshooting guide
+- Best practices and anti-patterns
+
+---
+
+### Benefits Summary
+
+✅ **Immediate Benefits**:
+- No code changes required (just configuration)
+- 5-10x throughput improvement
+- 95% memory reduction for threads
+- Simplified async programming
+
+✅ **Long-term Benefits**:
+- Support 100,000+ concurrent users
+- Reduced infrastructure costs
+- Better resource utilization
+- Easier debugging and monitoring
+
+⚠️ **Considerations**:
+- Some libraries may have thread-local issues (rare)
+- Need to avoid CPU-intensive blocking operations
+- Monitor thread dumps for debugging
+
+---
+
+**References**:
+- [JEP 444: Virtual Threads](https://openjdk.org/jeps/444)
+- [Spring Boot Virtual Threads](https://spring.io/blog/2023/09/09/all-together-now-spring-boot-3-2-graalvm-native-images-java-21-and-virtual-threads)
+- [Virtual Threads Best Practices](https://docs.oracle.com/en/java/javase/21/core/virtual-threads.html)
+
+---
+
+### 23. **Container Orchestration**
+### 26. **Backup & Disaster Recovery**
+**Status**: 🟡 Docker Compose exists, needs K8s
+
+> **📚 Complete Documentation**: See [CONTAINER_ORCHESTRATION_ROADMAP.md](CONTAINER_ORCHESTRATION_ROADMAP.md)
+
+**Three-Phase Strategy**:
+1. **Phase 1**: Docker for Development (Current) ✅
+2. **Phase 2**: Podman for Production (Q1 2026) 🟡
+3. **Phase 3**: Kubernetes for Scale (Q2-Q3 2026) 🟡
+
+**Requirements**:
+- ✅ Docker Compose for development (Complete)
+- 🟡 Podman rootless containers for production
+- 🟡 Migrate from Docker Compose to Kubernetes
+- 🟡 Helm charts for each service
+- 🟡 Auto-scaling based on metrics (HPA, VPA, Cluster Autoscaler)
+- 🟡 Rolling updates and rollbacks
+- 🟡 Resource limits and quotas
+- 🟡 Health checks and readiness probes
+- 🟡 Service discovery
 
 ---
 
@@ -739,7 +1116,7 @@ git checkout -b feature/advanced-algorithms
 
 ---
 
-### 27. **CDN Integration**
+### 29. **CDN Integration**
 **Priority**: MEDIUM  
 **Status**: ⚠️ Missing
 
@@ -752,7 +1129,7 @@ git checkout -b feature/advanced-algorithms
 
 ---
 
-### 28. **Asynchronous Processing**
+### 30. **Asynchronous Processing**
 **Priority**: HIGH  
 **Status**: 🟡 Some async processing exists
 
@@ -767,7 +1144,7 @@ git checkout -b feature/advanced-algorithms
 
 ## 🎨 User Experience Features
 
-### 29. **Advanced Content Features**
+### 31. **Advanced Content Features**
 **Priority**: MEDIUM  
 **Status**: ⚠️ Missing
 
@@ -785,7 +1162,7 @@ git checkout -b feature/advanced-algorithms
 
 ---
 
-### 30. **Engagement Features**
+### 32. **Engagement Features**
 **Priority**: MEDIUM  
 **Status**: 🟡 Basic engagement exists
 
@@ -801,7 +1178,7 @@ git checkout -b feature/advanced-algorithms
 
 ---
 
-### 31. **Creator Tools**
+### 33. **Creator Tools**
 **Priority**: LOW  
 **Status**: ⚠️ Missing
 
@@ -819,7 +1196,7 @@ git checkout -b feature/advanced-algorithms
 
 ## 📊 Analytics & Monitoring
 
-### 32. **User Behavior Analytics**
+### 34. **User Behavior Analytics**
 **Priority**: MEDIUM  
 **Status**: ⚠️ Missing
 
@@ -833,7 +1210,7 @@ git checkout -b feature/advanced-algorithms
 
 ---
 
-### 33. **Content Performance Analytics**
+### 35. **Content Performance Analytics**
 **Priority**: MEDIUM  
 **Status**: ⚠️ Missing
 
@@ -848,7 +1225,7 @@ git checkout -b feature/advanced-algorithms
 
 ## 📱 Mobile & Frontend
 
-### 34. **Mobile Applications**
+### 36. **Mobile Applications**
 **Priority**: HIGH  
 **Status**: ⚠️ Missing
 
@@ -863,7 +1240,7 @@ git checkout -b feature/advanced-algorithms
 
 ---
 
-### 35. **Web Application**
+### 37. **Web Application**
 **Priority**: HIGH  
 **Status**: ⚠️ Likely missing or basic
 
