@@ -1,0 +1,605 @@
+# API Gateway
+
+###
+# group: Auth (via Gateway)
+# @name Register
+POST {{gateway_base}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "{{username}}",
+  "password": "{{password}}",
+  "email": "{{email}}"
+}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });
+    // var json = {}; try { json = pm.response.json(); } catch (e) {}
+    // if (json && json.username) { pm.environment.set('username', json.username); }
+%}
+
+###
+# group: Auth (via Gateway)
+# @name Login
+POST {{gateway_base}}/api/auth/login
+Content-Type: application/json
+
+{
+  "identifier": "{{username}}",
+  "password": "{{password}}"
+}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });
+    // var json = {}; try { json = pm.response.json(); } catch (e) {}
+    // pm.test('Has token', function () { pm.expect(json.token).to.be.a('string').that.is.not.empty; });
+    // if (json.token) { pm.environment.set('token', json.token); }
+    // if (json.userId) { pm.environment.set('userId', String(json.userId)); }
+%}
+
+###
+# group: Auth (via Gateway)
+# @name Me
+GET {{gateway_base}}/api/auth/me
+Authorization: Bearer {{token}}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });
+%}
+
+###
+# group: Auth (via Gateway)
+# @name Forgot Password
+POST {{gateway_base}}/api/auth/forgot-password
+Content-Type: application/json
+
+{
+  "email": "{{email}}"
+}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });
+%}
+
+###
+# group: Auth (via Gateway)
+# @name Reset Password
+POST {{gateway_base}}/api/auth/reset-password
+Content-Type: application/json
+
+{
+  "token": "{{resetToken}}",
+  "newPassword": "newPass123!"
+}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 or 400', function () { pm.expect([200, 400]).to.include(pm.response.code); });
+%}
+
+###
+# group: Auth (via Gateway)
+# @name Resend Verification Email
+POST {{gateway_base}}/api/auth/resend-verification
+Content-Type: application/json
+
+{
+  "email": "{{email}}"
+}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });
+%}
+
+###
+# group: Auth (via Gateway)
+# @name Verify Email
+GET {{gateway_base}}/api/auth/verify-email?
+    token={{emailVerifyToken}}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 302 or 400', function () { pm.expect([302, 400]).to.include(pm.response.code); });
+%}
+
+###
+# group: WebAuthn (via Gateway)
+# @name Register - Options
+POST {{gateway_base}}/api/webauthn/register/options
+Content-Type: application/json
+
+{
+  "username": "{{username}}",
+  "email": "{{email}}"
+}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });
+    // var json = {}; try { json = pm.response.json(); } catch (e) {}
+    // pm.test('Has challenge', function () { pm.expect(json.challenge).to.be.a('string'); });
+%}
+
+###
+# group: WebAuthn (via Gateway)
+# @name Register - Complete (stub)
+//< {%
+    // TODO: migrate to HTTP Client Pre-request handler API
+    // var rid = pm.environment.get('rawId');
+    // if (!rid) {
+    //   var bytes = Array.from({length: 16}, () => Math.floor(Math.random() * 256));
+    //   var b = Buffer.from(bytes);
+    //   rid = b.toString('base64').replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+    //   pm.environment.set('rawId', rid);
+    // }
+//%}
+POST {{gateway_base}}/api/webauthn/register/complete
+Content-Type: application/json
+
+{
+  "username": "{{username}}",
+  "email": "{{email}}",
+  "attestationResponse": {
+    "rawId": "{{rawId}}"
+  }
+}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 or 400', function () { pm.expect([200, 400]).to.include(pm.response.code); });
+%}
+
+###
+# group: WebAuthn (via Gateway)
+# @name Authenticate - Options
+POST {{gateway_base}}/api/webauthn/authenticate/options
+Content-Type: application/json
+
+{
+  "email": "{{email}}"
+}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });
+    // var json = {}; try { json = pm.response.json(); } catch (e) {}
+    // if (Array.isArray(json.allowCredentials) && json.allowCredentials.length > 0) {
+    //   pm.environment.set('rawId', json.allowCredentials[0].id);
+    // }
+%}
+
+###
+# group: WebAuthn (via Gateway)
+# @name Authenticate - Complete (stub)
+POST {{gateway_base}}/api/webauthn/authenticate/complete
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "assertionResponse": {
+    "rawId": "{{rawId}}"
+  }
+}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 or 401', function () { pm.expect([200, 401]).to.include(pm.response.code); });
+    // if (pm.response.code === 200) {
+    //   var json = {}; try { json = pm.response.json(); } catch (e) {}
+    //   if (json.token) { pm.environment.set('token', json.token); }
+    // }
+%}
+
+###
+# group: Users (via Gateway)
+# @name Create User
+//< {%
+    // TODO: migrate to HTTP Client Pre-request handler API
+    // const ts = Date.now();
+    // pm.variables.set('uniqueEmail', `user_${ts}@example.com`);
+    // pm.variables.set('uniqueUsername', `user_${ts}`);
+//%}
+POST {{gateway_base}}/api/users
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "name": "Alice",
+  "email": "{{uniqueEmail}}",
+  "username": "{{uniqueUsername}}",
+  "avatarUrl": null,
+  "demoUser": true
+}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });
+    // var json = pm.response.json();
+    // pm.expect(json.id).to.be.a('number');
+    // pm.environment.set('userId', json.id);
+%}
+
+###
+# group: Users (via Gateway)
+# @name Get User by ID
+GET {{gateway_base}}/api/users/{{userId}}
+Accept: application/json
+Authorization: Bearer {{token}}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });
+    // var json = pm.response.json();
+    // pm.expect(json).to.have.property('email');
+%}
+
+###
+# group: Users (via Gateway)
+# @name Update User by ID
+PUT {{gateway_base}}/api/users/{{userId}}
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "name": "Alice Cooper",
+  "avatarUrl": "https://example.com/a.png",
+  "demoUser": false
+}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });
+    // pm.expect(pm.response.json().name).to.eql('Alice Cooper');
+%}
+
+###
+# group: Users (via Gateway)
+# @name Get User Preferences
+GET {{gateway_base}}/api/users/{{userId}}/preferences
+Accept: application/json
+Authorization: Bearer {{token}}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });
+    // var json = pm.response.json();
+    // pm.expect(json).to.have.property('language');
+%}
+
+###
+# group: Users (via Gateway)
+# @name Update User Preferences
+PUT {{gateway_base}}/api/users/{{userId}}/preferences
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "language": "fr",
+  "notificationsEnabled": false,
+  "theme": "dark",
+  "otherSettingsJson": "{\"fontSize\":\"large\"}"
+}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });
+    // var json = pm.response.json();
+    // pm.expect(json.language).to.eql('fr');
+%}
+
+###
+# group: Users (via Gateway)
+# @name Get User Priority
+GET {{gateway_base}}/api/users/{{userId}}/priority
+Accept: application/json
+Authorization: Bearer {{token}}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });
+    // var json = pm.response.json();
+    // pm.expect(json).to.have.property('priorities');
+%}
+
+###
+# group: Users (via Gateway)
+# @name Update User Priority
+PUT {{gateway_base}}/api/users/{{userId}}/priority
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "priorities": [
+    {
+      "category": "sports",
+      "weight": 0.8
+    },
+    {
+      "category": "tech",
+      "weight": 0.6
+    }
+  ]
+}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });
+    // var json = pm.response.json();
+    // pm.expect(Array.isArray(json.priorities)).to.be.true;
+    // pm.expect(json.priorities.length).to.be.above(0);
+%}
+
+###
+# group: Feed (via Gateway)
+# @name Get Feed
+GET {{gateway_base}}/api/feed/feed?
+    userId={{userId}}&
+    count=20
+Authorization: Bearer {{token}}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });
+    // var json = pm.response.json();
+    // pm.test('Feed is array', function () { pm.expect(Array.isArray(json)).to.be.true; });
+%}
+
+###
+# group: Feed (via Gateway)
+# @name Get Recommendations
+GET {{gateway_base}}/api/feed/recommend?
+    userId={{userId}}&
+    count=10
+Authorization: Bearer {{token}}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });
+%}
+
+###
+# group: Feed (via Gateway)
+# @name Update User Categories (Feed Webhook)
+POST {{gateway_base}}/api/feed/users/{{userId}}/categories
+Content-Type: application/json
+Authorization: Bearer {{token}}
+X-Webhook-Event: category.update
+X-Webhook-Source: user-service
+
+{
+  "categoryWeights": {
+    "tech": 0.9,
+    "sports": 0.7
+  },
+  "replace": true
+}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 or 204', function () { pm.expect([200, 204]).to.include(pm.response.code); });
+%}
+
+###
+# group: Interactions (via Gateway)
+# @name Record Like
+POST {{gateway_base}}/api/feed/interaction
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "userId": "{{userId}}",
+  "contentId": "{{reelId}}",
+  "interactionType": "LIKE"
+}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 or 202', function () { pm.expect([200, 202]).to.include(pm.response.code); });
+%}
+
+###
+# group: Interactions (via Gateway)
+# @name Record View
+POST {{gateway_base}}/api/feed/interaction
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "userId": "{{userId}}",
+  "contentId": "{{reelId}}",
+  "interactionType": "VIEW",
+  "watchTimeSeconds": 15
+}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 or 202', function () { pm.expect([200, 202]).to.include(pm.response.code); });
+%}
+
+###
+# group: Interactions (via Gateway)
+# @name Record Share
+POST {{gateway_base}}/api/feed/interaction
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "userId": "{{userId}}",
+  "contentId": "{{reelId}}",
+  "interactionType": "SHARE"
+}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 or 202', function () { pm.expect([200, 202]).to.include(pm.response.code); });
+%}
+
+###
+# group: Interactions (via Gateway)
+# @name Record Comment
+POST {{gateway_base}}/api/feed/interaction
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "userId": "{{userId}}",
+  "contentId": "{{reelId}}",
+  "interactionType": "COMMENT",
+  "metadata": "Great video!"
+}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 or 202', function () { pm.expect([200, 202]).to.include(pm.response.code); });
+%}
+
+###
+# group: Media (via Gateway)
+# @name List Reels
+GET {{gateway_base}}/api/media/reels?
+    page=0&
+    size=20
+Authorization: Bearer {{token}}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });
+    // var json = pm.response.json();
+    // if (json.content && json.content.length > 0) {
+    //   pm.environment.set('reelId', json.content[0].id);
+    // }
+%}
+
+###
+# group: Media (via Gateway)
+# @name Get Reel by ID
+GET {{gateway_base}}/api/media/reels/{{reelId}}
+Authorization: Bearer {{token}}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });
+    // var json = pm.response.json();
+    // pm.expect(json).to.have.property('id');
+%}
+
+###
+# group: Media (via Gateway)
+# @name Upload Reel
+POST {{gateway_base}}/api/media/reels
+Accept: application/json
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=WebAppBoundary
+
+--WebAppBoundary
+Content-Disposition: form-data; name="file"; filename="C:\path\to\video.mp4"
+
+< C:\path\to\video.mp4
+--WebAppBoundary
+Content-Disposition: form-data; name="creatorId"
+
+{{creatorId}}
+--WebAppBoundary
+Content-Disposition: form-data; name="title"
+
+Gateway upload
+--WebAppBoundary
+Content-Disposition: form-data; name="description"
+
+Uploaded via API Gateway
+--WebAppBoundary
+Content-Disposition: form-data; name="hashtags"
+
+gateway,upload
+--WebAppBoundary
+Content-Disposition: form-data; name="categoryBoxes"
+
+Tech
+--WebAppBoundary
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });
+    // var json = pm.response.json();
+    // if (json.id) { pm.environment.set('reelId', json.id); }
+%}
+
+###
+# group: Media (via Gateway)
+# @name Delete Reel
+DELETE {{gateway_base}}/api/media/reels/{{reelId}}
+Authorization: Bearer {{token}}
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 204 No Content', function () { pm.response.to.have.status(204); });
+%}
+
+###
+# group: Health & Monitoring
+# @name Gateway Health Check
+GET {{gateway_base}}/actuator/health
+
+###
+# group: Health & Monitoring
+# @name Gateway Info
+GET {{gateway_base}}/actuator/info
+
+###
+# group: Health & Monitoring
+# @name Gateway Routes
+GET {{gateway_base}}/actuator/gateway/routes
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });
+    // var json = pm.response.json();
+    // pm.test('Has routes', function () { pm.expect(Array.isArray(json)).to.be.true; });
+%}
+
+###
+# group: Health & Monitoring
+# @name Refresh Gateway Routes
+POST {{gateway_base}}/actuator/gateway/refresh
+
+> {%
+    // TODO: migrate to HTTP Client Response handler API
+    // pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });
+%}
+
+###
+# group: Gateway Testing
+# @name Test Auth Service Route
+GET {{gateway_base}}/api/auth/me
+Authorization: Bearer {{token}}
+
+###
+# group: Gateway Testing
+# @name Test User Service Route
+GET {{gateway_base}}/api/users/{{userId}}
+Authorization: Bearer {{token}}
+
+###
+# group: Gateway Testing
+# @name Test Media Service Route
+GET {{gateway_base}}/api/media/reels?
+    page=0&
+    size=5
+Authorization: Bearer {{token}}
+
+###
+# group: Gateway Testing
+# @name Test Feed Service Route
+GET {{gateway_base}}/api/feed/feed?
+    userId={{userId}}&
+    count=5
+Authorization: Bearer {{token}}

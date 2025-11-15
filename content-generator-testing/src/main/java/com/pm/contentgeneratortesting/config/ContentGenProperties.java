@@ -27,6 +27,15 @@ public class ContentGenProperties {
     private String authUsername = "demo";  // Username for authentication
     private String authPassword = "demo";  // Password for authentication
 
+    // Seed-by-category configuration (optional)
+    private String seedCategories = ""; // CSV; empty disables
+    private int seedCountPerCategory = 0; // 0 disables seed mode
+
+    // Optional placeholders (informational; upload flow will always generate mediaUrl server-side)
+    private String placeholderMediaUrl = "/base-reel.mp4";
+    private String placeholderThumbnailUrl = "/base-reel.jpg";
+    private Long placeholderDurationSeconds = 15L;
+
     public String getBaseUrl() { return baseUrl; }
     public void setBaseUrl(String baseUrl) { this.baseUrl = baseUrl; }
 
@@ -82,4 +91,19 @@ public class ContentGenProperties {
         String p = path.startsWith("/") ? path : "/" + path;
         return base + p;
     }
+
+    public String getSeedCategories() { return seedCategories; }
+    public void setSeedCategories(String seedCategories) { this.seedCategories = seedCategories; }
+
+    public int getSeedCountPerCategory() { return seedCountPerCategory; }
+    public void setSeedCountPerCategory(int seedCountPerCategory) { this.seedCountPerCategory = seedCountPerCategory; }
+
+    public String getPlaceholderMediaUrl() { return placeholderMediaUrl; }
+    public void setPlaceholderMediaUrl(String placeholderMediaUrl) { this.placeholderMediaUrl = placeholderMediaUrl; }
+
+    public String getPlaceholderThumbnailUrl() { return placeholderThumbnailUrl; }
+    public void setPlaceholderThumbnailUrl(String placeholderThumbnailUrl) { this.placeholderThumbnailUrl = placeholderThumbnailUrl; }
+
+    public Long getPlaceholderDurationSeconds() { return placeholderDurationSeconds; }
+    public void setPlaceholderDurationSeconds(Long placeholderDurationSeconds) { this.placeholderDurationSeconds = placeholderDurationSeconds; }
 }

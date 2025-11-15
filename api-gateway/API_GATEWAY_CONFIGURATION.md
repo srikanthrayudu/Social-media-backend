@@ -30,31 +30,42 @@ The API Gateway is the single entry point for all client requests to the microse
 
 ## Routes Configuration
 
-All routes use the `/api/{service}/**` pattern and strip the first 2 path segments before forwarding:
+All routes use the `/api/{service}/**` pattern. StripPrefix filters are applied based on backend service controller paths:
 
 ### Auth Service (`/api/auth/**`)
 - **URI**: `lb://auth-service`
 - **Access**: Public (no authentication required)
 - **Purpose**: Login, registration, token generation
-- **Example**: `/api/auth/login` → `http://auth-service/login`
+- **StripPrefix**: None (auth-service has `/api/auth` in controller)
+- **Example**: `/api/auth/login` → `http://auth-service/api/auth/login`
+
+### WebAuthn (`/api/webauthn/**`)
+- **URI**: `lb://auth-service`
+- **Access**: Public (no authentication required)
+- **Purpose**: Passwordless authentication (WebAuthn)
+- **StripPrefix**: None (auth-service has `/api/webauthn` in controller)
+- **Example**: `/api/webauthn/register/options` → `http://auth-service/api/webauthn/register/options`
 
 ### User Service (`/api/users/**`)
 - **URI**: `lb://user-service`
 - **Access**: Authenticated (JWT required)
 - **Purpose**: User profile management
-- **Example**: `/api/users/profile` → `http://user-service/profile`
+- **StripPrefix**: 1 (strips `/api`, user-service has `/users` in controller)
+- **Example**: `/api/users/profile` → `http://user-service/users/profile`
 
 ### Media Service (`/api/media/**`)
 - **URI**: `lb://media-service`
 - **Access**: Authenticated (JWT required)
 - **Purpose**: Media upload, storage, retrieval
-- **Example**: `/api/media/upload` → `http://media-service/upload`
+- **StripPrefix**: 1 (strips `/api`, media-service has `/media` in controller)
+- **Example**: `/api/media/reels/upload` → `http://media-service/media/reels/upload`
 
 ### Feed Service (`/api/feed/**`)
 - **URI**: `lb://feed-service`
 - **Access**: Authenticated (JWT required)
 - **Purpose**: Social feed, posts, recommendations
-- **Example**: `/api/feed/posts` → `http://feed-service/posts`
+- **StripPrefix**: 2 (strips `/api/feed`, feed-service has no prefix in controller)
+- **Example**: `/api/feed/recommend` → `http://feed-service/recommend`
 
 
 ## Security Configuration
@@ -131,7 +142,10 @@ curl -f http://localhost:8080/actuator/health
 **Cause**: Route path mismatch or StripPrefix misconfiguration
 **Solution**: 
 1. Verify route pattern matches request path
-2. Check StripPrefix value (should be 2 for `/api/{service}/**`)
+2. Check StripPrefix value matches backend service controller:
+   - Auth/WebAuthn: No StripPrefix (controller has `/api/auth` or `/api/webauthn`)
+   - User/Media: StripPrefix=1 (controller has `/users` or `/media`)
+   - Feed: StripPrefix=2 (controller has no prefix)
 3. Test with: `/actuator/gateway/routes`
 
 ## Testing Routes

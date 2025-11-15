@@ -100,5 +100,3 @@ public class MediaController {
         return ResponseEntity.ok(applicationService.autoGenerateReels(count));
     }
 }
-
-

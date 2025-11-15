@@ -22,7 +22,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -128,7 +127,7 @@ public class ReelApplicationService {
     @Transactional(readOnly = true)
     public List<ReelResponse> listReels(int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(100, Math.max(1, size)));
-        Page<ReelAggregate> reels = reelRepository.findAll(pageable);
+        var reels = reelRepository.findAll(pageable);
         return reels.stream()
                 .map(ReelApplicationMapper::toResponse)
                 .collect(Collectors.toList());
@@ -140,7 +139,7 @@ public class ReelApplicationService {
     @Transactional(readOnly = true)
     public List<ReelResponse> listReelsByCategory(String category, int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(100, Math.max(1, size)));
-        Page<ReelAggregate> reels = reelRepository.findByCategory(category, pageable);
+        var reels = reelRepository.findByCategory(category, pageable);
         return reels.stream()
                 .map(ReelApplicationMapper::toResponse)
                 .collect(Collectors.toList());
@@ -152,7 +151,7 @@ public class ReelApplicationService {
     @Transactional(readOnly = true)
     public List<ReelResponse> listReelsByCreator(String creatorId, int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(100, Math.max(1, size)));
-        Page<ReelAggregate> reels = reelRepository.findByCreator(creatorId, pageable);
+        var reels = reelRepository.findByCreator(creatorId, pageable);
         return reels.stream()
                 .map(ReelApplicationMapper::toResponse)
                 .collect(Collectors.toList());
@@ -216,7 +215,7 @@ public class ReelApplicationService {
             batch.add(reel);
         }
 
-        List<ReelAggregate> saved = reelRepository.saveAll(batch);
+        var saved = reelRepository.saveAll(batch);
         return saved.stream()
                 .map(ReelApplicationMapper::toResponse)
                 .collect(Collectors.toList());
@@ -242,4 +241,3 @@ public class ReelApplicationService {
                 .collect(Collectors.toList());
     }
 }
-

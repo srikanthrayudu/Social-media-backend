@@ -9,11 +9,13 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.*;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.stream.Collectors;
 
 @Component
 @ConditionalOnProperty(prefix = "contentgen", name = "enabled", havingValue = "true")
@@ -71,6 +73,72 @@ public class GeneratorRunner implements CommandLineRunner {
             log.info("Directly calling media-service: {}", props.getBaseUrl());
         }
 
+        // If seed-by-category is configured, run that mode
+        if (props.getSeedCountPerCategory() > 0 && props.getSeedCategories() != null && !props.getSeedCategories().isBlank()) {
+            List<String> categories = Arrays.stream(props.getSeedCategories().split(","))
+                    .map(String::trim)
+                    .filter(s -> !s.isBlank())
+                    .collect(Collectors.toList());
+            int perCat = props.getSeedCountPerCategory();
+            log.info("Seed-by-category mode: {} categories, {} per category", categories.size(), perCat);
+
+            // Preload sample file bytes once if provided
+            byte[] sampleBytes = null;
+            String sampleFilename = null;
+            if (props.getSampleFile() != null && !props.getSampleFile().isBlank()) {
+                Path p = Path.of(props.getSampleFile());
+                if (Files.exists(p)) {
+                    sampleBytes = Files.readAllBytes(p);
+                    sampleFilename = p.getFileName().toString();
+                    log.info("Using sample file for all uploads: {} ({} bytes)", sampleFilename, sampleBytes.length);
+                }
+            }
+
+            final byte[] sharedSampleBytes = sampleBytes;
+            final String sharedSampleFilename = sampleFilename;
+
+            for (String cat : categories) {
+                log.info("-- Category: {} --", cat);
+                ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, props.getConcurrent()));
+                List<Future<?>> futures = new ArrayList<>();
+                for (int i = 0; i < perCat; i++) {
+                    futures.add(pool.submit(() -> {
+                        try {
+                            RandomReelGenerator.Payload p = generator.next();
+                            // Override categoryBoxes with the requested category
+                            List<String> cats = List.of(cat);
+
+                            byte[] bytes;
+                            String fname;
+                            if (sharedSampleBytes != null) {
+                                bytes = sharedSampleBytes;
+                                fname = sharedSampleFilename != null ? sharedSampleFilename : p.filename();
+                            } else {
+                                bytes = p.bytes();
+                                fname = p.filename();
+                            }
+
+                            client.upload(bytes, fname, p.creatorId(), p.title(), p.description(),
+                                    p.hashtags(), p.tags(), cats, p.language(), p.visibility(), p.location());
+                        } catch (Exception e) {
+                            log.warn("Generation task failed (category {}): {}", cat, e.getMessage());
+                        }
+                    }));
+                    if (props.getDelayMillis() > 0) {
+                        try { Thread.sleep(props.getDelayMillis()); } catch (InterruptedException ignored) {}
+                    }
+                }
+                for (Future<?> f : futures) {
+                    try { f.get(); } catch (Exception e) { log.warn("Task error: {}", e.getMessage()); }
+                }
+                pool.shutdown();
+            }
+
+            log.info("Seed-by-category generation finished");
+            return;
+        }
+
+        // Default mode (existing behavior)
         ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, props.getConcurrent()));
         List<Future<?>> futures = new ArrayList<>();
         for (int i = 0; i < props.getCount(); i++) {

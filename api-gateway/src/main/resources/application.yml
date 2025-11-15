@@ -6,27 +6,38 @@ spring:
     name: api-gateway
   cloud:
     gateway:
-      discovery:
-        locator:
-          enabled: true
-          lower-case-service-id: true
-      routes:
-        - id: auth-service
-          uri: lb://auth-service
-          predicates:
-            - Path=/api/auth/**
-        - id: user-service
-          uri: lb://user-service
-          predicates:
-            - Path=/api/users/**
-        - id: media-service
-          uri: lb://media-service
-          predicates:
-            - Path=/api/media/**
-        - id: feed-service
-          uri: lb://feed-service
-          predicates:
-            - Path=/api/feed/**
+      mvc:
+        discovery:
+          locator:
+            enabled: true
+            lower-case-service-id: true
+        routes:
+          - id: auth-service
+            uri: lb://auth-service
+            predicates:
+              - Path=/api/auth/**
+          - id: webauthn-service
+            uri: lb://auth-service
+            predicates:
+              - Path=/api/webauthn/**
+          - id: user-service
+            uri: lb://user-service
+            predicates:
+              - Path=/api/users/**
+            filters:
+              - StripPrefix=1
+          - id: media-service
+            uri: lb://media-service
+            predicates:
+              - Path=/api/media/**
+            filters:
+              - StripPrefix=1
+          - id: feed-service
+            uri: lb://feed-service
+            predicates:
+              - Path=/api/feed/**
+            filters:
+              - StripPrefix=2
 
 # JWT Configuration - must match auth-service secret
 security:
@@ -48,4 +59,3 @@ management:
   endpoint:
     health:
       show-details: always
-
