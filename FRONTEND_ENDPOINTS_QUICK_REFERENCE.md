@@ -126,7 +126,7 @@ interface UploadReelFormFields {
 ```
 
 **Category Options:**
-- Education, Entertainment, Sports, Music, Food, Technology, Travel, Fashion, Beauty, Gaming, Fitness, Lifestyle, Comedy, News, DIY, Science, Art
+- Photography, Technology, Travel, Food, Fashion, Gaming, Sports, Health, Education, ArtAndDesign, Business, Music, Science, Politics, Lifestyle
 
 **Language Options:**
 - en (English), es (Spanish), fr (French), de (German), hi (Hindi), ja (Japanese), zh (Chinese), ar (Arabic), pt (Portuguese), ru (Russian)
@@ -410,4 +410,3 @@ src/
 ---
 
 **Last Updated:** November 17, 2025
-

@@ -264,7 +264,23 @@ def generate_enhanced_reels(num_reels: int = 100) -> List[EnhancedReel]:
     """
     Generate synthetic EnhancedReel objects for testing.
     """
-    categories = ["tech", "entertainment", "education", "sports", "music", "comedy", "news"]
+    categories = [
+        "Photography",
+        "Technology",
+        "Travel",
+        "Food",
+        "Fashion",
+        "Gaming",
+        "Sports",
+        "Health",
+        "Education",
+        "ArtAndDesign",
+        "Business",
+        "Music",
+        "Science",
+        "Politics",
+        "Lifestyle",
+    ]
     reels = []
 
     base_time = datetime.now()
@@ -435,4 +451,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

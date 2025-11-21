@@ -43,6 +43,27 @@ public class ProfileService {
         if (request.bio != null) {
             user.setBio(request.bio);
         }
+        if (request.pronouns != null) {
+            user.setPronouns(request.pronouns);
+        }
+        if (request.websiteLink != null) {
+            user.setWebsiteLink(request.websiteLink);
+        }
+        if (request.displayName != null) {
+            user.setDisplayName(request.displayName);
+        }
+        if (request.gender != null) {
+            user.setGender(request.gender);
+        }
+        if (request.phoneNumber != null) {
+            user.setPhoneNumber(request.phoneNumber);
+        }
+        if (request.dateOfBirth != null) {
+            user.setDateOfBirth(request.dateOfBirth);
+        }
+        if (request.storyHighlights != null) {
+            user.setStoryHighlights(request.storyHighlights);
+        }
 
         User saved = userRepository.save(user);
         return toResponse(saved);
@@ -56,6 +77,17 @@ public class ProfileService {
                 user.getEmail(),
                 user.getAvatarUrl(),
                 user.getBio(),
+                user.getPronouns(),
+                user.getWebsiteLink(),
+                user.getDisplayName(),
+                user.getGender(),
+                user.getPhoneNumber(),
+                user.getDateOfBirth(),
+                user.getStoryHighlights(),
+                user.getPostsCount(),
+                user.getReelsCount(),
+                user.getFollowersCount(),
+                user.getFollowingCount(),
                 user.getCreatedAt(),
                 user.getUpdatedAt()
         );
@@ -68,6 +100,17 @@ public class ProfileService {
             String email,
             String avatarUrl,
             String bio,
+            String pronouns,
+            String websiteLink,
+            String displayName,
+            String gender,
+            String phoneNumber,
+            java.time.LocalDate dateOfBirth,
+            java.util.List<String> storyHighlights,
+            Integer postsCount,
+            Integer reelsCount,
+            Integer followersCount,
+            Integer followingCount,
             java.time.Instant createdAt,
             java.time.Instant updatedAt
     ) {}
@@ -76,6 +119,13 @@ public class ProfileService {
         public String name;
         public String avatarUrl;
         public String bio;
+        public String pronouns;
+        public String websiteLink;
+        public String displayName;
+        public String gender;
+        public String phoneNumber;
+        public java.time.LocalDate dateOfBirth;
+        public java.util.List<String> storyHighlights;
     }
 }
 

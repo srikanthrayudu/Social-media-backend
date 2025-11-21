@@ -5,12 +5,17 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
 public class UserDtos {
     public record UserResponse(Long id, String name, String email, String username,
-                               String avatarUrl, boolean demoUser, Instant createdAt, Instant updatedAt) {}
+                               String avatarUrl, String bio, String pronouns, String websiteLink,
+                               String displayName, String gender, String phoneNumber, LocalDate dateOfBirth,
+                               List<String> storyHighlights, Integer postsCount, Integer reelsCount,
+                               Integer followersCount, Integer followingCount,
+                               boolean demoUser, Instant createdAt, Instant updatedAt) {}
 
     public static class CreateUserRequest {
         @NotBlank @Size(max = 100)
@@ -29,6 +34,20 @@ public class UserDtos {
         public String name;
         @Size(max = 1024)
         public String avatarUrl;
+        @Size(max = 500)
+        public String bio;
+        @Size(max = 50)
+        public String pronouns;
+        @Size(max = 500)
+        public String websiteLink;
+        @Size(max = 100)
+        public String displayName;
+        @Size(max = 50)
+        public String gender;
+        @Size(max = 255)
+        public String phoneNumber;
+        public LocalDate dateOfBirth;
+        public List<String> storyHighlights;
         public Boolean demoUser;
     }
 

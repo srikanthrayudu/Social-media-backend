@@ -523,6 +523,296 @@
             "url": "{{gateway_base}}/api/users/{{userId}}/priority"
           },
           "response": []
+        },
+        {
+          "name": "Get User Settings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.expect(json).to.have.property('userId');",
+                  "pm.expect(json).to.have.property('accountSettings');",
+                  "pm.expect(json).to.have.property('privacySettings');",
+                  "pm.expect(json).to.have.property('securitySettings');",
+                  "pm.expect(json).to.have.property('notificationSettings');",
+                  "pm.expect(json).to.have.property('themeSettings');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{gateway_base}}/api/users/{{userId}}/settings"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Account Settings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.expect(json.accountSettings.passwordChangeRequired).to.be.a('boolean');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"passwordChangeRequired\": false\n}"
+            },
+            "url": "{{gateway_base}}/api/users/{{userId}}/settings/account"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Privacy Settings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.expect(json.privacySettings).to.be.an('object');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"privateAccount\": true,\n  \"commentSettings\": {\n    \"allowFromEveryone\": false,\n    \"allowFromFollowing\": true,\n    \"allowFromFollowers\": true\n  },\n  \"messageSettings\": {\n    \"allowMessageRequests\": true\n  },\n  \"storySettings\": {\n    \"allowSharing\": true,\n    \"allowReplies\": true,\n    \"hideFrom\": false,\n    \"hiddenUserIds\": []\n  },\n  \"allowReelsRemix\": true,\n  \"showActivityStatus\": true,\n  \"sensitiveContentLevel\": \"STANDARD\"\n}"
+            },
+            "url": "{{gateway_base}}/api/users/{{userId}}/settings/privacy"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Security Settings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.expect(json.securitySettings).to.be.an('object');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"twoFactorAuthEnabled\": true,\n  \"twoFactorAuthMethod\": \"SMS\",\n  \"loginActivityNotifications\": true,\n  \"emailsFromInstagram\": true\n}"
+            },
+            "url": "{{gateway_base}}/api/users/{{userId}}/settings/security"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Notification Settings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.expect(json.notificationSettings).to.be.an('object');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pushNotifications\": {\n    \"enabled\": true,\n    \"notifyOnLikes\": true,\n    \"notifyOnComments\": true,\n    \"notifyOnFollows\": true,\n    \"notifyOnMessages\": true,\n    \"notifyOnStoryViews\": false,\n    \"notifyOnMentions\": true\n  },\n  \"emailNotificationsEnabled\": true,\n  \"smsNotificationsEnabled\": false\n}"
+            },
+            "url": "{{gateway_base}}/api/users/{{userId}}/settings/notifications"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Theme Settings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.expect(json.themeSettings.theme).to.eql('DARK');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"theme\": \"DARK\"\n}"
+            },
+            "url": "{{gateway_base}}/api/users/{{userId}}/settings/theme"
+          },
+          "response": []
+        },
+        {
+          "name": "Block User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.expect(json.privacySettings.blockedUserIds).to.be.an('array');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userIdToBlock\": 42\n}"
+            },
+            "url": "{{gateway_base}}/api/users/{{userId}}/settings/privacy/block"
+          },
+          "response": []
+        },
+        {
+          "name": "Unblock User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.expect(json.privacySettings.blockedUserIds).to.be.an('array');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{gateway_base}}/api/users/{{userId}}/settings/privacy/block/42"
+          },
+          "response": []
+        },
+        {
+          "name": "Restrict User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.expect(json.privacySettings.restrictedUserIds).to.be.an('array');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userIdToRestrict\": 99\n}"
+            },
+            "url": "{{gateway_base}}/api/users/{{userId}}/settings/privacy/restrict"
+          },
+          "response": []
+        },
+        {
+          "name": "Unrestrict User",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.expect(json.privacySettings.restrictedUserIds).to.be.an('array');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{gateway_base}}/api/users/{{userId}}/settings/privacy/restrict/99"
+          },
+          "response": []
         }
       ]
     },
