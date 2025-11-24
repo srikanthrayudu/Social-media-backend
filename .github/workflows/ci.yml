@@ -1,0 +1,227 @@
+name: CI
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  build-java-matrix:
+    name: Build & Test (Matrix)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [ api-gateway, auth-service, user-service, media-service, feed-service, messaging-service, eureka-server ]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Build and test
+        working-directory: ${{ matrix.module }}
+        run: mvn -B -ntp clean verify
+
+      - name: Upload Surefire test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports-${{ matrix.module }}
+          path: |
+            ${{ matrix.module }}/**/surefire-reports/*
+            ${{ matrix.module }}/**/failsafe-reports/*
+          if-no-files-found: ignore
+
+      - name: Upload JaCoCo coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-reports-${{ matrix.module }}
+          path: |
+            ${{ matrix.module }}/**/target/site/jacoco/*
+            ${{ matrix.module }}/**/target/jacoco.exec
+          if-no-files-found: ignore
+
+  openapi-diff:
+    name: OpenAPI Diff (Gateway)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+
+      - name: Build gateway
+        working-directory: api-gateway
+        run: mvn -B -ntp -DskipTests package
+
+      - name: Start gateway for doc generation
+        working-directory: api-gateway
+        run: |
+          nohup mvn -q spring-boot:run -Dspring-boot.run.profiles=docker &
+          for i in {1..60}; do
+            curl -fs http://localhost:8080/actuator/health && break || true
+            sleep 2
+          done
+
+      - name: Fetch current OpenAPI spec
+        run: |
+          curl -fsS http://localhost:8080/v3/api-docs > api-gateway-openapi.json
+
+      - name: Compare with baseline if present
+        run: |
+          if [ -f api-gateway/openapi-baseline.json ]; then
+            docker run --rm -v "$PWD:/work" ghcr.io/openapitools/openapi-diff:latest \
+              --base /work/api-gateway/openapi-baseline.json --revision /work/api-gateway-openapi.json || {
+              echo "OpenAPI diff detected breaking changes"; exit 1; }
+          else
+            echo "Baseline not found (api-gateway/openapi-baseline.json). Skipping diff.";
+          fi
+
+      - name: Stop gateway
+        if: always()
+        run: |
+          pkill -f "spring-boot:run" || true
+
+      - name: Upload current OpenAPI spec
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-gateway-openapi-current
+          path: api-gateway-openapi.json
+
+  integration-e2e:
+    name: Integration & E2E (Docker Compose + Scripts)
+    runs-on: ubuntu-latest
+    needs: [ build-java-matrix ]
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Set up Docker layer cache
+        uses: actions/cache@v4
+        with:
+          path: /tmp/.buildx-cache
+          key: ${{ runner.os }}-buildx-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-buildx-
+
+      - name: Login to GitHub Container Registry (optional)
+        if: false
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pre-build images with cache
+        run: |
+          docker buildx build --cache-from type=local,src=/tmp/.buildx-cache \
+                               --cache-to type=local,dest=/tmp/.buildx-cache-new,mode=max \
+                               -t social-api-gateway:ci -f api-gateway/Dockerfile api-gateway
+          docker buildx build --cache-from type=local,src=/tmp/.buildx-cache \
+                               --cache-to type=local,dest=/tmp/.buildx-cache-new,mode=max \
+                               -t social-auth-service:ci -f auth-service/Dockerfile auth-service
+          docker buildx build --cache-from type=local,src=/tmp/.buildx-cache \
+                               --cache-to type=local,dest=/tmp/.buildx-cache-new,mode=max \
+                               -t social-user-service:ci -f user-service/Dockerfile user-service
+          docker buildx build --cache-from type=local,src=/tmp/.buildx-cache \
+                               --cache-to type=local,dest=/tmp/.buildx-cache-new,mode=max \
+                               -t social-media-service:ci -f media-service/Dockerfile media-service
+          docker buildx build --cache-from type=local,src=/tmp/.buildx-cache \
+                               --cache-to type=local,dest=/tmp/.buildx-cache-new,mode=max \
+                               -t social-feed-service:ci -f feed-service/Dockerfile feed-service
+          docker buildx build --cache-from type=local,src=/tmp/.buildx-cache \
+                               --cache-to type=local,dest=/tmp/.buildx-cache-new,mode=max \
+                               -t social-messaging-service:ci -f messaging-service/Dockerfile messaging-service
+          docker buildx build --cache-from type=local,src=/tmp/.buildx-cache \
+                               --cache-to type=local,dest=/tmp/.buildx-cache-new,mode=max \
+                               -t social-eureka-server:ci -f eureka-server/Dockerfile eureka-server
+          mv /tmp/.buildx-cache-new /tmp/.buildx-cache
+
+      - name: Create .env from example (CI defaults)
+        run: |
+          cp .env.example .env
+          sed -i 's/CHANGE_ME_STRONG_PASSWORD/postgres/g' .env
+          sed -i 's/CHANGE_ME/ciuser/g' .env
+          sed -i 's/GENERATE_WITH_OPENSSL_RAND_BASE64_64/ci-secret-ci-secret-ci-secret-ci-secret-1234567890/g' .env
+          sed -i 's/GENERATE_WITH_OPENSSL_RAND_BASE64_32/ci-webhook-secret-1234567890/g' .env
+
+      - name: Start docker-compose stack (no rebuild)
+        run: docker compose -f docker-compose.yml up -d
+
+      - name: Wait for services to become healthy
+        run: |
+          for i in {1..60}; do
+            unhealthy=$(docker compose -f docker-compose.yml ps --format json | jq -r '.[] | select(.Health != null) | select(.Health.Status != "healthy") | .Name' | wc -l)
+            [ "$unhealthy" -eq 0 ] && break
+            echo "Waiting for services to be healthy... ($unhealthy remaining)"
+            sleep 5
+          done
+          docker compose -f docker-compose.yml ps
+
+      - name: Run microservices communication tests
+        run: bash ./test-microservices-communication.sh
+
+      - name: Run authentication tests
+        run: bash ./test-authentication.sh
+
+      - name: Run auth security tests
+        run: bash ./test-auth-security.sh
+
+      - name: Run messaging user sync tests
+        run: bash ./test-messaging-user-sync.sh
+
+      - name: Run media user sync tests
+        run: bash ./test-media-user-sync.sh
+
+      - name: Run webhook communication tests
+        run: bash ./test-webhook-communication.sh
+
+      - name: Run webhook migration tests
+        run: bash ./test-webhook-migration.sh
+
+      - name: Dump docker logs on failure
+        if: failure()
+        run: |
+          docker compose -f docker-compose.yml logs --no-log-prefix > docker-logs.txt || true
+          tail -n 500 docker-logs.txt || true
+
+      - name: Tear down stack
+        if: always()
+        run: docker compose -f docker-compose.yml down -v
+
+  qodana:
+    name: Static Analysis (Qodana)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Qodana
+        uses: JetBrains/qodana-action@v2024.3
+        with:
+          cache-default-branch-only: true
+        env:
+          QODANA_TOKEN: ${{ secrets.QODANA_TOKEN }}
+
+      - name: Upload Qodana report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qodana-report
+          path: qodana/report

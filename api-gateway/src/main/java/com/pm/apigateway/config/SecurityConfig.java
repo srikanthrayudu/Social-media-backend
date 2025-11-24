@@ -65,10 +65,15 @@ public class SecurityConfig {
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration c = new CorsConfiguration();
-        c.setAllowedOrigins(List.of("*"));
+        // SECURITY FIX: Use specific origins instead of "*"
+        // Configure allowed origins via environment variable for flexibility
+        String allowedOrigins = System.getenv().getOrDefault("CORS_ALLOWED_ORIGINS",
+            "http://localhost:3000,http://localhost:5173,http://localhost:4200");
+        c.setAllowedOrigins(List.of(allowedOrigins.split(",")));
         c.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         c.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-API-Key"));
-        c.setAllowCredentials(false);
+        c.setAllowCredentials(true); // Enable credentials with specific origins
+        c.setMaxAge(3600L); // Cache preflight requests for 1 hour
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", c);
         return source;

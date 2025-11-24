@@ -76,17 +76,17 @@ public class FeedService {
 
     /**
      * Prefer getting candidates from Media Service for known categories.
+     * Fetches 100 reels per category to ensure sufficient variety for ML ranking.
      */
     private List<Reel> fetchCandidatesFromMedia(int approx) {
-        int perCategory = Math.max(1, approx / Math.max(1, FeedAssembler.CATEGORIES.size()));
-        List<Reel> all = new ArrayList<>(approx);
+        int perCategory = 100;  // Fixed: Fetch 100 reels per category
+        List<Reel> all = new ArrayList<>(FeedAssembler.CATEGORIES.size() * perCategory);
         for (String c : FeedAssembler.CATEGORIES) {
             List<Reel> list = mediaServiceClient.fetchByCategory(c, 0, perCategory);
             all.addAll(list);
+            log.debug("Fetched {} reels for category {}", list.size(), c);
         }
-        if (all.size() < approx) {
-            all.addAll(mediaServiceClient.fetchLatest(approx - all.size()));
-        }
+        log.info("Fetched {} total candidate reels from {} categories", all.size(), FeedAssembler.CATEGORIES.size());
         return all;
     }
 

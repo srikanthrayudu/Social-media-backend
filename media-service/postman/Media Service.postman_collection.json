@@ -1,0 +1,477 @@
+{
+  "info": {
+    "_postman_id": "media-service-2024",
+    "name": "Media Service",
+    "description": "Media/Reel management - upload, retrieve, interactions, chunked uploads",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "2.0.0"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8082", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "creatorId", "value": "user123", "type": "string" },
+    { "key": "reelId", "value": "", "type": "string" },
+    { "key": "uploadId", "value": "", "type": "string" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Upload Reel (Multipart)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 201 Created', function() {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "if (pm.response.code === 201) {",
+              "    var json = pm.response.json();",
+              "    if (json.id) {",
+              "        pm.collectionVariables.set('reelId', json.id);",
+              "    }",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": []
+            },
+            {
+              "key": "creatorId",
+              "value": "{{creatorId}}",
+              "type": "text"
+            },
+            {
+              "key": "title",
+              "value": "Test Reel",
+              "type": "text"
+            },
+            {
+              "key": "description",
+              "value": "Test description",
+              "type": "text"
+            },
+            {
+              "key": "hashtags",
+              "value": "test,demo",
+              "type": "text"
+            },
+            {
+              "key": "tags",
+              "value": "technology,demo",
+              "type": "text"
+            },
+            {
+              "key": "categoryBoxes",
+              "value": "Technology",
+              "type": "text"
+            },
+            {
+              "key": "language",
+              "value": "en",
+              "type": "text"
+            },
+            {
+              "key": "visibility",
+              "value": "PUBLIC",
+              "type": "text"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/media/reels",
+          "host": ["{{baseUrl}}"],
+          "path": ["media", "reels"]
+        },
+        "description": "Upload a reel with video file"
+      }
+    },
+    {
+      "name": "Create Reel (Metadata Only - Reuse URLs)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 201 Created', function() {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "",
+              "if (pm.response.code === 201) {",
+              "    var json = pm.response.json();",
+              "    if (json.id) {",
+              "        pm.collectionVariables.set('reelId', json.id);",
+              "    }",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/x-www-form-urlencoded"
+          }
+        ],
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "creatorId",
+              "value": "{{creatorId}}",
+              "type": "text"
+            },
+            {
+              "key": "title",
+              "value": "Reused Video Reel",
+              "type": "text"
+            },
+            {
+              "key": "description",
+              "value": "This reel reuses an existing video URL",
+              "type": "text"
+            },
+            {
+              "key": "mediaUrl",
+              "value": "http://localhost:9000/reels/existing-video.mp4",
+              "type": "text"
+            },
+            {
+              "key": "thumbnailUrl",
+              "value": "http://localhost:9000/reels/existing-thumb.jpg",
+              "type": "text"
+            },
+            {
+              "key": "duration",
+              "value": "60",
+              "type": "text"
+            },
+            {
+              "key": "categoryBoxes",
+              "value": "Entertainment",
+              "type": "text"
+            },
+            {
+              "key": "visibility",
+              "value": "PUBLIC",
+              "type": "text"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/media/reels/metadata",
+          "host": ["{{baseUrl}}"],
+          "path": ["media", "reels", "metadata"]
+        },
+        "description": "Create reel metadata using existing MinIO URLs (no file upload)"
+      }
+    },
+    {
+      "name": "Get Reel by ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/media/reels/{{reelId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["media", "reels", "{{reelId}}"]
+        },
+        "description": "Get a specific reel by ID"
+      }
+    },
+    {
+      "name": "List All Reels",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/media/reels?page=0&size=20",
+          "host": ["{{baseUrl}}"],
+          "path": ["media", "reels"],
+          "query": [
+            {
+              "key": "page",
+              "value": "0"
+            },
+            {
+              "key": "size",
+              "value": "20"
+            }
+          ]
+        },
+        "description": "List reels with pagination"
+      }
+    },
+    {
+      "name": "List Reels by Category",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/media/reels?category=Technology&page=0&size=20",
+          "host": ["{{baseUrl}}"],
+          "path": ["media", "reels"],
+          "query": [
+            {
+              "key": "category",
+              "value": "Technology"
+            },
+            {
+              "key": "page",
+              "value": "0"
+            },
+            {
+              "key": "size",
+              "value": "20"
+            }
+          ]
+        },
+        "description": "Filter reels by category"
+      }
+    },
+    {
+      "name": "List Reels by Creator",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/media/reels?creatorId={{creatorId}}&page=0&size=20",
+          "host": ["{{baseUrl}}"],
+          "path": ["media", "reels"],
+          "query": [
+            {
+              "key": "creatorId",
+              "value": "{{creatorId}}"
+            },
+            {
+              "key": "page",
+              "value": "0"
+            },
+            {
+              "key": "size",
+              "value": "20"
+            }
+          ]
+        },
+        "description": "Filter reels by creator"
+      }
+    },
+    {
+      "name": "Record Interaction - VIEW",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/media/reels/{{reelId}}/interaction?type=VIEW",
+          "host": ["{{baseUrl}}"],
+          "path": ["media", "reels", "{{reelId}}", "interaction"],
+          "query": [
+            {
+              "key": "type",
+              "value": "VIEW"
+            }
+          ]
+        },
+        "description": "Record a VIEW interaction"
+      }
+    },
+    {
+      "name": "Record Interaction - LIKE",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/media/reels/{{reelId}}/interaction?type=LIKE",
+          "host": ["{{baseUrl}}"],
+          "path": ["media", "reels", "{{reelId}}", "interaction"],
+          "query": [
+            {
+              "key": "type",
+              "value": "LIKE"
+            }
+          ]
+        },
+        "description": "Record a LIKE interaction"
+      }
+    },
+    {
+      "name": "Record Interaction - SHARE",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/media/reels/{{reelId}}/interaction?type=SHARE",
+          "host": ["{{baseUrl}}"],
+          "path": ["media", "reels", "{{reelId}}", "interaction"],
+          "query": [
+            {
+              "key": "type",
+              "value": "SHARE"
+            }
+          ]
+        },
+        "description": "Record a SHARE interaction"
+      }
+    },
+    {
+      "name": "Auto-Generate Demo Reels",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/media/reels/autogen?count=20",
+          "host": ["{{baseUrl}}"],
+          "path": ["media", "reels", "autogen"],
+          "query": [
+            {
+              "key": "count",
+              "value": "20"
+            }
+          ]
+        },
+        "description": "Auto-generate demo reels with simulated data"
+      }
+    },
+    {
+      "name": "Chunked Upload - Init",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('Status 200 OK', function() {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "if (pm.response.code === 200) {",
+              "    var json = pm.response.json();",
+              "    if (json.uploadId) {",
+              "        pm.collectionVariables.set('uploadId', json.uploadId);",
+              "    }",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/media/reels/upload/init?creatorId={{creatorId}}&fileName=large-video.mp4&totalSize=104857600&totalChunks=10",
+          "host": ["{{baseUrl}}"],
+          "path": ["media", "reels", "upload", "init"],
+          "query": [
+            {
+              "key": "creatorId",
+              "value": "{{creatorId}}"
+            },
+            {
+              "key": "fileName",
+              "value": "large-video.mp4"
+            },
+            {
+              "key": "totalSize",
+              "value": "104857600"
+            },
+            {
+              "key": "totalChunks",
+              "value": "10"
+            }
+          ]
+        },
+        "description": "Initialize chunked upload session"
+      }
+    },
+    {
+      "name": "Chunked Upload - Upload Chunk",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "chunk",
+              "type": "file",
+              "src": []
+            },
+            {
+              "key": "chunkNumber",
+              "value": "1",
+              "type": "text"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/media/reels/upload/{{uploadId}}/chunk?chunkNumber=1",
+          "host": ["{{baseUrl}}"],
+          "path": ["media", "reels", "upload", "{{uploadId}}", "chunk"],
+          "query": [
+            {
+              "key": "chunkNumber",
+              "value": "1"
+            }
+          ]
+        },
+        "description": "Upload a single chunk"
+      }
+    },
+    {
+      "name": "Chunked Upload - Complete",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/media/reels/upload/{{uploadId}}/complete?creatorId={{creatorId}}&title=Chunked Upload Test&description=Test&visibility=PUBLIC",
+          "host": ["{{baseUrl}}"],
+          "path": ["media", "reels", "upload", "{{uploadId}}", "complete"],
+          "query": [
+            {
+              "key": "creatorId",
+              "value": "{{creatorId}}"
+            },
+            {
+              "key": "title",
+              "value": "Chunked Upload Test"
+            },
+            {
+              "key": "description",
+              "value": "Test"
+            },
+            {
+              "key": "visibility",
+              "value": "PUBLIC"
+            }
+          ]
+        },
+        "description": "Complete chunked upload and process video"
+      }
+    }
+  ]
+}
+

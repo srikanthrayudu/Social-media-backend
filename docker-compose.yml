@@ -99,6 +99,44 @@ services:
       timeout: 10s
       retries: 3
 
+  # MongoDB - For Messaging Service
+  mongodb:
+    image: mongo:7-jammy
+    container_name: mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb-data:/data/db
+    networks:
+      - social-network
+    environment:
+      MONGO_INITDB_DATABASE: messaging
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # RabbitMQ - Message Queue for Media Service
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - social-network
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   # Eureka Server - Service Discovery
   eureka-server:
     build:
@@ -162,10 +200,16 @@ services:
       - H2_CONSOLE_ENABLED=false
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
       - AUTH_JWT_SECRET=a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ
+      - SERVICES_USER_SERVICE_URL=http://user-service:8081
+      - SERVICES_USER_SERVICE_SYNC_ENABLED=true
+      - AUTH_WEBHOOK_SECRET=production-auth-webhook-secret-2025
+      - AUTH_WEBHOOK_TARGET_SERVICES=http://user-service:8081/internal/auth-events,http://media-service:8082/internal/auth-events,http://feed-service:8083/internal/auth-events,http://messaging-service:8087/internal/auth-events
     depends_on:
       postgres-auth:
         condition: service_healthy
       eureka-server:
+        condition: service_healthy
+      user-service:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8084/actuator/health"]
@@ -193,6 +237,14 @@ services:
       - SPRING_JPA_HIBERNATE_DIALECT=org.hibernate.dialect.PostgreSQLDialect
       - H2_CONSOLE_ENABLED=false
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - FEED_SERVICE_URL=http://feed-service:8083
+      - WEBHOOK_SECRET=production-webhook-secret-2025
+      - WEBHOOK_ENABLED=true
+      - APP_SECURITY_ENABLED=true
+      - AUTH_JWT_SECRET=a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ
+      - AUTH_WEBHOOK_SECRET=production-auth-webhook-secret-2025
+      - USER_SYNC_WEBHOOK_SECRET=production-user-sync-webhook-secret-2025
+      - USER_SYNC_WEBHOOK_TARGETS=http://media-service:8082/internal/user-sync,http://messaging-service:8087/internal/user-sync,http://feed-service:8083/internal/user-sync
     depends_on:
       postgres-user:
         condition: service_healthy
@@ -226,6 +278,11 @@ services:
       - SPRING_JPA_HIBERNATE_DIALECT=org.hibernate.dialect.PostgreSQLDialect
       - H2_CONSOLE_ENABLED=false
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - APP_SECURITY_ENABLED=true
+      - AUTH_JWT_SECRET=a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ
+      - USER_SERVICE_URL=http://user-service:8081
+      - AUTH_WEBHOOK_SECRET=production-auth-webhook-secret-2025
+      - USER_SYNC_WEBHOOK_SECRET=production-user-sync-webhook-secret-2025
     depends_on:
       postgres-media:
         condition: service_healthy
@@ -256,6 +313,11 @@ services:
       - FEED_USER_BASE_URL=http://user-service:8081
       - FEED_MEDIA_BASE_URL=http://media-service:8082
       - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - WEBHOOK_SECRET=production-webhook-secret-2025
+      - WEBHOOK_VALIDATION_ENABLED=true
+      - AUTH_JWT_SECRET=a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ
+      - AUTH_WEBHOOK_SECRET=production-auth-webhook-secret-2025
+      - USER_SYNC_WEBHOOK_SECRET=production-user-sync-webhook-secret-2025
     depends_on:
       eureka-server:
         condition: service_healthy
@@ -291,6 +353,43 @@ services:
       retries: 5
       start_period: 40s
 
+  # Messaging Service
+  messaging-service:
+    build:
+      context: ./messaging-service
+      dockerfile: Dockerfile
+    container_name: messaging-service
+    ports:
+      - "8087:8087"
+    networks:
+      - social-network
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATA_MONGODB_URI=mongodb://mongodb:27017/messaging
+      - SPRING_DATA_MONGODB_DATABASE=messaging
+      - SPRING_REDIS_HOST=redis
+      - SPRING_REDIS_PORT=6379
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - WEBSOCKET_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173
+      - APP_SECURITY_ENABLED=true
+      - AUTH_JWT_SECRET=a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ
+      - USER_SERVICE_URL=http://user-service:8081
+      - AUTH_WEBHOOK_SECRET=production-auth-webhook-secret-2025
+      - USER_SYNC_WEBHOOK_SECRET=production-user-sync-webhook-secret-2025
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8087/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
 networks:
   social-network:
     driver: bridge
@@ -299,6 +398,8 @@ volumes:
   postgres-auth-data:
   postgres-media-data:
   postgres-user-data:
+  mongodb-data:
   redis-data:
   minio-data:
+  rabbitmq-data:
 

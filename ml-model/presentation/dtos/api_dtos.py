@@ -10,12 +10,16 @@ class ReelDTO(BaseModel):
     """API DTO for Reel data."""
     id: str | int
     title: str
+    description: str | None = None
+    creatorId: str | None = None
     views: int = Field(ge=0)
     likes: int = Field(ge=0)
     watchTime: float = Field(ge=0)
     shares: int = Field(ge=0)
     category: str
     score: float = 0.0
+    mediaUrl: str | None = None
+    thumbnailUrl: str | None = None
 
 
 class RankingParametersDTO(BaseModel):

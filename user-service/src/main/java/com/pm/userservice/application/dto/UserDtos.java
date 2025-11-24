@@ -18,6 +18,9 @@ public class UserDtos {
                                boolean demoUser, Instant createdAt, Instant updatedAt) {}
 
     public static class CreateUserRequest {
+        // Optional: If provided, use this ID instead of auto-generating
+        // This allows Auth Service to sync users with matching IDs
+        public Long id;
         @NotBlank @Size(max = 100)
         public String name;
         @NotBlank @Email

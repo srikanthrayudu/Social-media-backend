@@ -52,6 +52,8 @@ class EnhancedReel:
     title: Optional[str] = None
     description: Optional[str] = None
     tags: List[str] = field(default_factory=list)
+    media_url: Optional[str] = None
+    thumbnail_url: Optional[str] = None
 
     def __post_init__(self):
         """Validate domain invariants."""

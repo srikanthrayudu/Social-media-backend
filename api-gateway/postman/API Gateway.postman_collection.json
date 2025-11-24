@@ -1,24 +1,92 @@
 {
   "info": {
     "name": "API Gateway",
-    "description": "Complete API Gateway collection for all microservices routes. Routes to: Auth Service (8084), User Service (8081), Media Service (8082), Feed Service (8083). Gateway runs on port 8080. Updated November 2025.",
+    "description": "Complete API Gateway collection for all microservices routes. Routes to: Auth Service (8084), User Service (8081), Media Service (8082), Feed Service (8083), Messaging Service (8087). Gateway runs on port 8080. Updated November 2025.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_postman_id": "2a7a6f44-8760-4c3a-b15c-6a6f2e0b5001",
-    "_exporter_id": "api-gateway-v3"
+    "_exporter_id": "api-gateway-v6"
   },
   "variable": [
-    { "key": "userId", "value": "1", "type": "string" },
-    { "key": "creatorId", "value": "42", "type": "string" },
-    { "key": "username", "value": "alice", "type": "string" },
-    { "key": "password", "value": "password123!", "type": "string" },
-    { "key": "email", "value": "a@a.com", "type": "string" },
-    { "key": "token", "value": "", "type": "string" },
-    { "key": "resetToken", "value": "", "type": "string" },
-    { "key": "emailVerifyToken", "value": "", "type": "string" },
-    { "key": "rawId", "value": "", "type": "string" },
-    { "key": "reelId", "value": "", "type": "string" },
-    { "key": "accountId", "value": "", "type": "string" },
-    { "key": "profileUsername", "value": "", "type": "string" }
+    {
+      "key": "userId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "authUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "creatorId",
+      "value": "42",
+      "type": "string"
+    },
+    {
+      "key": "username",
+      "value": "demo",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "demo",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "demo@example.com",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "resetToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "emailVerifyToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "rawId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reelId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "accountId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "profileUsername",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "conversationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "messageId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "participantId",
+      "value": "user456",
+      "type": "string"
+    }
   ],
   "item": [
     {
@@ -34,19 +102,52 @@
                 "exec": [
                   "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
                   "var json = {}; try { json = pm.response.json(); } catch (e) {}",
-                  "if (json && json.username) { pm.environment.set('username', json.username); }"
+                  "pm.test('Response has required fields', function () {",
+                  "  pm.expect(json).to.have.property('id');",
+                  "  pm.expect(json).to.have.property('username');",
+                  "  pm.expect(json).to.have.property('email');",
+                  "});",
+                  "if (json && json.username) { ",
+                  "  pm.environment.set('username', json.username); ",
+                  "  console.log('Username saved:', json.username);",
+                  "}",
+                  "if (json && json.email) { ",
+                  "  pm.environment.set('email', json.email); ",
+                  "}",
+                  "console.log('User registered successfully:', json);"
                 ]
               }
             }
           ],
           "request": {
             "method": "POST",
-            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\",\n  \"email\": \"{{email}}\"\n}"
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\",\n  \"email\": \"{{email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
-            "url": "{{gateway_base}}/api/auth/register"
+            "url": {
+              "raw": "{{gateway_base}}/api/auth/register",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Register a new user. Password must be 8+ characters with uppercase, lowercase, digit, and special character. Returns user object with id, username, and email."
           },
           "response": []
         },
@@ -69,7 +170,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"identifier\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
@@ -86,15 +192,39 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });"
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Response has user data', function () {",
+                  "  pm.expect(json).to.have.property('id');",
+                  "  pm.expect(json).to.have.property('username');",
+                  "  pm.expect(json).to.have.property('email');",
+                  "});",
+                  "console.log('Current user:', json);"
                 ]
               }
             }
           ],
           "request": {
             "method": "GET",
-            "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ],
-            "url": "{{gateway_base}}/api/auth/me"
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "description": "JWT token from login"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_base}}/api/auth/me",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Get current authenticated user information. Requires valid JWT token in Authorization header. Returns user object with id, username, and email."
           },
           "response": []
         },
@@ -113,7 +243,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{email}}\"\n}"
@@ -137,7 +272,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"newPass123!\"\n}"
@@ -161,7 +301,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{email}}\"\n}"
@@ -186,7 +331,9 @@
           "request": {
             "method": "GET",
             "url": "{{gateway_base}}/api/auth/verify-email?token={{emailVerifyToken}}",
-            "protocolProfileBehavior": { "followRedirects": false }
+            "protocolProfileBehavior": {
+              "followRedirects": false
+            }
           },
           "response": []
         }
@@ -212,7 +359,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"{{username}}\",\n  \"email\": \"{{email}}\"\n}"
@@ -250,7 +402,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"{{username}}\",\n  \"email\": \"{{email}}\",\n  \"attestationResponse\": {\n    \"rawId\": \"{{rawId}}\"\n  }\n}"
@@ -277,7 +434,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{email}}\"\n}"
@@ -304,7 +466,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{email}}\",\n  \"assertionResponse\": {\n    \"rawId\": \"{{rawId}}\"\n  }\n}"
@@ -347,9 +514,18 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -377,8 +553,14 @@
           "request": {
             "method": "GET",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "url": "{{gateway_base}}/api/users/{{userId}}"
           },
@@ -401,9 +583,18 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -431,8 +622,14 @@
           "request": {
             "method": "GET",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "url": "{{gateway_base}}/api/users/{{userId}}/preferences"
           },
@@ -456,9 +653,18 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -486,8 +692,14 @@
           "request": {
             "method": "GET",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "url": "{{gateway_base}}/api/users/{{userId}}/priority"
           },
@@ -512,9 +724,18 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -547,8 +768,14 @@
           "request": {
             "method": "GET",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "url": "{{gateway_base}}/api/users/{{userId}}/settings"
           },
@@ -572,9 +799,18 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -602,9 +838,18 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -632,9 +877,18 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -662,9 +916,18 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -692,9 +955,18 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -722,9 +994,18 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -752,8 +1033,14 @@
           "request": {
             "method": "DELETE",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "url": "{{gateway_base}}/api/users/{{userId}}/settings/privacy/block/42"
           },
@@ -777,9 +1064,18 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -807,10 +1103,216 @@
           "request": {
             "method": "DELETE",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "url": "{{gateway_base}}/api/users/{{userId}}/settings/privacy/restrict/99"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Profile by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_base}}/api/users/profiles/{{userId}}",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "profiles",
+                "{{userId}}"
+              ]
+            },
+            "description": "Get user profile by ID"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Profile by Username",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_base}}/api/users/profiles/username/{{profileUsername}}",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "profiles",
+                "username",
+                "{{profileUsername}}"
+              ]
+            },
+            "description": "Get user profile by username"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": \"Updated bio\",\n  \"avatarUrl\": \"https://example.com/avatar.jpg\",\n  \"displayName\": \"John Doe\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway_base}}/api/users/profiles/{{userId}}",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "profiles",
+                "{{userId}}"
+              ]
+            },
+            "description": "Update user profile"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Account by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_base}}/api/users/accounts/{{accountId}}",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "accounts",
+                "{{accountId}}"
+              ]
+            },
+            "description": "Get user account by ID"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Account by Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_base}}/api/users/accounts/email/{{email}}",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "accounts",
+                "email",
+                "{{email}}"
+              ]
+            },
+            "description": "Get user account by email"
           },
           "response": []
         }
@@ -836,14 +1338,31 @@
           ],
           "request": {
             "method": "GET",
-            "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": {
               "raw": "{{gateway_base}}/api/feed/feed?userId={{userId}}&count=20",
-              "host": ["{{gateway_base}}"],
-              "path": ["api", "feed", "feed"],
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "feed",
+                "feed"
+              ],
               "query": [
-                { "key": "userId", "value": "{{userId}}" },
-                { "key": "count", "value": "20" }
+                {
+                  "key": "userId",
+                  "value": "{{userId}}"
+                },
+                {
+                  "key": "count",
+                  "value": "20"
+                }
               ]
             }
           },
@@ -864,14 +1383,31 @@
           ],
           "request": {
             "method": "GET",
-            "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": {
               "raw": "{{gateway_base}}/api/feed/recommend?userId={{userId}}&count=10",
-              "host": ["{{gateway_base}}"],
-              "path": ["api", "feed", "recommend"],
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "feed",
+                "recommend"
+              ],
               "query": [
-                { "key": "userId", "value": "{{userId}}" },
-                { "key": "count", "value": "10" }
+                {
+                  "key": "userId",
+                  "value": "{{userId}}"
+                },
+                {
+                  "key": "count",
+                  "value": "10"
+                }
               ]
             }
           },
@@ -893,10 +1429,22 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" },
-              { "key": "X-Webhook-Event", "value": "category.update" },
-              { "key": "X-Webhook-Source", "value": "user-service" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "X-Webhook-Event",
+                "value": "category.update"
+              },
+              {
+                "key": "X-Webhook-Source",
+                "value": "user-service"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -927,8 +1475,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -954,8 +1508,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -981,8 +1541,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -1008,8 +1574,14 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -1043,14 +1615,31 @@
           ],
           "request": {
             "method": "GET",
-            "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": {
               "raw": "{{gateway_base}}/api/media/reels?page=0&size=20",
-              "host": ["{{gateway_base}}"],
-              "path": ["api", "media", "reels"],
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "media",
+                "reels"
+              ],
               "query": [
-                { "key": "page", "value": "0" },
-                { "key": "size", "value": "20" }
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
               ]
             }
           },
@@ -1073,7 +1662,12 @@
           ],
           "request": {
             "method": "GET",
-            "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": "{{gateway_base}}/api/media/reels/{{reelId}}"
           },
           "response": []
@@ -1096,18 +1690,50 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "body": {
               "mode": "formdata",
               "formdata": [
-                { "key": "file", "type": "file", "src": "C:\\path\\to\\video.mp4", "contentType": "video/mp4", "description": "Video file to upload" },
-                { "key": "creatorId", "value": "{{creatorId}}", "type": "text" },
-                { "key": "title", "value": "Gateway upload", "type": "text" },
-                { "key": "description", "value": "Uploaded via API Gateway", "type": "text" },
-                { "key": "hashtags", "value": "gateway,upload", "type": "text" },
-                { "key": "categoryBoxes", "value": "Tech", "type": "text" }
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "C:\\path\\to\\video.mp4",
+                  "contentType": "video/mp4",
+                  "description": "Video file to upload"
+                },
+                {
+                  "key": "creatorId",
+                  "value": "{{creatorId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "title",
+                  "value": "Gateway upload",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Uploaded via API Gateway",
+                  "type": "text"
+                },
+                {
+                  "key": "hashtags",
+                  "value": "gateway,upload",
+                  "type": "text"
+                },
+                {
+                  "key": "categoryBoxes",
+                  "value": "Tech",
+                  "type": "text"
+                }
               ]
             },
             "url": "{{gateway_base}}/api/media/reels"
@@ -1129,8 +1755,713 @@
           ],
           "request": {
             "method": "DELETE",
-            "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": "{{gateway_base}}/api/media/reels/{{reelId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Upload Reel (Metadata Only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "if (json && json.id) {",
+                  "  pm.environment.set('reelId', json.id);",
+                  "  console.log('Reel ID saved:', json.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "creatorId",
+                  "value": "{{userId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "title",
+                  "value": "Reused Video Demo",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "This reel reuses an existing video URL",
+                  "type": "text"
+                },
+                {
+                  "key": "mediaUrl",
+                  "value": "https://minio:9000/videos/sample.mp4",
+                  "type": "text"
+                },
+                {
+                  "key": "thumbnailUrl",
+                  "value": "https://minio:9000/thumbnails/sample.jpg",
+                  "type": "text"
+                },
+                {
+                  "key": "duration",
+                  "value": "60",
+                  "type": "text"
+                },
+                {
+                  "key": "visibility",
+                  "value": "PUBLIC",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{gateway_base}}/api/media/reels/metadata",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "media",
+                "reels",
+                "metadata"
+              ]
+            },
+            "description": "Create a reel using existing video URLs from MinIO - saves storage by reusing video files."
+          },
+          "response": []
+        },
+        {
+          "name": "Record Interaction",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 202 Accepted', function () { pm.response.to.have.status(202); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_base}}/api/media/reels/{{reelId}}/interaction?type=LIKE",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "media",
+                "reels",
+                "{{reelId}}",
+                "interaction"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "LIKE",
+                  "description": "Interaction type: VIEW, LIKE, or SHARE"
+                }
+              ]
+            },
+            "description": "Record an interaction (VIEW, LIKE, or SHARE) on a reel."
+          },
+          "response": []
+        },
+        {
+          "name": "Auto-Generate Demo Reels",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Response is array', function () { pm.expect(Array.isArray(json)).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_base}}/api/media/reels/autogen?count=20",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "media",
+                "reels",
+                "autogen"
+              ],
+              "query": [
+                {
+                  "key": "count",
+                  "value": "20",
+                  "description": "Number of demo reels to generate (1-1000)"
+                }
+              ]
+            },
+            "description": "Auto-generate demo media entries with simulated CDN URLs for testing."
+          },
+          "response": []
+        },
+        {
+          "name": "List Reels by Creator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Response is array', function () { pm.expect(Array.isArray(json)).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_base}}/api/media/reels?creatorId={{creatorId}}&page=0&size=20",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "media",
+                "reels"
+              ],
+              "query": [
+                {
+                  "key": "creatorId",
+                  "value": "{{creatorId}}"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Get all reels from a specific creator."
+          },
+          "response": []
+        },
+        {
+          "name": "List Reels by Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Response is array', function () { pm.expect(Array.isArray(json)).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_base}}/api/media/reels?category=Education&page=0&size=20",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "media",
+                "reels"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "Education",
+                  "description": "Filter by category"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Get all reels in a specific category."
+          },
+          "response": []
+        },
+        {
+          "name": "Record Interaction on Reel",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 202 Accepted', function () { pm.response.to.have.status(202); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_base}}/api/media/reels/{{reelId}}/interaction?type=LIKE",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "media",
+                "reels",
+                "{{reelId}}",
+                "interaction"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "LIKE",
+                  "description": "Interaction type: VIEW, LIKE, or SHARE"
+                }
+              ]
+            },
+            "description": "Record an interaction (VIEW, LIKE, or SHARE) on a reel."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Messaging (via Gateway)",
+      "item": [
+        {
+          "name": "Create Conversation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 201', function () { pm.expect([200, 201]).to.include(pm.response.code); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "if (json && json.id) {",
+                  "  pm.environment.set('conversationId', json.id);",
+                  "  console.log('Conversation ID saved:', json.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"participantIds\": [\"{{participantId}}\"],\n  \"isGroup\": false,\n  \"groupName\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway_base}}/api/conversations",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "conversations"
+              ]
+            },
+            "description": "Create a new conversation (one-on-one or group). Returns conversation object with ID that is saved to environment."
+          },
+          "response": []
+        },
+        {
+          "name": "Get User Conversations",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Response is array', function () { pm.expect(Array.isArray(json)).to.be.true; });",
+                  "if (json && json.length > 0 && json[0].id) {",
+                  "  pm.environment.set('conversationId', json[0].id);",
+                  "  console.log('First conversation ID saved:', json[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_base}}/api/conversations",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "conversations"
+              ]
+            },
+            "description": "Get all conversations for the authenticated user. Returns array of conversation objects."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Single Conversation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Has conversation details', function () {",
+                  "  pm.expect(json).to.have.property('id');",
+                  "  pm.expect(json).to.have.property('participantIds');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_base}}/api/conversations/{{conversationId}}",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "conversations",
+                "{{conversationId}}"
+              ]
+            },
+            "description": "Get details of a specific conversation by ID."
+          },
+          "response": []
+        },
+        {
+          "name": "Send Message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 201', function () { pm.expect([200, 201]).to.include(pm.response.code); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "if (json && json.id) {",
+                  "  pm.environment.set('messageId', json.id);",
+                  "  console.log('Message ID saved:', json.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Hello, this is a test message!\",\n  \"type\": \"TEXT\",\n  \"mediaUrl\": null,\n  \"replyToMessageId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{gateway_base}}/api/conversations/{{conversationId}}/messages",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "conversations",
+                "{{conversationId}}",
+                "messages"
+              ]
+            },
+            "description": "Send a new message in a conversation. Message types: TEXT, IMAGE, VIDEO, FILE."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Messages",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Has content array', function () {",
+                  "  pm.expect(json).to.have.property('content');",
+                  "  pm.expect(Array.isArray(json.content)).to.be.true;",
+                  "});",
+                  "if (json && json.content && json.content.length > 0 && json.content[0].id) {",
+                  "  pm.environment.set('messageId', json.content[0].id);",
+                  "  console.log('First message ID saved:', json.content[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_base}}/api/conversations/{{conversationId}}/messages?page=0&size=50",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "conversations",
+                "{{conversationId}}",
+                "messages"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "Get paginated messages from a conversation."
+          },
+          "response": []
+        },
+        {
+          "name": "Mark Message as Read",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_base}}/api/conversations/{{conversationId}}/messages/{{messageId}}/read",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "conversations",
+                "{{conversationId}}",
+                "messages",
+                "{{messageId}}",
+                "read"
+              ]
+            },
+            "description": "Mark a message as read by the current user."
+          },
+          "response": []
+        },
+        {
+          "name": "Add Reaction to Message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_base}}/api/conversations/{{conversationId}}/messages/{{messageId}}/react?emoji=\ud83d\udc4d",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "conversations",
+                "{{conversationId}}",
+                "messages",
+                "{{messageId}}",
+                "react"
+              ],
+              "query": [
+                {
+                  "key": "emoji",
+                  "value": "\ud83d\udc4d"
+                }
+              ]
+            },
+            "description": "Add an emoji reaction to a message. Supported emojis: \ud83d\udc4d \u2764\ufe0f \ud83d\ude02 \ud83d\ude2e \ud83d\ude22 \ud83d\ude21 \ud83c\udf89"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 204', function () { pm.expect([200, 204]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_base}}/api/conversations/{{conversationId}}/messages/{{messageId}}",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "conversations",
+                "{{conversationId}}",
+                "messages",
+                "{{messageId}}"
+              ]
+            },
+            "description": "Delete a message (soft delete - marks as deleted)."
           },
           "response": []
         }
@@ -1204,7 +2535,12 @@
           "name": "Test Auth Service Route",
           "request": {
             "method": "GET",
-            "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": "{{gateway_base}}/api/auth/me"
           },
           "response": []
@@ -1213,7 +2549,12 @@
           "name": "Test User Service Route",
           "request": {
             "method": "GET",
-            "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": "{{gateway_base}}/api/users/{{userId}}"
           },
           "response": []
@@ -1222,14 +2563,31 @@
           "name": "Test Media Service Route",
           "request": {
             "method": "GET",
-            "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": {
               "raw": "{{gateway_base}}/api/media/reels?page=0&size=5",
-              "host": ["{{gateway_base}}"],
-              "path": ["api", "media", "reels"],
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "media",
+                "reels"
+              ],
               "query": [
-                { "key": "page", "value": "0" },
-                { "key": "size", "value": "5" }
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "5"
+                }
               ]
             }
           },
@@ -1239,14 +2597,54 @@
           "name": "Test Feed Service Route",
           "request": {
             "method": "GET",
-            "header": [ { "key": "Authorization", "value": "Bearer {{token}}" } ],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": {
               "raw": "{{gateway_base}}/api/feed/feed?userId={{userId}}&count=5",
-              "host": ["{{gateway_base}}"],
-              "path": ["api", "feed", "feed"],
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "feed",
+                "feed"
+              ],
               "query": [
-                { "key": "userId", "value": "{{userId}}" },
-                { "key": "count", "value": "5" }
+                {
+                  "key": "userId",
+                  "value": "{{userId}}"
+                },
+                {
+                  "key": "count",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Test Messaging Service Route",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway_base}}/api/conversations",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "conversations"
               ]
             }
           },

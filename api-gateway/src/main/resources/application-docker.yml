@@ -39,6 +39,21 @@ spring:
               - Path=/api/feed/**
             filters:
               - StripPrefix=2
+          - id: messaging-service-api
+            uri: lb://messaging-service
+            predicates:
+              - Path=/api/conversations/**,/api/messages/**
+            filters:
+              - StripPrefix=1
+          - id: messaging-service-websocket
+            uri: lb://messaging-service
+            predicates:
+              - Path=/ws/**
+      httpclient:
+        connect-timeout: 2000 # ms
+        response-timeout: 3000ms
+      default-filters:
+        - PreserveHostHeader
 
 # JWT Configuration - must match auth-service secret
 security:

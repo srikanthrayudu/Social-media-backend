@@ -1,0 +1,467 @@
+version: '3.8'
+
+# This compose file uses Docker Hub ONLY for: Redis, MongoDB, PostgreSQL, MinIO
+# All application services run locally using pre-built JARs and local Python
+#
+# Prerequisites:
+#   1. Run ./build-local.sh first to build all JARs
+#   2. JDK 25 at /opt/jdk-25
+#   3. Python 3.12 installed
+#
+# Usage:
+#   docker compose -f docker-compose.local.yml up -d
+
+services:
+  # ===== DOCKER HUB IMAGES (Databases & Infrastructure) =====
+
+  # PostgreSQL Database for Auth Service
+  postgres-auth:
+    image: postgres:16-alpine
+    container_name: postgres-auth
+    environment:
+      POSTGRES_DB: authdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-auth-data:/var/lib/postgresql/data
+    networks:
+      - social-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # PostgreSQL Database for Media Service
+  postgres-media:
+    image: postgres:16-alpine
+    container_name: postgres-media
+    environment:
+      POSTGRES_DB: mediadb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-media-data:/var/lib/postgresql/data
+    networks:
+      - social-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # PostgreSQL Database for User Service
+  postgres-user:
+    image: postgres:16-alpine
+    container_name: postgres-user
+    environment:
+      POSTGRES_DB: userdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres-user-data:/var/lib/postgresql/data
+    networks:
+      - social-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis - Caching and Session Management
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - social-network
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # MinIO - S3-compatible Object Storage
+  minio:
+    image: minio/minio:latest
+    container_name: minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+    networks:
+      - social-network
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # MongoDB - For Messaging Service
+  mongodb:
+    image: mongo:7-jammy
+    container_name: mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb-data:/data/db
+    networks:
+      - social-network
+    environment:
+      MONGO_INITDB_DATABASE: messaging
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # RabbitMQ - For Media Service messaging
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - social-network
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ===== LOCAL BUILDS (No Docker Hub) =====
+
+  # Eureka Server - Uses pre-built JAR
+  eureka-server:
+    image: ubuntu:22.04
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+    networks:
+      - social-network
+    volumes:
+      - /opt/jdk-25:/opt/jdk-25:ro
+      - ./eureka-server/target:/app/target:ro
+    working_dir: /app
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - JAVA_HOME=/opt/jdk-25
+      - PATH=/opt/jdk-25/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    command: >
+      sh -c "apt-get update > /dev/null 2>&1 &&
+             apt-get install -y curl > /dev/null 2>&1 &&
+             /opt/jdk-25/bin/java -jar /app/target/*.jar"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  # API Gateway - Uses pre-built JAR
+  api-gateway:
+    image: ubuntu:22.04
+    container_name: api-gateway
+    ports:
+      - "8080:8080"
+    networks:
+      - social-network
+    volumes:
+      - /opt/jdk-25:/opt/jdk-25:ro
+      - ./api-gateway/target:/app/target:ro
+    working_dir: /app
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - JWT_SECRET=a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ
+      - JAVA_HOME=/opt/jdk-25
+      - PATH=/opt/jdk-25/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    command: >
+      sh -c "apt-get update > /dev/null 2>&1 &&
+             apt-get install -y curl > /dev/null 2>&1 &&
+             /opt/jdk-25/bin/java -jar /app/target/*.jar"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # Auth Service - Uses pre-built JAR
+  auth-service:
+    image: ubuntu:22.04
+    container_name: auth-service
+    ports:
+      - "8084:8084"
+    networks:
+      - social-network
+    volumes:
+      - /opt/jdk-25:/opt/jdk-25:ro
+      - ./auth-service/target:/app/target:ro
+    working_dir: /app
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-auth:5432/authdb
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
+      - SPRING_DATASOURCE_DRIVER=org.postgresql.Driver
+      - SPRING_JPA_HIBERNATE_DIALECT=org.hibernate.dialect.PostgreSQLDialect
+      - H2_CONSOLE_ENABLED=false
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - AUTH_JWT_SECRET=a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ
+      - JAVA_HOME=/opt/jdk-25
+      - PATH=/opt/jdk-25/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    command: >
+      sh -c "apt-get update > /dev/null 2>&1 &&
+             apt-get install -y curl > /dev/null 2>&1 &&
+             /opt/jdk-25/bin/java -jar /app/target/*.jar"
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8084/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # User Service - Uses pre-built JAR
+  user-service:
+    image: ubuntu:22.04
+    container_name: user-service
+    ports:
+      - "8081:8081"
+    networks:
+      - social-network
+    volumes:
+      - /opt/jdk-25:/opt/jdk-25:ro
+      - ./user-service/target:/app/target:ro
+    working_dir: /app
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-user:5432/userdb
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
+      - SPRING_DATASOURCE_DRIVER=org.postgresql.Driver
+      - SPRING_JPA_HIBERNATE_DIALECT=org.hibernate.dialect.PostgreSQLDialect
+      - H2_CONSOLE_ENABLED=false
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - FEED_SERVICE_URL=http://feed-service:8083
+      - WEBHOOK_SECRET=production-webhook-secret-2025
+      - WEBHOOK_ENABLED=true
+      - JAVA_HOME=/opt/jdk-25
+      - PATH=/opt/jdk-25/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    command: >
+      sh -c "apt-get update > /dev/null 2>&1 &&
+             apt-get install -y curl > /dev/null 2>&1 &&
+             /opt/jdk-25/bin/java -jar /app/target/*.jar"
+    depends_on:
+      postgres-user:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # Media Service - Uses pre-built JAR
+  media-service:
+    image: ubuntu:22.04
+    container_name: media-service
+    ports:
+      - "8082:8082"
+    networks:
+      - social-network
+    volumes:
+      - /opt/jdk-25:/opt/jdk-25:ro
+      - ./media-service/target:/app/target:ro
+    working_dir: /app
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-media:5432/mediadb
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
+      - SPRING_DATASOURCE_DRIVER=org.postgresql.Driver
+      - SPRING_JPA_HIBERNATE_DIALECT=org.hibernate.dialect.PostgreSQLDialect
+      - H2_CONSOLE_ENABLED=false
+      - SPRING_REDIS_HOST=redis
+      - SPRING_REDIS_PORT=6379
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_PORT=5672
+      - RABBITMQ_USERNAME=guest
+      - RABBITMQ_PASSWORD=guest
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - JAVA_HOME=/opt/jdk-25
+      - PATH=/opt/jdk-25/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    command: >
+      sh -c "apt-get update > /dev/null 2>&1 &&
+             apt-get install -y curl > /dev/null 2>&1 &&
+             /opt/jdk-25/bin/java -jar /app/target/*.jar"
+    depends_on:
+      postgres-media:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # Feed Service - Uses pre-built JAR
+  feed-service:
+    image: ubuntu:22.04
+    container_name: feed-service
+    ports:
+      - "8083:8083"
+    networks:
+      - social-network
+    volumes:
+      - /opt/jdk-25:/opt/jdk-25:ro
+      - ./feed-service/target:/app/target:ro
+    working_dir: /app
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - FEED_ML_BASE_URL=http://ml-model:5000
+      - FEED_USER_BASE_URL=http://user-service:8081
+      - FEED_MEDIA_BASE_URL=http://media-service:8082
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - WEBHOOK_SECRET=production-webhook-secret-2025
+      - WEBHOOK_VALIDATION_ENABLED=true
+      - JAVA_HOME=/opt/jdk-25
+      - PATH=/opt/jdk-25/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    command: >
+      sh -c "apt-get update > /dev/null 2>&1 &&
+             apt-get install -y curl > /dev/null 2>&1 &&
+             /opt/jdk-25/bin/java -jar /app/target/*.jar"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+      media-service:
+        condition: service_healthy
+      ml-model:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8083/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # ML Model Service - Uses local Python
+  ml-model:
+    image: ubuntu:22.04
+    container_name: ml-model
+    ports:
+      - "5000:5000"
+    networks:
+      - social-network
+    volumes:
+      - ./ml-model:/app
+    working_dir: /app
+    environment:
+      - PORT=5000
+      - SKIP_DUMMY_TRAIN=1
+    command: >
+      sh -c "apt-get update > /dev/null 2>&1 &&
+             echo 'Installing Python and pip...' &&
+             apt-get install -y python3 python3-pip curl > /dev/null 2>&1 &&
+             echo 'Installing Python dependencies (this may take a while)...' &&
+             pip3 install --no-cache-dir -r requirements.txt &&
+             echo 'Starting ML Model service...' &&
+             python3 main.py"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 300s
+
+  # Messaging Service - Uses pre-built JAR
+  messaging-service:
+    image: ubuntu:22.04
+    container_name: messaging-service
+    ports:
+      - "8087:8087"
+    networks:
+      - social-network
+    volumes:
+      - /opt/jdk-25:/opt/jdk-25:ro
+      - ./messaging-service/target:/app/target:ro
+    working_dir: /app
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATA_MONGODB_URI=mongodb://mongodb:27017/messaging
+      - SPRING_DATA_MONGODB_DATABASE=messaging
+      - SPRING_REDIS_HOST=redis
+      - SPRING_REDIS_PORT=6379
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - WEBSOCKET_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173
+      - JAVA_HOME=/opt/jdk-25
+      - PATH=/opt/jdk-25/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    command: >
+      sh -c "apt-get update > /dev/null 2>&1 &&
+             apt-get install -y curl > /dev/null 2>&1 &&
+             /opt/jdk-25/bin/java -jar /app/target/*.jar"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8087/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+networks:
+  social-network:
+    driver: bridge
+
+volumes:
+  postgres-auth-data:
+  postgres-media-data:
+  postgres-user-data:
+  mongodb-data:
+  redis-data:
+  minio-data:
+

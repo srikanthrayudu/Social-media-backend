@@ -15,12 +15,18 @@ public class SettingsService {
     @Autowired
     private UserSettingsRepository settingsRepository;
 
-    @Transactional(readOnly = true)
     public SettingsResponse getUserSettings(Long userId) {
         UserSettings settings = settingsRepository.findByUserId(userId)
-                .orElseGet(() -> createDefaultSettings(userId));
+                .orElseGet(() -> createDefaultSettingsTransactional(userId));
 
         return mapToResponse(settings);
+    }
+
+    @Transactional
+    private UserSettings createDefaultSettingsTransactional(Long userId) {
+        // Double-check to avoid race conditions
+        return settingsRepository.findByUserId(userId)
+                .orElseGet(() -> createDefaultSettings(userId));
     }
 
     @Transactional

@@ -4,6 +4,7 @@ import com.pm.mediaservice.application.dto.RecordInteractionCommand;
 import com.pm.mediaservice.application.dto.ReelResponse;
 import com.pm.mediaservice.application.dto.UploadReelCommand;
 import com.pm.mediaservice.application.mapper.ReelApplicationMapper;
+import com.pm.mediaservice.domain.category.ContentCategory;
 import com.pm.mediaservice.domain.model.ReelAggregate;
 import com.pm.mediaservice.domain.repository.IReelRepository;
 import com.pm.mediaservice.domain.service.ReelDomainService;
@@ -12,9 +13,11 @@ import com.pm.mediaservice.infrastructure.storage.IStorageService;
 import com.pm.mediaservice.infrastructure.storage.IThumbnailService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.data.domain.Page;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,8 +25,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
@@ -41,8 +43,10 @@ public class ReelApplicationService {
     private final IStorageService storageService;
     private final IThumbnailService thumbnailService;
 
-    public ReelApplicationService(IReelRepository reelRepository, ReelDomainService domainService,
-                                  IStorageService storageService, IThumbnailService thumbnailService) {
+    public ReelApplicationService(IReelRepository reelRepository,
+                                  ReelDomainService domainService,
+                                  IStorageService storageService,
+                                  IThumbnailService thumbnailService) {
         this.reelRepository = reelRepository;
         this.domainService = domainService;
         this.storageService = storageService;
@@ -112,6 +116,43 @@ public class ReelApplicationService {
     }
 
     /**
+     * Use Case: Create reel with metadata only - reuse existing video URLs
+     * This saves storage by allowing multiple reels to reference the same video file in MinIO
+     */
+    @Transactional
+    public ReelResponse createReelMetadataOnly(UploadReelCommand command,
+                                                String mediaUrl,
+                                                String thumbnailUrl,
+                                                Long durationSeconds) {
+        log.info("✨ Creating metadata-only reel: title={}, mediaUrl={}", command.title(), mediaUrl);
+
+        List<String> hashtags = normalizeList(command.hashtags());
+        List<String> tags = normalizeList(command.tags());
+        List<String> categoryBoxes = normalizeList(command.categoryBoxes());
+
+        ReelAggregate reel = ReelAggregate.createNew(
+                command.creatorId(),
+                command.title(),
+                command.description(),
+                hashtags,
+                tags,
+                categoryBoxes,
+                command.language(),
+                command.visibility(),
+                command.location()
+        );
+
+        reel = reelRepository.save(reel);
+
+        // Use provided URLs directly (no file upload needed)
+        reel.markAsReady(mediaUrl, thumbnailUrl, durationSeconds);
+        reel = reelRepository.save(reel);
+
+        log.info("✅ Metadata-only reel created: id={}, title={}", reel.getId(), reel.getTitle());
+        return ReelApplicationMapper.toResponse(reel);
+    }
+
+    /**
      * Use Case: Get reel by ID
      */
     @Transactional(readOnly = true)
@@ -161,6 +202,7 @@ public class ReelApplicationService {
      * Use Case: Record an interaction
      */
     @Transactional
+    @CacheEvict(value = "reels", key = "#command.reelId()")
     public void recordInteraction(RecordInteractionCommand command) {
         ReelAggregate reel = reelRepository.findById(command.reelId())
                 .orElseThrow(() -> new NotFoundException("Reel not found: " + command.reelId()));
@@ -179,14 +221,86 @@ public class ReelApplicationService {
     }
 
     /**
+     * Use Case: Search reels by keyword
+     */
+    @Transactional(readOnly = true)
+    public List<ReelResponse> searchReels(String query, int page, int size) {
+        Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(100, Math.max(1, size)));
+        String searchQuery = "%" + query.toLowerCase() + "%";
+
+        var reels = reelRepository.findAll(pageable).stream()
+                .filter(reel -> {
+                    String title = reel.getTitle() != null ? reel.getTitle().toLowerCase() : "";
+                    String desc = reel.getDescription() != null ? reel.getDescription().toLowerCase() : "";
+                    String hashtags = String.join(" ", reel.getHashtags()).toLowerCase();
+
+                    return title.contains(query.toLowerCase()) ||
+                           desc.contains(query.toLowerCase()) ||
+                           hashtags.contains(query.toLowerCase());
+                })
+                .map(ReelApplicationMapper::toResponse)
+                .collect(Collectors.toList());
+
+        log.info("Search query '{}' returned {} results", query, reels.size());
+        return reels;
+    }
+
+    /**
+     * Use Case: Get trending reels
+     */
+    @Transactional(readOnly = true)
+    public List<ReelResponse> getTrendingReels(int limit) {
+        Pageable pageable = PageRequest.of(0, Math.min(100, limit),
+                Sort.by(Sort.Direction.DESC, "stats.score"));
+
+        var reels = reelRepository.findAll(pageable);
+        return reels.stream()
+                .map(ReelApplicationMapper::toResponse)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Use Case: Get reel analytics
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Object> getReelAnalytics(Long id) {
+        ReelAggregate reel = reelRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Reel not found: " + id));
+
+        Map<String, Object> analytics = new HashMap<>();
+        analytics.put("id", reel.getId());
+        analytics.put("title", reel.getTitle());
+        analytics.put("creatorId", reel.getCreatorId());
+        analytics.put("viewCount", reel.getViews());
+        analytics.put("likeCount", reel.getLikes());
+        analytics.put("shareCount", reel.getShares());
+        analytics.put("engagementScore", reel.getScore());
+        analytics.put("uploadTimestamp", reel.getUploadTimestamp());
+        analytics.put("duration", reel.getDuration());
+        analytics.put("visibility", reel.getVisibility());
+
+        // Calculate engagement rate
+        long totalInteractions = reel.getLikes() + reel.getShares();
+        double engagementRate = reel.getViews() > 0 ?
+                (double) totalInteractions / reel.getViews() * 100 : 0;
+        analytics.put("engagementRate", String.format("%.2f%%", engagementRate));
+
+        return analytics;
+    }
+
+    /**
      * Use Case: Auto-generate demo reels
+     * Now uses all 15 categories for better variety
      */
     @Transactional
     public List<ReelResponse> autoGenerateReels(int count) {
         int n = Math.min(1000, Math.max(1, count));
         ThreadLocalRandom rnd = ThreadLocalRandom.current();
         List<ReelAggregate> batch = new ArrayList<>(n);
-        String[] cats = new String[]{"Tech", "Music", "Comedy", "Sports", "News", "Trending"};
+
+        // Use all 15 categories from ContentCategory enum
+        String[] cats = ContentCategory.getAllCategoryNamesArray();
+        log.info("Auto-generating {} reels across {} categories", n, cats.length);
 
         for (int i = 0; i < n; i++) {
             String category = cats[rnd.nextInt(cats.length)];

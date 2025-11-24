@@ -1,11 +1,13 @@
 package com.pm.authservice.service;
 
+import com.pm.authservice.infrastructure.webhook.AuthEventWebhookService;
 import com.pm.authservice.model.AppUser;
 import com.pm.authservice.model.PasswordResetToken;
 import com.pm.authservice.repository.AppUserRepository;
 import com.pm.authservice.repository.PasswordResetTokenRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -23,11 +25,17 @@ public class PasswordResetService implements PasswordResetOperations {
     private final AppUserRepository userRepo;
     private final PasswordResetTokenRepository tokenRepo;
     private final PasswordEncoder passwordEncoder;
+    private final AuthEventWebhookService webhookService;
 
-    public PasswordResetService(AppUserRepository userRepo, PasswordResetTokenRepository tokenRepo, PasswordEncoder passwordEncoder) {
+    public PasswordResetService(
+            AppUserRepository userRepo,
+            PasswordResetTokenRepository tokenRepo,
+            PasswordEncoder passwordEncoder,
+            @Autowired(required = false) AuthEventWebhookService webhookService) {
         this.userRepo = userRepo;
         this.tokenRepo = tokenRepo;
         this.passwordEncoder = passwordEncoder;
+        this.webhookService = webhookService;
     }
 
     @Override
@@ -66,6 +74,13 @@ public class PasswordResetService implements PasswordResetOperations {
 
         prt.setUsedAt(Instant.now());
         tokenRepo.save(prt);
+
+        // ✅ NEW: Notify other services of password change
+        if (webhookService != null && user.getAuthUser() != null) {
+            log.info("🔔 Sending password changed event for user: {}", user.getAuthUser().getId());
+            webhookService.sendPasswordChangedEvent(user.getAuthUser().getId().toString());
+        }
+
         return true;
     }
 

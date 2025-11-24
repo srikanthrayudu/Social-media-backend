@@ -9,6 +9,7 @@ import com.pm.authservice.repository.AppUserRepository;
 import com.pm.authservice.service.AuthService;
 import com.pm.authservice.service.PasswordResetOperations;
 import com.pm.authservice.service.EmailVerificationService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -48,7 +49,9 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody @Valid LoginRequest req) {
+    public ResponseEntity<?> login(@RequestBody @Valid LoginRequest req,
+                                    @RequestHeader(value = "User-Agent", required = false) String userAgent,
+                                    HttpServletRequest request) {
         String id = req.identifier() == null ? "" : req.identifier().trim();
 
         Optional<AppUser> userOpt = id.contains("@")
@@ -57,13 +60,48 @@ public class AuthController {
         if (userOpt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
+
         AppUser user = userOpt.get();
-        String token = authService.login(user.getUsername(), req.password());
+        String ipAddress = getClientIpAddress(request);
+        String token = authService.login(user.getUsername(), req.password(), ipAddress, userAgent);
+
         Long authUserId = user.getAuthUser() != null ? user.getAuthUser().getId() : null;
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("token", token);
         if (authUserId != null) body.put("userId", authUserId);
         return ResponseEntity.ok(body);
+    }
+
+    /**
+     * Extracts the real client IP address from the request
+     */
+    private String getClientIpAddress(HttpServletRequest request) {
+        String[] headerNames = {
+            "X-Forwarded-For",
+            "Proxy-Client-IP",
+            "WL-Proxy-Client-IP",
+            "HTTP_X_FORWARDED_FOR",
+            "HTTP_X_FORWARDED",
+            "HTTP_X_CLUSTER_CLIENT_IP",
+            "HTTP_CLIENT_IP",
+            "HTTP_FORWARDED_FOR",
+            "HTTP_FORWARDED",
+            "HTTP_VIA",
+            "REMOTE_ADDR"
+        };
+
+        for (String header : headerNames) {
+            String ip = request.getHeader(header);
+            if (ip != null && !ip.isEmpty() && !"unknown".equalsIgnoreCase(ip)) {
+                // Handle multiple IPs (take the first one)
+                if (ip.contains(",")) {
+                    ip = ip.split(",")[0].trim();
+                }
+                return ip;
+            }
+        }
+
+        return request.getRemoteAddr();
     }
 
     @GetMapping("/me")

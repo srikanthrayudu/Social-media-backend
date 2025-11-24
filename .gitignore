@@ -105,6 +105,16 @@ env/
 .env
 .env.local
 .env.*.local
+!.env.example
+
+# Security - Secrets and credentials
+*.pem
+*.key
+*.keystore
+*.jks
+secrets/
+*.secret
+.env.backup.*
 
 # OS generated files
 Thumbs.db
@@ -127,3 +137,4 @@ npm-debug.log
 yarn-error.log
 
 .idea/
+

@@ -1,5 +1,6 @@
 package com.pm.feedservice.application.feed;
 
+import com.pm.feedservice.domain.category.ContentCategory;
 import com.pm.feedservice.domain.content.Reel;
 import com.pm.feedservice.domain.feed.BoxParams;
 import org.slf4j.Logger;
@@ -19,11 +20,10 @@ public class FeedAssembler {
     private static final Logger log = LoggerFactory.getLogger(FeedAssembler.class);
 
     /**
-     * Default categories for feed content.
+     * All 15 categories for feed content.
+     * Using centralized ContentCategory enum for consistency across services.
      */
-    public static final List<String> CATEGORIES = List.of(
-            "Tech", "Music", "Comedy", "Sports", "News", "Gaming"
-    );
+    public static final List<String> CATEGORIES = ContentCategory.getAllCategoryNames();
 
     /**
      * Organize reels by their category for weighted merging.

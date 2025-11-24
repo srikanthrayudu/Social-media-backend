@@ -1,39 +1,218 @@
 {
   "info": {
+    "_postman_id": "feed-service-2024",
     "name": "Feed Service",
+    "description": "Personalized feed, recommendations, interactions, and category weights management",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "_postman_id": "f1c3a6e2-4d9c-4a8b-8b1e-9a1c2d3e4001"
+    "version": "2.0.0"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8083", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "userId", "value": "user123", "type": "string" },
+    { "key": "reelId", "value": "1", "type": "string" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
   },
   "item": [
     {
-      "name": "Get Feed",
+      "name": "Get Ranked Feed",
       "request": {
         "method": "GET",
+        "header": [],
         "url": {
-          "raw": "{{feed_base}}/feed?userId={{userId}}&count=20",
-          "host": ["{{feed_base}}"],
+          "raw": "{{baseUrl}}/feed?userId={{userId}}&count=100",
+          "host": ["{{baseUrl}}"],
           "path": ["feed"],
           "query": [
-            { "key": "userId", "value": "{{userId}}" },
-            { "key": "count", "value": "20" }
+            {
+              "key": "userId",
+              "value": "{{userId}}",
+              "description": "User ID for personalization"
+            },
+            {
+              "key": "count",
+              "value": "100",
+              "description": "Number of items (1-200, default 100)"
+            }
           ]
-        }
+        },
+        "description": "Get personalized ranked feed for user (default 100 reels, max 200)"
       }
     },
     {
-      "name": "Swagger UI",
+      "name": "Get Recommendations",
       "request": {
         "method": "GET",
+        "header": [],
         "url": {
-          "raw": "{{feed_base}}/swagger-ui/index.html",
-          "host": ["{{feed_base}}"],
-          "path": ["swagger-ui", "index.html"]
-        }
+          "raw": "{{baseUrl}}/recommend?userId={{userId}}&count=50",
+          "host": ["{{baseUrl}}"],
+          "path": ["recommend"],
+          "query": [
+            {
+              "key": "userId",
+              "value": "{{userId}}",
+              "description": "User ID for personalization"
+            },
+            {
+              "key": "count",
+              "value": "50",
+              "description": "Number of recommendations (1-200)"
+            }
+          ]
+        },
+        "description": "Get ML-based recommendations for user"
+      }
+    },
+    {
+      "name": "Record Interaction - VIEW",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"reelId\": {{reelId}},\n  \"interactionType\": \"VIEW\",\n  \"watchTimeSeconds\": 45\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/interaction",
+          "host": ["{{baseUrl}}"],
+          "path": ["interaction"]
+        },
+        "description": "Record a VIEW interaction for analytics and ranking"
+      }
+    },
+    {
+      "name": "Record Interaction - LIKE",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"reelId\": {{reelId}},\n  \"interactionType\": \"LIKE\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/interaction",
+          "host": ["{{baseUrl}}"],
+          "path": ["interaction"]
+        },
+        "description": "Record a LIKE interaction"
+      }
+    },
+    {
+      "name": "Record Interaction - SHARE",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"reelId\": {{reelId}},\n  \"interactionType\": \"SHARE\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/interaction",
+          "host": ["{{baseUrl}}"],
+          "path": ["interaction"]
+        },
+        "description": "Record a SHARE interaction"
+      }
+    },
+    {
+      "name": "Record Interaction - COMMENT",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"reelId\": {{reelId}},\n  \"interactionType\": \"COMMENT\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/interaction",
+          "host": ["{{baseUrl}}"],
+          "path": ["interaction"]
+        },
+        "description": "Record a COMMENT interaction"
+      }
+    },
+    {
+      "name": "Record Interaction - SKIP",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"reelId\": {{reelId}},\n  \"interactionType\": \"SKIP\",\n  \"watchTimeSeconds\": 2\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/interaction",
+          "host": ["{{baseUrl}}"],
+          "path": ["interaction"]
+        },
+        "description": "Record a SKIP interaction (negative signal)"
+      }
+    },
+    {
+      "name": "Webhook - Update User Categories",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Webhook-Event",
+            "value": "category-weights-updated"
+          },
+          {
+            "key": "X-Webhook-Source",
+            "value": "user-service"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"categoryWeights\": {\n    \"Technology\": 0.9,\n    \"Sports\": 0.7,\n    \"Music\": 0.6,\n    \"Gaming\": 0.8\n  },\n  \"replace\": false\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/users/{{userId}}/categories",
+          "host": ["{{baseUrl}}"],
+          "path": ["users", "{{userId}}", "categories"]
+        },
+        "description": "Webhook endpoint to sync category weights from User Service"
       }
     }
-  ],
-  "variable": [
-    { "key": "userId", "value": "u-123" }
   ]
 }
 

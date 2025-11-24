@@ -1,0 +1,21 @@
+# ML Model - Local Python Build
+FROM ubuntu:22.04
+
+WORKDIR /app
+
+# Install system dependencies
+RUN apt-get update && \
+    apt-get install -y curl && \
+    rm -rf /var/lib/apt/lists/*
+
+# Copy application code
+COPY requirements.txt .
+COPY . .
+
+# Expose the port
+EXPOSE 5000
+
+# Use host Python via volume mount
+# Run the application with host Python
+CMD ["python3", "main.py"]
+

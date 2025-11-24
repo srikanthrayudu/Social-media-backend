@@ -2,6 +2,8 @@ package com.pm.contentgeneratortesting.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
 @ConfigurationProperties(prefix = "contentgen")
 public class ContentGenProperties {
     private String baseUrl;
@@ -30,6 +32,12 @@ public class ContentGenProperties {
     // Seed-by-category configuration (optional)
     private String seedCategories = ""; // CSV; empty disables
     private int seedCountPerCategory = 0; // 0 disables seed mode
+
+    // Reuse video URL mode - metadata-only uploads
+    private boolean reuseVideoUrl = false;  // Enable metadata-only mode
+    private String sharedMediaUrl;  // URL of video in MinIO to reuse
+    private String sharedThumbnailUrl;  // URL of thumbnail in MinIO to reuse
+    private Long sharedDurationSeconds = 60L;  // Duration of shared video
 
     // Optional placeholders (informational; upload flow will always generate mediaUrl server-side)
     private String placeholderMediaUrl = "/base-reel.mp4";
@@ -97,6 +105,18 @@ public class ContentGenProperties {
 
     public int getSeedCountPerCategory() { return seedCountPerCategory; }
     public void setSeedCountPerCategory(int seedCountPerCategory) { this.seedCountPerCategory = seedCountPerCategory; }
+
+    public boolean isReuseVideoUrl() { return reuseVideoUrl; }
+    public void setReuseVideoUrl(boolean reuseVideoUrl) { this.reuseVideoUrl = reuseVideoUrl; }
+
+    public String getSharedMediaUrl() { return sharedMediaUrl; }
+    public void setSharedMediaUrl(String sharedMediaUrl) { this.sharedMediaUrl = sharedMediaUrl; }
+
+    public String getSharedThumbnailUrl() { return sharedThumbnailUrl; }
+    public void setSharedThumbnailUrl(String sharedThumbnailUrl) { this.sharedThumbnailUrl = sharedThumbnailUrl; }
+
+    public Long getSharedDurationSeconds() { return sharedDurationSeconds; }
+    public void setSharedDurationSeconds(Long sharedDurationSeconds) { this.sharedDurationSeconds = sharedDurationSeconds; }
 
     public String getPlaceholderMediaUrl() { return placeholderMediaUrl; }
     public void setPlaceholderMediaUrl(String placeholderMediaUrl) { this.placeholderMediaUrl = placeholderMediaUrl; }

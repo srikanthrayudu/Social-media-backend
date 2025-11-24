@@ -9,19 +9,16 @@ import com.pm.userservice.domain.preferences.UserPreferences;
 import com.pm.userservice.domain.user.User;
 import com.pm.userservice.infrastructure.repository.UserRepository;
 import com.pm.userservice.infrastructure.repository.PreferencesRepository;
+import com.pm.userservice.infrastructure.webhook.WebhookEvent;
+import com.pm.userservice.infrastructure.webhook.WebhookEventType;
+import com.pm.userservice.infrastructure.webhook.WebhookService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.RestTemplate;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -33,25 +30,29 @@ public class PreferencesService {
     private final PreferencesRepository preferencesRepository;
     private final UserRepository userRepository;
     private final ApplicationEventPublisher events;
-    private final RestTemplate restTemplate;
-
-    @Value("${feed.base.url:http://localhost:8083}")
-    private String feedBaseUrl;
+    private final WebhookService webhookService;
 
     public PreferencesService(PreferencesRepository preferencesRepository,
                             UserRepository userRepository,
                             ApplicationEventPublisher events,
-                            RestTemplate restTemplate) {
+                            WebhookService webhookService) {
         this.preferencesRepository = preferencesRepository;
         this.userRepository = userRepository;
         this.events = events;
-        this.restTemplate = restTemplate;
+        this.webhookService = webhookService;
     }
 
-    @Transactional(readOnly = true)
     @Cacheable(value = "userPreferences", key = "#userId")
     public PreferencesResponse get(Long userId) {
         UserPreferences prefs = preferencesRepository.findByUser_Id(userId)
+                .orElseGet(() -> createDefaultPreferences(userId));
+        return toResponse(userId, prefs);
+    }
+
+    @Transactional
+    private UserPreferences createDefaultPreferences(Long userId) {
+        // Double-check it doesn't exist (to avoid race conditions)
+        return preferencesRepository.findByUser_Id(userId)
                 .orElseGet(() -> {
                     User user = userRepository.findById(userId)
                             .orElseThrow(() -> new NotFoundException("User not found"));
@@ -60,7 +61,6 @@ public class PreferencesService {
                     p.setCategoryWeights(new CategoryWeights());
                     return preferencesRepository.save(p);
                 });
-        return toResponse(userId, prefs);
     }
 
     @Transactional
@@ -159,29 +159,19 @@ public class PreferencesService {
         return weights != null ? weights.getCopy() : new HashMap<>();
     }
 
-    @Async("webhookExecutor")
     private void notifyFeedService(Long userId, Map<String, Double> categoryWeights) {
-        try {
-            String url = feedBaseUrl + "/users/" + userId + "/categories";
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("categoryWeights", categoryWeights);
+        payload.put("replace", true);
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            headers.set("X-Webhook-Event", "category_weights_updated");
-            headers.set("X-Webhook-Source", "user-service");
+        WebhookEvent event = new WebhookEvent(
+            WebhookEventType.CATEGORY_WEIGHTS_UPDATED.getValue(),
+            userId,
+            payload
+        );
 
-            Map<String, Object> body = new HashMap<>();
-            body.put("categoryWeights", categoryWeights);
-            body.put("replace", true);
-
-            HttpEntity<Map<String, Object>> entity = new HttpEntity<>(body, headers);
-            restTemplate.postForEntity(url, entity, Void.class);
-
-            log.info("Webhook: Notified Feed Service for user {} categories ({} entries)",
-                    userId, categoryWeights.size());
-        } catch (Exception ex) {
-            log.warn("Webhook: Failed to notify Feed Service for user {}: {}",
-                    userId, ex.getMessage());
-        }
+        webhookService.sendToFeedService(event);
+        log.debug("Webhook queued for user {} category weights update", userId);
     }
 
     private static PreferencesResponse toResponse(Long userId, UserPreferences p) {

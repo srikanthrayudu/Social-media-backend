@@ -3,9 +3,11 @@ package com.pm.messagingservice.application.conversation;
 import com.pm.messagingservice.application.message.MessageDTO;
 import com.pm.messagingservice.domain.conversation.Conversation;
 import com.pm.messagingservice.domain.conversation.ConversationType;
+import com.pm.messagingservice.infrastructure.external.UserDTO;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -23,6 +25,11 @@ public class ConversationDTO {
     private MessageDTO lastMessage;
     private Instant createdAt;
     private Instant updatedAt;
+
+    // NEW: User enrichment fields
+    private Map<String, UserDTO> participants;
+    private String displayName;
+    private String displayPicture;
 
     public ConversationDTO() {
     }
@@ -98,6 +105,31 @@ public class ConversationDTO {
 
     public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    // NEW: Getters and setters for enrichment fields
+    public Map<String, UserDTO> getParticipants() {
+        return participants;
+    }
+
+    public void setParticipants(Map<String, UserDTO> participants) {
+        this.participants = participants;
+    }
+
+    public String getDisplayName() {
+        return displayName;
+    }
+
+    public void setDisplayName(String displayName) {
+        this.displayName = displayName;
+    }
+
+    public String getDisplayPicture() {
+        return displayPicture;
+    }
+
+    public void setDisplayPicture(String displayPicture) {
+        this.displayPicture = displayPicture;
     }
 
     public static ConversationDTO fromDomain(Conversation conversation) {

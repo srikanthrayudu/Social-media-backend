@@ -324,14 +324,28 @@ reels/
 
 ### Synchronous (REST)
 - API Gateway → Services (HTTP/JSON)
+- Feed Service → User Service (HTTP/JSON via WebClient)
+- Feed Service → Media Service (HTTP/JSON via WebClient)
 - Feed Service → ML Model (HTTP/JSON)
 - Services → PostgreSQL (JDBC)
 - Services → MongoDB (MongoDB Driver)
+
+### Asynchronous (Webhooks)
+- User Service → Feed Service (Event notifications)
+  - Category weights updated
+  - User preferences changed
+  - User profile updated
+  - User deleted
+- Features:
+  - HMAC-SHA256 signature verification
+  - Automatic retry with exponential backoff
+  - Async execution (non-blocking)
 
 ### Service Discovery
 - All services register with Eureka
 - Gateway uses Eureka for load balancing
 - Dynamic service location
+- Client-side load balancing (Spring Cloud LoadBalancer)
 
 ### Real-time (WebSocket)
 - Messaging Service → Clients
@@ -397,6 +411,25 @@ reels/
    b. Save to MongoDB
    c. Emit to all participants (WebSocket)
 4. Recipients receive real-time message
+```
+
+### Update User Preferences Flow (Webhook)
+```
+1. Client updates preferences → API Gateway
+2. Gateway → User Service
+3. User Service:
+   a. Update PostgreSQL database
+   b. Return success to client (fast response)
+   c. Async: Trigger webhook to Feed Service
+4. Webhook delivery (background):
+   a. Create WebhookEvent with HMAC signature
+   b. POST to Feed Service webhook endpoint
+   c. Retry up to 3 times if needed
+5. Feed Service:
+   a. Validate HMAC signature
+   b. Update category weights cache
+   c. Return success to User Service
+6. Next feed request uses updated weights
 ```
 
 ---

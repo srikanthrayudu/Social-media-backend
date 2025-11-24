@@ -3,6 +3,7 @@ package com.pm.messagingservice.presentation.api;
 import com.pm.messagingservice.application.message.MessageApplicationService;
 import com.pm.messagingservice.application.message.MessageDTO;
 import com.pm.messagingservice.application.message.SendMessageCommand;
+import com.pm.messagingservice.infrastructure.external.UserServiceClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -11,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import jakarta.validation.Valid;
+import java.util.Map;
 
 /**
  * REST Controller for Message operations
@@ -24,17 +26,32 @@ public class MessageController {
     private static final Logger log = LoggerFactory.getLogger(MessageController.class);
 
     private final MessageApplicationService messageApplicationService;
+    private final UserServiceClient userServiceClient;
 
-    public MessageController(MessageApplicationService messageApplicationService) {
+    public MessageController(
+            MessageApplicationService messageApplicationService,
+            UserServiceClient userServiceClient) {
         this.messageApplicationService = messageApplicationService;
+        this.userServiceClient = userServiceClient;
     }
 
     @PostMapping
-    public ResponseEntity<MessageDTO> sendMessage(
+    public ResponseEntity<?> sendMessage(
             @RequestHeader("X-User-Id") String userId,
             @PathVariable String conversationId,
             @Valid @RequestBody SendMessageCommand command) {
         log.info("POST /api/conversations/{}/messages - User: {}", conversationId, userId);
+
+        // ✅ NEW: Validate user exists
+        if (!userServiceClient.userExists(userId)) {
+            log.warn("❌ User not found: {}", userId);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of(
+                            "error", "Invalid user",
+                            "message", "User does not exist or is inactive",
+                            "userId", userId
+                    ));
+        }
 
         command.setConversationId(conversationId);
         command.setSenderId(userId);

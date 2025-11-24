@@ -20,7 +20,11 @@ class Reel:
     shares: int
     category: str
     score: Optional[float] = None
-    
+    description: Optional[str] = None
+    creator_id: Optional[str] = None
+    media_url: Optional[str] = None
+    thumbnail_url: Optional[str] = None
+
     def __post_init__(self):
         """Validate domain invariants."""
         if self.views < 0:
@@ -31,11 +35,11 @@ class Reel:
             raise ValueError("Watch time cannot be negative")
         if self.shares < 0:
             raise ValueError("Shares cannot be negative")
-    
+
     def assign_score(self, score: float) -> None:
         """Business rule: Assign ranking score to the reel."""
         self.score = score
-    
+
     def get_engagement_metrics(self) -> dict:
         """Return key engagement metrics as a dictionary."""
         return {

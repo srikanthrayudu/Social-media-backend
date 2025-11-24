@@ -41,6 +41,20 @@ public class GeneratorRunner implements CommandLineRunner {
         log.info("Content generator starting: count={}, concurrent={}, delay={}ms -> {}",
                 props.getCount(), props.getConcurrent(), props.getDelayMillis(), props.fullUploadUrl());
 
+        // Check if reuse video URL mode is enabled
+        if (props.isReuseVideoUrl()) {
+            if (props.getSharedMediaUrl() == null || props.getSharedMediaUrl().isBlank()) {
+                log.error("❌ Reuse video URL mode enabled but sharedMediaUrl not configured!");
+                log.error("Please set: contentgen.shared-media-url=<your-minio-url>");
+                return;
+            }
+            log.info("🎥 REUSE VIDEO URL MODE ENABLED");
+            log.info("   Shared video: {}", props.getSharedMediaUrl());
+            log.info("   Shared thumbnail: {}", props.getSharedThumbnailUrl());
+            log.info("   Duration: {}s", props.getSharedDurationSeconds());
+            log.info("   All {} reels will reference the same video file", props.getCount());
+        }
+
         if (props.isUseGateway()) {
             log.info("Using API Gateway: {}", props.getGatewayBaseUrl());
 
@@ -108,18 +122,32 @@ public class GeneratorRunner implements CommandLineRunner {
                             // Override categoryBoxes with the requested category
                             List<String> cats = List.of(cat);
 
-                            byte[] bytes;
-                            String fname;
-                            if (sharedSampleBytes != null) {
-                                bytes = sharedSampleBytes;
-                                fname = sharedSampleFilename != null ? sharedSampleFilename : p.filename();
+                            // Check if reuse video URL mode is enabled
+                            if (props.isReuseVideoUrl()) {
+                                // Metadata-only upload - reuse shared video URLs
+                                client.uploadMetadataOnly(
+                                        p.creatorId(), p.title(), p.description(),
+                                        p.hashtags(), p.tags(), cats,
+                                        p.language(), p.visibility(), p.location(),
+                                        props.getSharedMediaUrl(),
+                                        props.getSharedThumbnailUrl(),
+                                        props.getSharedDurationSeconds()
+                                );
                             } else {
-                                bytes = p.bytes();
-                                fname = p.filename();
-                            }
+                                // Regular upload with file
+                                byte[] bytes;
+                                String fname;
+                                if (sharedSampleBytes != null) {
+                                    bytes = sharedSampleBytes;
+                                    fname = sharedSampleFilename != null ? sharedSampleFilename : p.filename();
+                                } else {
+                                    bytes = p.bytes();
+                                    fname = p.filename();
+                                }
 
-                            client.upload(bytes, fname, p.creatorId(), p.title(), p.description(),
-                                    p.hashtags(), p.tags(), cats, p.language(), p.visibility(), p.location());
+                                client.upload(bytes, fname, p.creatorId(), p.title(), p.description(),
+                                        p.hashtags(), p.tags(), cats, p.language(), p.visibility(), p.location());
+                            }
                         } catch (Exception e) {
                             log.warn("Generation task failed (category {}): {}", cat, e.getMessage());
                         }
@@ -141,13 +169,29 @@ public class GeneratorRunner implements CommandLineRunner {
         // Default mode (existing behavior)
         ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, props.getConcurrent()));
         List<Future<?>> futures = new ArrayList<>();
+
         for (int i = 0; i < props.getCount(); i++) {
             futures.add(pool.submit(() -> {
                 try {
                     RandomReelGenerator.Payload p = generator.next();
-                    client.upload(p.bytes(), p.filename(), p.creatorId(), p.title(), p.description(),
-                            p.hashtags(), p.tags(), p.categoryBoxes(),
-                            p.language(), p.visibility(), p.location());
+
+                    // Check if reuse video URL mode is enabled
+                    if (props.isReuseVideoUrl()) {
+                        // Metadata-only upload - reuse shared video URLs
+                        client.uploadMetadataOnly(
+                                p.creatorId(), p.title(), p.description(),
+                                p.hashtags(), p.tags(), p.categoryBoxes(),
+                                p.language(), p.visibility(), p.location(),
+                                props.getSharedMediaUrl(),
+                                props.getSharedThumbnailUrl(),
+                                props.getSharedDurationSeconds()
+                        );
+                    } else {
+                        // Regular upload with file
+                        client.upload(p.bytes(), p.filename(), p.creatorId(), p.title(), p.description(),
+                                p.hashtags(), p.tags(), p.categoryBoxes(),
+                                p.language(), p.visibility(), p.location());
+                    }
                 } catch (Exception e) {
                     log.warn("Generation task failed: {}", e.getMessage());
                 }

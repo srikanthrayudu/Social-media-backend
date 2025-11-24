@@ -38,5 +38,10 @@ public class CategoryWeightsStore {
         store.put(userId, current);
         log.info("Feed Service: merged category weights for user {} now {} entries", userId, current.size());
     }
+
+    public synchronized void remove(Long userId) {
+        store.remove(userId);
+        log.info("Feed Service: removed category weights for user {}", userId);
+    }
 }
 

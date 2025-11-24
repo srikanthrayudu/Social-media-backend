@@ -52,7 +52,7 @@ public class FeedController {
     @GetMapping("/feed")
     public ResponseEntity<List<ReelDto>> getFeed(
             @Parameter(description = "User identifier") @RequestParam("userId") @NotBlank String userId,
-            @Parameter(description = "Number of items to return") @RequestParam(value = "count", defaultValue = "20") @Min(1) @Max(100) int count
+            @Parameter(description = "Number of items to return (1-200)") @RequestParam(value = "count", defaultValue = "100") @Min(1) @Max(200) int count
     ) {
         long start = System.currentTimeMillis();
         log.info("Received feed request userId={}, count={}", userId, count);
@@ -66,7 +66,7 @@ public class FeedController {
     @GetMapping("/recommend")
     public ResponseEntity<List<ReelDto>> recommend(
             @Parameter(description = "User identifier") @RequestParam("userId") @NotBlank String userId,
-            @Parameter(description = "Number of items to return") @RequestParam(value = "count", defaultValue = "20") @Min(1) @Max(100) int count
+            @Parameter(description = "Number of items to return (1-200)") @RequestParam(value = "count", defaultValue = "100") @Min(1) @Max(200) int count
     ) {
         long start = System.currentTimeMillis();
         log.info("Received recommend request userId={}, count={}", userId, count);

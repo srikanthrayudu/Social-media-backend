@@ -22,7 +22,11 @@ class ReelMapper:
             watch_time=dto.watchTime,
             shares=dto.shares,
             category=dto.category,
-            score=dto.score if dto.score != 0.0 else None
+            score=dto.score if dto.score != 0.0 else None,
+            description=dto.description,
+            creator_id=dto.creatorId,
+            media_url=dto.mediaUrl,
+            thumbnail_url=dto.thumbnailUrl
         )
 
     @staticmethod
@@ -36,7 +40,11 @@ class ReelMapper:
             watchTime=domain.watch_time,
             shares=domain.shares,
             category=domain.category,
-            score=domain.score if domain.score is not None else 0.0
+            score=domain.score if domain.score is not None else 0.0,
+            description=domain.description,
+            creatorId=domain.creator_id,
+            mediaUrl=domain.media_url,
+            thumbnailUrl=domain.thumbnail_url
         )
 
     @staticmethod

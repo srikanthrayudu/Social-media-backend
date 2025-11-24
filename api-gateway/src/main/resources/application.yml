@@ -38,6 +38,16 @@ spring:
               - Path=/api/feed/**
             filters:
               - StripPrefix=2
+          - id: messaging-service-api
+            uri: lb://messaging-service
+            predicates:
+              - Path=/api/conversations/**,/api/messages/**
+            filters:
+              - StripPrefix=1
+          - id: messaging-service-websocket
+            uri: lb://messaging-service
+            predicates:
+              - Path=/ws/**
 
 # JWT Configuration - must match auth-service secret
 security:

@@ -1,6 +1,7 @@
 package com.pm.contentgeneratortesting.generator;
 
 import com.pm.contentgeneratortesting.config.ContentGenProperties;
+import com.pm.contentgeneratortesting.domain.ContentCategory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -17,6 +18,9 @@ import java.util.Random;
 public class RandomReelGenerator {
 
     private static final Logger log = LoggerFactory.getLogger(RandomReelGenerator.class);
+
+    // Use all 15 categories from ContentCategory enum
+    private static final String[] CATEGORIES = ContentCategory.getAllCategoryNamesArray();
 
     private static final String[] WORDS = new String[]{
             "adventure", "coding", "spring", "music", "travel", "fitness", "coffee",
@@ -50,13 +54,33 @@ public class RandomReelGenerator {
 
     public Payload next() throws IOException {
         String creatorId = "user-" + (1000 + rnd.nextInt(9000));
-        String title = capital(word()) + " " + capital(word()) + " " + (1 + rnd.nextInt(99));
-        String description = "Auto-upload at " + Instant.now();
-        List<String> hashtags = randomList("#" + word(), 0, 5);
-        List<String> tags = randomList("@" + word(), 0, 3);
-        List<String> categories = randomList("cat-" + word(), 0, 2);
 
-        // NEW: Generate random language, visibility, and location
+        // Select 1-2 categories from the 15 available
+        List<String> categories = new ArrayList<>();
+        int numCategories = 1 + rnd.nextInt(2); // 1 or 2 categories
+        for (int i = 0; i < numCategories; i++) {
+            String category = CATEGORIES[rnd.nextInt(CATEGORIES.length)];
+            if (!categories.contains(category)) {
+                categories.add(category);
+            }
+        }
+
+        // Use primary category in title
+        String primaryCategory = categories.get(0);
+        String title = capital(word()) + " " + primaryCategory + " " + capital(word()) + " #" + (1 + rnd.nextInt(999));
+        String description = "Auto-generated " + primaryCategory + " content at " + Instant.now();
+
+        // Generate hashtags related to categories
+        List<String> hashtags = new ArrayList<>();
+        for (String cat : categories) {
+            hashtags.add("#" + cat);
+        }
+        // Add random hashtags
+        hashtags.addAll(randomList("#" + word(), 0, 3));
+
+        List<String> tags = randomList("@" + word(), 0, 3);
+
+        // Generate random language, visibility, and location
         String language = LANGUAGES[rnd.nextInt(LANGUAGES.length)];
         String visibility = VISIBILITIES[rnd.nextInt(VISIBILITIES.length)];
         String location = LOCATIONS[rnd.nextInt(LOCATIONS.length)];

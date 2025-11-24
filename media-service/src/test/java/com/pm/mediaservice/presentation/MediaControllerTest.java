@@ -2,6 +2,7 @@ package com.pm.mediaservice.presentation;
 
 import com.pm.mediaservice.application.dto.ReelResponse;
 import com.pm.mediaservice.application.service.ReelApplicationService;
+import com.pm.mediaservice.application.service.ChunkedUploadService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -36,9 +37,15 @@ class MediaControllerTest {
     @Mock
     private ReelApplicationService applicationService;
 
+    @Mock
+    private ChunkedUploadService chunkedUploadService;
+
+    @Mock
+    private com.pm.mediaservice.infrastructure.external.UserServiceClient userServiceClient;
+
     @BeforeEach
     void setUp() {
-        MediaController controller = new MediaController(applicationService);
+        MediaController controller = new MediaController(applicationService, chunkedUploadService, userServiceClient);
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 

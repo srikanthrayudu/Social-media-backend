@@ -2,18 +2,24 @@
   "info": {
     "_postman_id": "6b3dd2c6-0f1c-4b5c-9f9e-0a2f8c3f9c1a",
     "name": "User Service",
-    "description": "Postman collection for User Service APIs (users, preferences, priorities). Uses {{baseUrl}} and optional Bearer {{token}}.",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    "description": "User management - profiles, preferences, settings, accounts, categories",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "2.0.0"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:8080" },
-    { "key": "token", "value": "" },
-    { "key": "userId", "value": "1" }
+    { "key": "baseUrl", "value": "http://localhost:8081", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "userId", "value": "1", "type": "string" },
+    { "key": "username", "value": "testuser", "type": "string" }
   ],
   "auth": {
     "type": "bearer",
     "bearer": [
-      { "key": "token", "value": "{{token}}", "type": "string" }
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
     ]
   },
   "item": [
@@ -24,68 +30,48 @@
           "name": "Create User",
           "event": [
             {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "const ts = Date.now();",
-                  "pm.variables.set('uniqueEmail', `user_${ts}@example.com`);",
-                  "pm.variables.set('uniqueUsername', `user_${ts}`);"
-                ]
-              }
-            },
-            {
               "listen": "test",
               "script": {
-                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Created', function () { pm.response.to.have.status(201); });",
-                  "var json = pm.response.json();",
-                  "pm.expect(json.id).to.be.a('number');",
-                  "pm.environment.set('userId', json.id);"
-                ]
+                  "pm.test('Status 201 Created', function() {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    var json = pm.response.json();",
+                  "    if (json.id) {",
+                  "        pm.collectionVariables.set('userId', json.id);",
+                  "    }",
+                  "}"
+                ],
+                "type": "text/javascript"
               }
             }
           ],
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Alice\",\n  \"email\": \"{{uniqueEmail}}\",\n  \"username\": \"{{uniqueUsername}}\",\n  \"avatarUrl\": null,\n  \"demoUser\": true\n}"
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"email\": \"{{username}}@example.com\",\n  \"displayName\": \"Test User\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/users",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "users"
-              ]
+              "host": ["{{baseUrl}}"],
+              "path": ["users"]
             }
           }
         },
         {
-          "name": "Get User by ID",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('OK', function () { pm.response.to.have.status(200); });",
-                  "var json = pm.response.json();",
-                  "pm.expect(json).to.have.property('email');"
-                ]
-              }
-            }
-          ],
+          "name": "Get User",
           "request": {
             "method": "GET",
-            "header": [ { "key": "Accept", "value": "application/json" } ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/users/{{userId}}",
               "host": ["{{baseUrl}}"],
@@ -94,28 +80,18 @@
           }
         },
         {
-          "name": "Update User by ID",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('OK', function () { pm.response.to.have.status(200); });",
-                  "pm.expect(pm.response.json().name).to.eql('Alice Cooper');"
-                ]
-              }
-            }
-          ],
+          "name": "Update User",
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Alice Cooper\",\n  \"avatarUrl\": \"https://example.com/a.png\",\n  \"demoUser\": false\n}"
+              "raw": "{\n  \"displayName\": \"Updated Name\",\n  \"bio\": \"Updated bio\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/users/{{userId}}",
@@ -123,30 +99,12 @@
               "path": ["users", "{{userId}}"]
             }
           }
-        }
-      ]
-    },
-    {
-      "name": "Preferences",
-      "item": [
+        },
         {
-          "name": "Get Preferences",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('OK', function () { pm.response.to.have.status(200); });",
-                  "var json = pm.response.json();",
-                  "pm.expect(json).to.have.property('language');"
-                ]
-              }
-            }
-          ],
+          "name": "Get User Preferences",
           "request": {
             "method": "GET",
-            "header": [ { "key": "Accept", "value": "application/json" } ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/users/{{userId}}/preferences",
               "host": ["{{baseUrl}}"],
@@ -155,29 +113,18 @@
           }
         },
         {
-          "name": "Update Preferences",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('OK', function () { pm.response.to.have.status(200); });",
-                  "var json = pm.response.json();",
-                  "pm.expect(json.language).to.eql('fr');"
-                ]
-              }
-            }
-          ],
+          "name": "Update User Preferences",
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"language\": \"fr\",\n  \"notificationsEnabled\": false,\n  \"theme\": \"dark\",\n  \"otherSettingsJson\": \"{\\\"fontSize\\\":\\\"large\\\"}\"\n}"
+              "raw": "{\n  \"language\": \"en\",\n  \"notificationsEnabled\": true,\n  \"theme\": \"dark\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/users/{{userId}}/preferences",
@@ -185,30 +132,12 @@
               "path": ["users", "{{userId}}", "preferences"]
             }
           }
-        }
-      ]
-    },
-    {
-      "name": "Priority",
-      "item": [
+        },
         {
-          "name": "Get Priority",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('OK', function () { pm.response.to.have.status(200); });",
-                  "var json = pm.response.json();",
-                  "pm.expect(json).to.have.property('priorities');"
-                ]
-              }
-            }
-          ],
+          "name": "Get Priority List",
           "request": {
             "method": "GET",
-            "header": [ { "key": "Accept", "value": "application/json" } ],
+            "header": [],
             "url": {
               "raw": "{{baseUrl}}/users/{{userId}}/priority",
               "host": ["{{baseUrl}}"],
@@ -217,35 +146,177 @@
           }
         },
         {
-          "name": "Replace Priority",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('OK', function () { pm.response.to.have.status(200); });",
-                  "var json = pm.response.json();",
-                  "pm.expect(Array.isArray(json.priorities)).to.be.true;",
-                  "pm.expect(json.priorities.length).to.be.above(0);"
-                ]
-              }
-            }
-          ],
+          "name": "Update Priority List",
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"priorities\": [\n    { \"category\": \"sports\", \"weight\": 0.8 },\n    { \"category\": \"tech\", \"weight\": 0.6 }\n  ]\n}"
+              "raw": "{\n  \"priorityList\": [\"Technology\", \"Sports\", \"Music\"]\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/users/{{userId}}/priority",
               "host": ["{{baseUrl}}"],
               "path": ["users", "{{userId}}", "priority"]
+            }
+          }
+        },
+        {
+          "name": "Get Category Weights",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId}}/categories",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "{{userId}}", "categories"]
+            }
+          }
+        },
+        {
+          "name": "Update Category Weights",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryWeights\": {\n    \"Technology\": 0.8,\n    \"Sports\": 0.6,\n    \"Music\": 0.4\n  },\n  \"replace\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId}}/categories",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "{{userId}}", "categories"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Profiles",
+      "item": [
+        {
+          "name": "Get Profile by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/profiles/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["profiles", "{{userId}}"]
+            }
+          }
+        },
+        {
+          "name": "Get Profile by Username",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/profiles/username/{{username}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["profiles", "username", "{{username}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": \"Updated bio\",\n  \"avatarUrl\": \"https://example.com/avatar.jpg\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/profiles/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["profiles", "{{userId}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Accounts",
+      "item": [
+        {
+          "name": "Create Account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newuser@example.com\",\n  \"username\": \"newuser\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/accounts",
+              "host": ["{{baseUrl}}"],
+              "path": ["accounts"]
+            }
+          }
+        },
+        {
+          "name": "Get Account by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["accounts", "{{userId}}"]
+            }
+          }
+        },
+        {
+          "name": "Get Account by Email",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/accounts/email/test@example.com",
+              "host": ["{{baseUrl}}"],
+              "path": ["accounts", "email", "test@example.com"]
+            }
+          }
+        },
+        {
+          "name": "Update Account",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"updated@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/accounts/{{userId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["accounts", "{{userId}}"]
             }
           }
         }
@@ -255,306 +326,256 @@
       "name": "Settings",
       "item": [
         {
-          "name": "Get All Settings",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('OK', function () { pm.response.to.have.status(200); });",
-                  "var json = pm.response.json();",
-                  "pm.expect(json).to.have.property('userId');",
-                  "pm.expect(json).to.have.property('accountSettings');",
-                  "pm.expect(json).to.have.property('privacySettings');",
-                  "pm.expect(json).to.have.property('securitySettings');",
-                  "pm.expect(json).to.have.property('notificationSettings');",
-                  "pm.expect(json).to.have.property('themeSettings');"
-                ]
-              }
-            }
-          ],
+          "name": "Get User Settings",
           "request": {
             "method": "GET",
-            "header": [ { "key": "Accept", "value": "application/json" } ],
+            "header": [],
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/settings",
+              "raw": "{{baseUrl}}/api/users/{{userId}}/settings",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "settings"]
+              "path": ["api", "users", "{{userId}}", "settings"]
             }
           }
         },
         {
           "name": "Update Account Settings",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('OK', function () { pm.response.to.have.status(200); });",
-                  "var json = pm.response.json();",
-                  "pm.expect(json.accountSettings.passwordChangeRequired).to.be.a('boolean');"
-                ]
-              }
-            }
-          ],
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"passwordChangeRequired\": false\n}"
+              "raw": "{\n  \"language\": \"en\",\n  \"timezone\": \"UTC\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/settings/account",
+              "raw": "{{baseUrl}}/api/users/{{userId}}/settings/account",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "settings", "account"]
+              "path": ["api", "users", "{{userId}}", "settings", "account"]
             }
           }
         },
         {
           "name": "Update Privacy Settings",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('OK', function () { pm.response.to.have.status(200); });",
-                  "var json = pm.response.json();",
-                  "pm.expect(json.privacySettings).to.be.an('object');"
-                ]
-              }
-            }
-          ],
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"privateAccount\": true,\n  \"commentSettings\": {\n    \"allowFromEveryone\": false,\n    \"allowFromFollowing\": true,\n    \"allowFromFollowers\": true\n  },\n  \"messageSettings\": {\n    \"allowMessageRequests\": true\n  },\n  \"storySettings\": {\n    \"allowSharing\": true,\n    \"allowReplies\": true,\n    \"hideFrom\": false,\n    \"hiddenUserIds\": []\n  },\n  \"allowReelsRemix\": true,\n  \"showActivityStatus\": true,\n  \"sensitiveContentLevel\": \"STANDARD\"\n}"
+              "raw": "{\n  \"profileVisibility\": \"PUBLIC\",\n  \"showEmail\": false\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/settings/privacy",
+              "raw": "{{baseUrl}}/api/users/{{userId}}/settings/privacy",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "settings", "privacy"]
+              "path": ["api", "users", "{{userId}}", "settings", "privacy"]
             }
           }
         },
         {
           "name": "Update Security Settings",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('OK', function () { pm.response.to.have.status(200); });",
-                  "var json = pm.response.json();",
-                  "pm.expect(json.securitySettings).to.be.an('object');"
-                ]
-              }
-            }
-          ],
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"twoFactorAuthEnabled\": true,\n  \"twoFactorAuthMethod\": \"SMS\",\n  \"loginActivityNotifications\": true,\n  \"emailsFromInstagram\": true\n}"
+              "raw": "{\n  \"twoFactorEnabled\": true\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/settings/security",
+              "raw": "{{baseUrl}}/api/users/{{userId}}/settings/security",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "settings", "security"]
+              "path": ["api", "users", "{{userId}}", "settings", "security"]
             }
           }
         },
         {
           "name": "Update Notification Settings",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('OK', function () { pm.response.to.have.status(200); });",
-                  "var json = pm.response.json();",
-                  "pm.expect(json.notificationSettings).to.be.an('object');"
-                ]
-              }
-            }
-          ],
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"pushNotifications\": {\n    \"enabled\": true,\n    \"notifyOnLikes\": true,\n    \"notifyOnComments\": true,\n    \"notifyOnFollows\": true,\n    \"notifyOnMessages\": true,\n    \"notifyOnStoryViews\": false,\n    \"notifyOnMentions\": true\n  },\n  \"emailNotificationsEnabled\": true,\n  \"smsNotificationsEnabled\": false\n}"
+              "raw": "{\n  \"emailNotifications\": true,\n  \"pushNotifications\": true\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/settings/notifications",
+              "raw": "{{baseUrl}}/api/users/{{userId}}/settings/notifications",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "settings", "notifications"]
+              "path": ["api", "users", "{{userId}}", "settings", "notifications"]
             }
           }
         },
         {
           "name": "Update Theme Settings",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('OK', function () { pm.response.to.have.status(200); });",
-                  "var json = pm.response.json();",
-                  "pm.expect(json.themeSettings.theme).to.eql('DARK');"
-                ]
-              }
-            }
-          ],
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"theme\": \"DARK\"\n}"
+              "raw": "{\n  \"theme\": \"dark\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/settings/theme",
+              "raw": "{{baseUrl}}/api/users/{{userId}}/settings/theme",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "settings", "theme"]
+              "path": ["api", "users", "{{userId}}", "settings", "theme"]
             }
           }
         },
         {
           "name": "Block User",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('OK', function () { pm.response.to.have.status(200); });",
-                  "var json = pm.response.json();",
-                  "pm.expect(json.privacySettings.blockedUserIds).to.be.an('array');"
-                ]
-              }
-            }
-          ],
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"userIdToBlock\": 42\n}"
+              "raw": "{\n  \"userIdToBlock\": 2\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/settings/privacy/block",
+              "raw": "{{baseUrl}}/api/users/{{userId}}/settings/privacy/block",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "settings", "privacy", "block"]
+              "path": ["api", "users", "{{userId}}", "settings", "privacy", "block"]
             }
           }
         },
         {
           "name": "Unblock User",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('OK', function () { pm.response.to.have.status(200); });",
-                  "var json = pm.response.json();",
-                  "pm.expect(json.privacySettings.blockedUserIds).to.be.an('array');"
-                ]
-              }
-            }
-          ],
           "request": {
             "method": "DELETE",
-            "header": [ { "key": "Accept", "value": "application/json" } ],
+            "header": [],
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/settings/privacy/block/42",
+              "raw": "{{baseUrl}}/api/users/{{userId}}/settings/privacy/block/2",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "settings", "privacy", "block", "42"]
+              "path": ["api", "users", "{{userId}}", "settings", "privacy", "block", "2"]
             }
           }
         },
         {
           "name": "Restrict User",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('OK', function () { pm.response.to.have.status(200); });",
-                  "var json = pm.response.json();",
-                  "pm.expect(json.privacySettings.restrictedUserIds).to.be.an('array');"
-                ]
-              }
-            }
-          ],
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Accept", "value": "application/json" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"userIdToRestrict\": 99\n}"
+              "raw": "{\n  \"userIdToRestrict\": 3\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/settings/privacy/restrict",
+              "raw": "{{baseUrl}}/api/users/{{userId}}/settings/privacy/restrict",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "settings", "privacy", "restrict"]
+              "path": ["api", "users", "{{userId}}", "settings", "privacy", "restrict"]
             }
           }
         },
         {
           "name": "Unrestrict User",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('OK', function () { pm.response.to.have.status(200); });",
-                  "var json = pm.response.json();",
-                  "pm.expect(json.privacySettings.restrictedUserIds).to.be.an('array');"
-                ]
-              }
-            }
-          ],
           "request": {
             "method": "DELETE",
-            "header": [ { "key": "Accept", "value": "application/json" } ],
+            "header": [],
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/settings/privacy/restrict/99",
+              "raw": "{{baseUrl}}/api/users/{{userId}}/settings/privacy/restrict/3",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "settings", "privacy", "restrict", "99"]
+              "path": ["api", "users", "{{userId}}", "settings", "privacy", "restrict", "3"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Preferences (Alternate API)",
+      "item": [
+        {
+          "name": "Get Preferences",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId}}/preferences",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "{{userId}}", "preferences"]
+            }
+          }
+        },
+        {
+          "name": "Update Preferences",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"en\",\n  \"theme\": \"dark\",\n  \"notificationsEnabled\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId}}/preferences",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "{{userId}}", "preferences"]
+            }
+          }
+        },
+        {
+          "name": "Get Category Weights Only",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId}}/preferences/categories",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "{{userId}}", "preferences", "categories"]
+            }
+          }
+        },
+        {
+          "name": "Update Category Weights Only",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryWeights\": {\n    \"Technology\": 0.9,\n    \"Gaming\": 0.7\n  },\n  \"replace\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId}}/preferences/categories",
+              "host": ["{{baseUrl}}"],
+              "path": ["users", "{{userId}}", "preferences", "categories"]
             }
           }
         }

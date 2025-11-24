@@ -12,9 +12,7 @@ import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 @Entity
 @Table(name = "users", indexes = {
@@ -24,7 +22,6 @@ import java.util.Map;
 public class User {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @NotBlank
@@ -79,8 +76,6 @@ public class User {
     @Column(nullable = false)
     private boolean demoUser = false;
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    private Map<String, Double> categoryWeights = new HashMap<>();
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
@@ -111,8 +106,6 @@ public class User {
     public boolean isDemoUser() { return demoUser; }
     public void setDemoUser(boolean demoUser) { this.demoUser = demoUser; }
 
-    public Map<String, Double> getCategoryWeights() { return categoryWeights; }
-    public void setCategoryWeights(Map<String, Double> categoryWeights) { this.categoryWeights = categoryWeights; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }

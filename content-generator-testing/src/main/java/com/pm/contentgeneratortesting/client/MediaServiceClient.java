@@ -90,6 +90,60 @@ public class MediaServiceClient {
         return dto;
     }
 
+    /**
+     * Upload metadata-only reel using existing video URLs from MinIO
+     * This saves storage space by reusing the same video file
+     */
+    public ReelDto uploadMetadataOnly(String creatorId, String title, String description,
+                                      List<String> hashtags, List<String> tags, List<String> categoryBoxes,
+                                      String language, String visibility, String location,
+                                      String mediaUrl, String thumbnailUrl, Long durationSeconds) {
+        // Use metadata-only endpoint
+        String baseUrl = props.isUseGateway() ? props.getGatewayBaseUrl() : props.getBaseUrl();
+        baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
+        String url = baseUrl + "/media/reels/metadata";
+
+        MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+
+        // Text parts only (no file upload)
+        body.add("creatorId", creatorId);
+        body.add("title", title);
+        if (description != null) body.add("description", description);
+        addRepeated(body, "hashtags", hashtags);
+        addRepeated(body, "tags", tags);
+        addRepeated(body, "categoryBoxes", categoryBoxes);
+
+        if (language != null && !language.isBlank()) body.add("language", language);
+        if (visibility != null && !visibility.isBlank()) body.add("visibility", visibility);
+        if (location != null && !location.isBlank()) body.add("location", location);
+
+        // Add existing MinIO URLs
+        if (mediaUrl != null && !mediaUrl.isBlank()) body.add("mediaUrl", mediaUrl);
+        if (thumbnailUrl != null && !thumbnailUrl.isBlank()) body.add("thumbnailUrl", thumbnailUrl);
+        if (durationSeconds != null) body.add("duration", durationSeconds.toString());
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+        headers.setAccept(List.of(MediaType.APPLICATION_JSON));
+        headers.setAcceptCharset(List.of(StandardCharsets.UTF_8));
+
+        if (props.isUseGateway()) {
+            if (props.getJwtToken() != null && !props.getJwtToken().isBlank()) {
+                headers.add("Authorization", "Bearer " + props.getJwtToken());
+            }
+            else if (props.getApiKey() != null && !props.getApiKey().isBlank()) {
+                headers.add("X-API-Key", props.getApiKey());
+            }
+        }
+
+        HttpEntity<MultiValueMap<String, Object>> request = new HttpEntity<>(body, headers);
+        ResponseEntity<ReelDto> response = restTemplate.postForEntity(url, request, ReelDto.class);
+        ReelDto dto = response.getBody();
+        log.info("✨ Uploaded metadata-only reel id={} title={} (reusing video: {})",
+                dto != null ? dto.id() : null, title, mediaUrl);
+        return dto;
+    }
+
     private static void addRepeated(MultiValueMap<String, Object> map, String key, List<String> values) {
         if (values == null) return;
         for (String v : values) {
