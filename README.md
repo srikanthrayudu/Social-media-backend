@@ -147,6 +147,43 @@ mvnw spring-boot:run
 
 ---
 
+## 🧩 IDE Setup: External Libraries (Maven + Python)
+
+To make IntelliJ IDEA list all dependencies under External Libraries and recognize each service as a module:
+
+1) Prefetch dependencies and set up Python venv
+
+```bash
+# from repo root
+chmod +x scripts/setup-external-libs.sh
+scripts/setup-external-libs.sh        # add --sources to download sources/javadocs
+```
+
+2) Import as a single Maven project (recommended)
+- File > Open > select `pom.xml` at the repo root (the aggregator POM)
+- Choose "Open as Project"; IntelliJ will create modules for each service automatically
+- In the Maven tool window, enable Auto-Reload (optional)
+
+Alternative: Attach POMs manually
+- View > Tool Windows > Maven > + (Attach Maven Project) > add each module's pom.xml
+
+3) Configure Python interpreter for ml-model
+- Settings (Ctrl+Alt+S) > Python Interpreter > gear > Add > Existing env
+- Select `ml-model/.venv/bin/python` and Apply
+
+Verification:
+- Maven: In the Maven tool window, each module shows Dependencies; External Libraries populates
+- Python: External Libraries lists the venv site-packages for ml-model
+
+If modules still don't appear:
+- Right-click the project root > Add Framework Support… > ensure Maven is detected, or
+- Maven tool window > Reimport All Maven Projects, or
+- File > Invalidate Caches / Restart…
+
+Note: Ensure the Python plugin is enabled in IntelliJ IDEA (Ultimate) or use PyCharm for full Python support.
+
+---
+
 ## 🛠️ Technology Stack
 
 ### Backend Services
@@ -368,4 +405,3 @@ This project is for educational purposes.
 ---
 
 **Built with ❤️ using modern microservices architecture**
-

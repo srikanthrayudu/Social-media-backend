@@ -355,15 +355,15 @@ public void benchmarkBFS(Blackhole blackhole) {
 ### Documentation
 - [Main Overview](ADVANCED_ALGORITHMS_INTEGRATION.md) - Complete roadmap
 - [Index & Guide](ALGORITHMS_DOCUMENTATION_INDEX.md) - Central navigation
-- [Graph Algorithms](../docs/ALGORITHMS_GRAPH_IMPLEMENTATION.md) - BFS, DFS, PageRank
-- [DP & String Algorithms](../docs/ALGORITHMS_DP_STRING_IMPLEMENTATION.md) - LCS, KMP, Trie
-- [Updated Roadmap](../TODO_ROADMAP.md) - Project integration
+- [Graph Algorithms](../../docs/ALGORITHMS_GRAPH_IMPLEMENTATION.md) - BFS, DFS, PageRank
+- [DP & String Algorithms](../../docs/ALGORITHMS_DP_STRING_IMPLEMENTATION.md) - LCS, KMP, Trie
+- [Updated Roadmap](../../TODO_ROADMAP.md) - Project integration
 
 ### Existing Project Docs
-- [Architecture](../ARCHITECTURE.md) - System overview
+- [Architecture](../../ARCHITECTURE.md) - System overview
 - [Database Schema](../DATABASE_SCHEMA_DIAGRAM.md) - Current structure
 - [ER Diagram](../dbms-docs/ER_DIAGRAM_VISUAL.mmd) - Entity relationships
-- [API Reference](../API_REFERENCE.md) - Existing endpoints
+- [API Reference](../../API_REFERENCE.md) - Existing endpoints
 
 ---
 

@@ -461,8 +461,8 @@ echo "server.port=8088" >> src/main/resources/application.properties
 ## 📚 Next Steps
 
 ### Learn More
-1. **[AIML Project Overview](./AIML_PROJECT_OVERVIEW.md)** - Full system overview
-2. **[AIML Technical Deep Dive](./AIML_TECHNICAL_DEEP_DIVE.md)** - Neural network details
+1. **[AIML Project Overview](AIML_PROJECT_OVERVIEW.md)** - Full system overview
+2. **[AIML Technical Deep Dive](AIML_TECHNICAL_DEEP_DIVE.md)** - Neural network details
 3. **[AIML Algorithms Explained](./AIML_ALGORITHMS_EXPLAINED.md)** - Algorithm documentation
 
 ### Experiment

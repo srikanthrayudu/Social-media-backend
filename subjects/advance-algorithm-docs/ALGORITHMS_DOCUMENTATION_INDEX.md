@@ -11,7 +11,7 @@
 ## 📑 Documentation Structure
 
 ### 1. **Main Overview Document**
-📄 **[ADVANCED_ALGORITHMS_INTEGRATION.md](/advance-algorithm-docs/ADVANCED_ALGORITHMS_INTEGRATION.mdGORITHMS_INTEGRATION.md)**
+📄 **[ADVANCED_ALGORITHMS_INTEGRATION.md](/subjects/advance-algorithm-docs/ADVANCED_ALGORITHMS_INTEGRATION.mdGORITHMS_INTEGRATION.md)**
 
 - Complete roadmap of all algorithms
 - Academic-industry mapping

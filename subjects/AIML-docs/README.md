@@ -21,28 +21,28 @@ This directory contains comprehensive documentation for all **Artificial Intelli
 ## 🚀 Start Here
 
 ### New to the Project?
-👉 **[AIML Project Overview](./AIML_PROJECT_OVERVIEW.md)**
+👉 **[AIML Project Overview](AIML_PROJECT_OVERVIEW.md)**
 - Complete overview of all AI/ML components
 - Architecture diagrams
 - Technology stack
 - Learning outcomes
 
 ### Want to Run It Quickly?
-👉 **[AIML Quick Start Guide](./AIML_QUICK_START.md)**
+👉 **[AIML Quick Start Guide](AIML_QUICK_START.md)**
 - 15-minute setup
 - Quick commands
 - Testing procedures
 - Troubleshooting
 
 ### Need Technical Details?
-👉 **[AIML Technical Deep Dive](./AIML_TECHNICAL_DEEP_DIVE.md)**
+👉 **[AIML Technical Deep Dive](AIML_TECHNICAL_DEEP_DIVE.md)**
 - Neural network architecture
 - Training algorithms
 - Code examples
 - Mathematical foundations
 
 ### Looking for Specific Topics?
-👉 **[AIML Documentation Index](./AIML_DOCUMENTATION_INDEX.md)**
+👉 **[AIML Documentation Index](AIML_DOCUMENTATION_INDEX.md)**
 - Central navigation hub
 - Topic-specific guides
 - Learning paths
@@ -54,10 +54,10 @@ This directory contains comprehensive documentation for all **Artificial Intelli
 
 | Document | Purpose | Read Time | Audience |
 |----------|---------|-----------|----------|
-| **[AIML_PROJECT_OVERVIEW.md](./AIML_PROJECT_OVERVIEW.md)** | High-level system overview | 20 min | Everyone |
-| **[AIML_TECHNICAL_DEEP_DIVE.md](./AIML_TECHNICAL_DEEP_DIVE.md)** | In-depth implementation | 45 min | Developers |
-| **[AIML_QUICK_START.md](./AIML_QUICK_START.md)** | Get started fast | 15 min | Developers |
-| **[AIML_DOCUMENTATION_INDEX.md](./AIML_DOCUMENTATION_INDEX.md)** | Navigation & reference | 10 min | Everyone |
+| **[AIML_PROJECT_OVERVIEW.md](AIML_PROJECT_OVERVIEW.md)** | High-level system overview | 20 min | Everyone |
+| **[AIML_TECHNICAL_DEEP_DIVE.md](AIML_TECHNICAL_DEEP_DIVE.md)** | In-depth implementation | 45 min | Developers |
+| **[AIML_QUICK_START.md](AIML_QUICK_START.md)** | Get started fast | 15 min | Developers |
+| **[AIML_DOCUMENTATION_INDEX.md](AIML_DOCUMENTATION_INDEX.md)** | Navigation & reference | 10 min | Everyone |
 
 ---
 
@@ -221,11 +221,11 @@ docker-compose ps
 ## 📂 Related Documentation
 
 ### Within Project
-- [ML Model (Python) README](../ml-model/readme.md)
-- [ML Model V2 (Java) README](../ml-model-v2/README.md)
-- [DDD Architecture Guide](../ml-model/DDD_ARCHITECTURE.md)
+- [ML Model (Python) README](../../ml-model/readme.md)
+- [ML Model V2 (Java) README](../../ml-model-v2/README.md)
+- [DDD Architecture Guide](../../ml-model/DDD_ARCHITECTURE.md)
 - [Advanced Algorithms](../advance-algorithm-docs/)
-- [API Gateway Configuration](../api-gateway/API_GATEWAY_CONFIGURATION.md)
+- [API Gateway Configuration](../../api-gateway/API_GATEWAY_CONFIGURATION.md)
 
 ### External Resources
 - [PyTorch Documentation](https://pytorch.org/docs/)
@@ -324,9 +324,9 @@ When adding new ML features:
 ## 📞 Support
 
 ### Questions?
-1. Check the [Quick Start Guide](./AIML_QUICK_START.md#troubleshooting)
-2. Review the [Documentation Index](./AIML_DOCUMENTATION_INDEX.md)
-3. Read the [Technical Deep Dive](./AIML_TECHNICAL_DEEP_DIVE.md)
+1. Check the [Quick Start Guide](AIML_QUICK_START.md#troubleshooting)
+2. Review the [Documentation Index](AIML_DOCUMENTATION_INDEX.md)
+3. Read the [Technical Deep Dive](AIML_TECHNICAL_DEEP_DIVE.md)
 
 ### Issues?
 - Review troubleshooting sections
@@ -340,14 +340,14 @@ When adding new ML features:
 
 | I want to... | Go to... |
 |--------------|----------|
-| Understand the project | [Project Overview](./AIML_PROJECT_OVERVIEW.md) |
-| Run the services | [Quick Start](./AIML_QUICK_START.md) |
-| Learn the algorithms | [Technical Deep Dive](./AIML_TECHNICAL_DEEP_DIVE.md) |
-| Find specific topics | [Documentation Index](./AIML_DOCUMENTATION_INDEX.md) |
-| Review architecture | [Project Overview - Architecture](./AIML_PROJECT_OVERVIEW.md#architecture) |
-| See code examples | [Technical Deep Dive - Code](./AIML_TECHNICAL_DEEP_DIVE.md#code-examples) |
-| Configure services | [Quick Start - Configuration](./AIML_QUICK_START.md#configuration) |
-| Troubleshoot issues | [Quick Start - Troubleshooting](./AIML_QUICK_START.md#troubleshooting) |
+| Understand the project | [Project Overview](AIML_PROJECT_OVERVIEW.md) |
+| Run the services | [Quick Start](AIML_QUICK_START.md) |
+| Learn the algorithms | [Technical Deep Dive](AIML_TECHNICAL_DEEP_DIVE.md) |
+| Find specific topics | [Documentation Index](AIML_DOCUMENTATION_INDEX.md) |
+| Review architecture | [Project Overview - Architecture](AIML_PROJECT_OVERVIEW.md#architecture) |
+| See code examples | [Technical Deep Dive - Code](AIML_TECHNICAL_DEEP_DIVE.md#code-examples) |
+| Configure services | [Quick Start - Configuration](AIML_QUICK_START.md#configuration) |
+| Troubleshoot issues | [Quick Start - Troubleshooting](AIML_QUICK_START.md#troubleshooting) |
 
 ---
 

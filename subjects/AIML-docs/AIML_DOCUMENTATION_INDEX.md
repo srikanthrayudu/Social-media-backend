@@ -14,7 +14,7 @@ This is the central hub for all AI/ML documentation in the social media backend 
 
 ## 📖 Main Documents
 
-### 1. 🎯 [AIML Project Overview](./AIML_PROJECT_OVERVIEW.md)
+### 1. 🎯 [AIML Project Overview](AIML_PROJECT_OVERVIEW.md)
 **Purpose**: High-level overview of all AI/ML components  
 **Audience**: Everyone (developers, students, reviewers)  
 **Reading Time**: 20 minutes
@@ -31,7 +31,7 @@ This is the central hub for all AI/ML documentation in the social media backend 
 
 ---
 
-### 2. 🔬 [AIML Technical Deep Dive](./AIML_TECHNICAL_DEEP_DIVE.md)
+### 2. 🔬 [AIML Technical Deep Dive](AIML_TECHNICAL_DEEP_DIVE.md)
 **Purpose**: In-depth technical implementation details  
 **Audience**: Developers, ML engineers  
 **Reading Time**: 45 minutes
@@ -49,7 +49,7 @@ This is the central hub for all AI/ML documentation in the social media backend 
 
 ---
 
-### 3. 🚀 [AIML Quick Start Guide](./AIML_QUICK_START.md)
+### 3. 🚀 [AIML Quick Start Guide](AIML_QUICK_START.md)
 **Purpose**: Get ML services running quickly  
 **Audience**: Developers, testers  
 **Reading Time**: 15 minutes
@@ -71,22 +71,22 @@ This is the central hub for all AI/ML documentation in the social media backend 
 ### Machine Learning
 
 #### 📊 Neural Networks
-- **File**: [AIML_TECHNICAL_DEEP_DIVE.md](./AIML_TECHNICAL_DEEP_DIVE.md#neural-network-architecture)
+- **File**: [AIML_TECHNICAL_DEEP_DIVE.md](AIML_TECHNICAL_DEEP_DIVE.md#neural-network-architecture)
 - **Topics**: PyTorch model, layers, parameters, activation functions
 - **Level**: Intermediate
 
 #### 🎓 Training Process
-- **File**: [AIML_TECHNICAL_DEEP_DIVE.md](./AIML_TECHNICAL_DEEP_DIVE.md#training-process)
+- **File**: [AIML_TECHNICAL_DEEP_DIVE.md](AIML_TECHNICAL_DEEP_DIVE.md#training-process)
 - **Topics**: Gradient descent, backpropagation, loss functions
 - **Level**: Intermediate to Advanced
 
 #### 🚀 Inference Pipeline
-- **File**: [AIML_TECHNICAL_DEEP_DIVE.md](./AIML_TECHNICAL_DEEP_DIVE.md#inference-pipeline)
+- **File**: [AIML_TECHNICAL_DEEP_DIVE.md](AIML_TECHNICAL_DEEP_DIVE.md#inference-pipeline)
 - **Topics**: Real-time ranking, batch processing, optimization
 - **Level**: Intermediate
 
 #### 🔧 Feature Engineering
-- **File**: [AIML_TECHNICAL_DEEP_DIVE.md](./AIML_TECHNICAL_DEEP_DIVE.md#feature-engineering)
+- **File**: [AIML_TECHNICAL_DEEP_DIVE.md](AIML_TECHNICAL_DEEP_DIVE.md#feature-engineering)
 - **Topics**: Feature extraction, normalization, weighting
 - **Level**: Beginner to Intermediate
 
@@ -95,17 +95,17 @@ This is the central hub for all AI/ML documentation in the social media backend 
 ### Architecture & Design
 
 #### 🏗️ DDD Architecture
-- **File**: [../ml-model/DDD_ARCHITECTURE.md](../ml-model/DDD_ARCHITECTURE.md)
+- **File**: [../ml-model/DDD_ARCHITECTURE.md](../../ml-model/DDD_ARCHITECTURE.md)
 - **Topics**: Domain-driven design, layered architecture, clean code
 - **Level**: Intermediate
 
 #### 🔷 Microservices Integration
-- **File**: [AIML_PROJECT_OVERVIEW.md](./AIML_PROJECT_OVERVIEW.md#architecture)
+- **File**: [AIML_PROJECT_OVERVIEW.md](AIML_PROJECT_OVERVIEW.md#architecture)
 - **Topics**: Service communication, API Gateway, Eureka discovery
 - **Level**: Intermediate
 
 #### 📦 Component Structure
-- **File**: [AIML_PROJECT_OVERVIEW.md](./AIML_PROJECT_OVERVIEW.md#aiml-components)
+- **File**: [AIML_PROJECT_OVERVIEW.md](AIML_PROJECT_OVERVIEW.md#aiml-components)
 - **Topics**: ML services, feed service, content generator
 - **Level**: Beginner
 
@@ -115,7 +115,7 @@ This is the central hub for all AI/ML documentation in the social media backend 
 
 #### 🐍 Python ML Model
 - **Location**: `/ml-model/`
-- **README**: [ml-model/readme.md](../ml-model/readme.md)
+- **README**: [ml-model/readme.md](../../ml-model/readme.md)
 - **Key Files**:
   - `main.py` - Entry point
   - `infrastructure/ml/reelranker_model.py` - Neural network
@@ -123,8 +123,8 @@ This is the central hub for all AI/ML documentation in the social media backend 
 
 #### ☕ Java ML Model
 - **Location**: `/ml-model-v2/`
-- **README**: [ml-model-v2/README.md](../ml-model-v2/README.md)
-- **QUICKSTART**: [ml-model-v2/QUICKSTART.md](../ml-model-v2/QUICKSTART.md)
+- **README**: [ml-model-v2/README.md](../../ml-model-v2/README.md)
+- **QUICKSTART**: [ml-model-v2/QUICKSTART.md](../../ml-model-v2/QUICKSTART.md)
 - **Key Files**:
   - `RankingController.java` - REST API
   - `ReelRankerConfig.java` - Tribuo configuration
@@ -132,8 +132,8 @@ This is the central hub for all AI/ML documentation in the social media backend 
 
 #### 🎥 Content Generator
 - **Location**: `/content-generator-testing/`
-- **README**: [content-generator-testing/README.md](../content-generator-testing/README.md)
-- **VIDEO_GENERATION**: [content-generator-testing/VIDEO_GENERATION.md](../content-generator-testing/VIDEO_GENERATION.md)
+- **README**: [content-generator-testing/README.md](../../content-generator-testing/README.md)
+- **VIDEO_GENERATION**: [content-generator-testing/VIDEO_GENERATION.md](../../content-generator-testing/VIDEO_GENERATION.md)
 
 ---
 
@@ -142,7 +142,7 @@ This is the central hub for all AI/ML documentation in the social media backend 
 ### Path 1: Quick Start (30 minutes)
 For developers who want to run the system quickly:
 
-1. ✅ [AIML Quick Start Guide](./AIML_QUICK_START.md)
+1. ✅ [AIML Quick Start Guide](AIML_QUICK_START.md)
 2. ✅ Test both Python and Java ML services
 3. ✅ Run example API calls
 4. ✅ Review response format
@@ -154,11 +154,11 @@ For developers who want to run the system quickly:
 ### Path 2: Understanding AI/ML (2 hours)
 For students and developers learning ML:
 
-1. ✅ [AIML Project Overview](./AIML_PROJECT_OVERVIEW.md) - 20 min
-2. ✅ [Neural Network Architecture](./AIML_TECHNICAL_DEEP_DIVE.md#neural-network-architecture) - 30 min
-3. ✅ [Training Process](./AIML_TECHNICAL_DEEP_DIVE.md#training-process) - 30 min
-4. ✅ [Feature Engineering](./AIML_TECHNICAL_DEEP_DIVE.md#feature-engineering) - 20 min
-5. ✅ [Code Examples](./AIML_TECHNICAL_DEEP_DIVE.md#code-examples) - 20 min
+1. ✅ [AIML Project Overview](AIML_PROJECT_OVERVIEW.md) - 20 min
+2. ✅ [Neural Network Architecture](AIML_TECHNICAL_DEEP_DIVE.md#neural-network-architecture) - 30 min
+3. ✅ [Training Process](AIML_TECHNICAL_DEEP_DIVE.md#training-process) - 30 min
+4. ✅ [Feature Engineering](AIML_TECHNICAL_DEEP_DIVE.md#feature-engineering) - 20 min
+5. ✅ [Code Examples](AIML_TECHNICAL_DEEP_DIVE.md#code-examples) - 20 min
 
 **Outcome**: Solid understanding of ML implementation
 
@@ -167,9 +167,9 @@ For students and developers learning ML:
 ### Path 3: Implementation & Customization (4 hours)
 For developers modifying the system:
 
-1. ✅ [AIML Quick Start](./AIML_QUICK_START.md) - 15 min
-2. ✅ [DDD Architecture](../ml-model/DDD_ARCHITECTURE.md) - 30 min
-3. ✅ [Technical Deep Dive](./AIML_TECHNICAL_DEEP_DIVE.md) - 45 min
+1. ✅ [AIML Quick Start](AIML_QUICK_START.md) - 15 min
+2. ✅ [DDD Architecture](../../ml-model/DDD_ARCHITECTURE.md) - 30 min
+3. ✅ [Technical Deep Dive](AIML_TECHNICAL_DEEP_DIVE.md) - 45 min
 4. ✅ Review source code (`ml-model/` and `ml-model-v2/`) - 90 min
 5. ✅ Implement custom features - 60 min
 
@@ -381,7 +381,7 @@ Architecture: Domain-Driven Design (DDD)
 ## 📞 Support & Contact
 
 ### Issues & Questions
-- Check [Troubleshooting Guide](./AIML_QUICK_START.md#troubleshooting)
+- Check [Troubleshooting Guide](AIML_QUICK_START.md#troubleshooting)
 - Review [GitHub Issues](https://github.com/your-repo/issues)
 - Contact: ML team
 

@@ -418,21 +418,21 @@ This documentation covers the **Artificial Intelligence & Machine Learning (AIML
 
 ## 🔗 Related Documentation
 
-- **[ML Model (Python) README](../ml-model/readme.md)** - Python implementation details
-- **[ML Model V2 (Java) README](../ml-model-v2/README.md)** - Java implementation details
-- **[DDD Architecture Guide](../ml-model/DDD_ARCHITECTURE.md)** - Architecture patterns
+- **[ML Model (Python) README](../../ml-model/readme.md)** - Python implementation details
+- **[ML Model V2 (Java) README](../../ml-model-v2/README.md)** - Java implementation details
+- **[DDD Architecture Guide](../../ml-model/DDD_ARCHITECTURE.md)** - Architecture patterns
 - **[Advanced Algorithms](../advance-algorithm-docs/ALGORITHMS_DOCUMENTATION_INDEX.md)** - Future enhancements
-- **[Content Generator](../content-generator-testing/README.md)** - Content generation
-- **[API Gateway](../api-gateway/README.md)** - API routing
+- **[Content Generator](../../content-generator-testing/README.md)** - Content generation
+- **[API Gateway](../../api-gateway/README.md)** - API routing
 
 ---
 
 ## 📖 Quick Links
 
-- [AIML Technical Deep Dive](./AIML_TECHNICAL_DEEP_DIVE.md)
+- [AIML Technical Deep Dive](AIML_TECHNICAL_DEEP_DIVE.md)
 - [AIML Algorithms Explained](./AIML_ALGORITHMS_EXPLAINED.md)
-- [AIML Quick Start Guide](./AIML_QUICK_START.md)
-- [AIML Documentation Index](./AIML_DOCUMENTATION_INDEX.md)
+- [AIML Quick Start Guide](AIML_QUICK_START.md)
+- [AIML Documentation Index](AIML_DOCUMENTATION_INDEX.md)
 
 ---
 

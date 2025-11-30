@@ -421,9 +421,9 @@ For production database issues:
 - [Visual Diagrams](DATABASE_SCHEMA_DIAGRAM.md)
 - [Quick Reference](DATABASE_QUICK_REFERENCE.md)
 - [Credentials Guide](DATABASE_CREDENTIALS.md)
-- [Main README](../README.md)
-- [Architecture Guide](../ARCHITECTURE.md)
-- [API Reference](../API_REFERENCE.md)
+- [Main README](../../README.md)
+- [Architecture Guide](../../ARCHITECTURE.md)
+- [API Reference](../../API_REFERENCE.md)
 
 ---
 

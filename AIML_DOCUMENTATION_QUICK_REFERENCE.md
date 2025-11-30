@@ -39,21 +39,21 @@ cat AIML-docs/AIML_QUICK_START.md
 ## 📚 All Documents
 
 ### Main Entry Point
-**[AIML-docs/README.md](./AIML-docs/README.md)**
+**[AIML-docs/README.md](subjects/AIML-docs/README.md)**
 - Overview and navigation
 - Quick links to all documents
 - Getting started guide
 
 ### Complete Documentation
 
-1. **[AIML_PROJECT_OVERVIEW.md](./AIML-docs/AIML_PROJECT_OVERVIEW.md)** (443 lines)
+1. **[AIML_PROJECT_OVERVIEW.md](subjects/AIML-docs/AIML_PROJECT_OVERVIEW.md)** (443 lines)
    - Complete system overview
    - Architecture diagrams
    - All ML components explained
    - Technologies and features
    - Learning outcomes
 
-2. **[AIML_TECHNICAL_DEEP_DIVE.md](./AIML-docs/AIML_TECHNICAL_DEEP_DIVE.md)** (721 lines)
+2. **[AIML_TECHNICAL_DEEP_DIVE.md](subjects/AIML-docs/AIML_TECHNICAL_DEEP_DIVE.md)** (721 lines)
    - Neural network architecture
    - Training algorithms
    - Inference pipeline
@@ -61,20 +61,20 @@ cat AIML-docs/AIML_QUICK_START.md
    - Code examples
    - Mathematical foundations
 
-3. **[AIML_QUICK_START.md](./AIML-docs/AIML_QUICK_START.md)** (566 lines)
+3. **[AIML_QUICK_START.md](subjects/AIML-docs/AIML_QUICK_START.md)** (566 lines)
    - 15-minute setup guide
    - Quick commands
    - Testing procedures
    - Configuration
    - Troubleshooting
 
-4. **[AIML_DOCUMENTATION_INDEX.md](./AIML-docs/AIML_DOCUMENTATION_INDEX.md)** (448 lines)
+4. **[AIML_DOCUMENTATION_INDEX.md](subjects/AIML-docs/AIML_DOCUMENTATION_INDEX.md)** (448 lines)
    - Central navigation hub
    - Topic finder
    - Learning paths
    - File structure
 
-5. **[AIML_DOCUMENTATION_SUMMARY.md](./AIML-docs/AIML_DOCUMENTATION_SUMMARY.md)** (587 lines)
+5. **[AIML_DOCUMENTATION_SUMMARY.md](subjects/AIML-docs/AIML_DOCUMENTATION_SUMMARY.md)** (587 lines)
    - What was created
    - How to use the docs
    - Academic guidelines
@@ -207,7 +207,7 @@ grep -r "Neural Network" AIML-docs/
 - [api-gateway/](./api-gateway/) - API routing
 
 ### Advanced Topics
-- [advance-algorithm-docs/](./advance-algorithm-docs/) - Future algorithms
+- [advance-algorithm-docs/](subjects/advance-algorithm-docs/) - Future algorithms
 - [docs/](./docs/) - General documentation
 
 ---

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.pm</groupId>
+    <artifactId>social-media-backend</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+    <packaging>pom</packaging>
+
+    <name>social-media-backend</name>
+    <description>Aggregator POM for all services and test modules</description>
+
+    <modules>
+        <module>api-gateway</module>
+        <module>auth-service</module>
+        <module>user-service</module>
+        <module>media-service</module>
+        <module>feed-service</module>
+        <module>messaging-service</module>
+        <module>eureka-server</module>
+        <module>frontend</module>
+        <module>content-viewer-testing</module>
+        <module>content-generator-testing</module>
+        <module>ml-model-v2</module>
+    </modules>
+
+    <properties>
+        <!-- Make module build fairly independent; individual services manage their own parents -->
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <maven.compiler.source>25</maven.compiler.source>
+        <maven.compiler.target>25</maven.compiler.target>
+    </properties>
+
+</project>
+

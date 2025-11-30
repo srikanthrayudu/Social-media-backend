@@ -752,5 +752,5 @@ The design prioritizes:
 - [Database Schema Diagram](DATABASE_SCHEMA_DIAGRAM.md)
 - [Database Quick Reference](DATABASE_QUICK_REFERENCE.md)
 - [Database Management System Report](DATABASE_MANAGEMENT_SYSTEM_REPORT.md)
-- [Architecture Documentation](../ARCHITECTURE.md)
+- [Architecture Documentation](../../ARCHITECTURE.md)
 

@@ -24,8 +24,8 @@
 ### 📚 Complete Documentation
 
 **Main Documents**:
-1. **[ADVANCED_ALGORITHMS_INTEGRATION.md](advance-algorithm-docs/ADVANCED_ALGORITHMS_INTEGRATION.md)** - Complete roadmap & overview
-2. **[ALGORITHMS_DOCUMENTATION_INDEX.md](advance-algorithm-docs/ALGORITHMS_DOCUMENTATION_INDEX.md)** - Central index & guide
+1. **[ADVANCED_ALGORITHMS_INTEGRATION.md](subjects/advance-algorithm-docs/ADVANCED_ALGORITHMS_INTEGRATION.md)** - Complete roadmap & overview
+2. **[ALGORITHMS_DOCUMENTATION_INDEX.md](subjects/advance-algorithm-docs/ALGORITHMS_DOCUMENTATION_INDEX.md)** - Central index & guide
 3. **[docs/ALGORITHMS_GRAPH_IMPLEMENTATION.md](docs/ALGORITHMS_GRAPH_IMPLEMENTATION.md)** - Graph algorithms (BFS, DFS, PageRank)
 4. **[docs/ALGORITHMS_DP_STRING_IMPLEMENTATION.md](docs/ALGORITHMS_DP_STRING_IMPLEMENTATION.md)** - DP & String algorithms
 
