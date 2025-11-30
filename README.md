@@ -1,407 +1,308 @@
-# Social Media Backend - Microservices Platform
+# Social Media Backend - Microservices Architecture
 
-> **Modern microservices architecture** for short-form video content with AI-powered recommendations
+A scalable social media platform backend built with Spring Boot microservices, featuring AI-powered content recommendations, real-time messaging, and media management.
 
-[![Java](https://img.shields.io/badge/Java-25-orange.svg)](https://openjdk.java.net/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4-green.svg)](https://spring.io/projects/spring-boot)
-[![Python](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/)
-[![Docker](https://img.shields.io/badge/Docker-Ready-blue.svg)](https://www.docker.com/)
-[![Kubernetes](https://img.shields.io/badge/Kubernetes-Ready-blue.svg)](https://kubernetes.io/)
+## 🏗️ Architecture
 
----
+- **API Gateway** (Port 8080) - Routes all client requests
+- **Eureka Server** (Port 8761) - Service discovery
+- **Auth Service** (Port 8084) - Authentication & JWT
+- **User Service** (Port 8081) - User management
+- **Media Service** (Port 8082) - Media uploads & storage
+- **Feed Service** (Port 8083) - Content feed & recommendations
+- **Messaging Service** (Port 8087) - Real-time chat
+- **ML Model** (Port 5000) - AI recommendations (Python/Flask)
 
-## 🐳 Container Orchestration - NEW! ⭐
-
-**Complete strategy for Docker → Podman → Kubernetes**
-
-👉 **[START HERE: Container Orchestration Index](CONTAINER_ORCHESTRATION_INDEX.md)** - Complete navigation guide
-
-| Phase | Technology | Status | Timeline | Documentation |
-|-------|-----------|--------|----------|---------------|
-| **Phase 1** | Docker | ✅ Working | Current | [Docker Docs](DOCKER_README.md) |
-| **Phase 2** | Podman | 📖 Ready | Q1 2026 | [Podman Guide](CONTAINER_ORCHESTRATION_ROADMAP.md#phase-2-podman-for-production) |
-| **Phase 3** | Kubernetes | 📖 Ready | Q2-Q3 2026 | [K8s Guide](CONTAINER_ORCHESTRATION_ROADMAP.md#phase-3-kubernetes-for-scale) + [Helm Charts](helm/social-backend/) |
-
-**Quick Links**:
-- 📚 [Documentation Index](CONTAINER_ORCHESTRATION_INDEX.md) - Navigate all docs
-- 🚀 [Quick Start Guide](CONTAINER_ORCHESTRATION_QUICK_START.md) - Commands & troubleshooting
-- 🗺️ [Complete Roadmap](CONTAINER_ORCHESTRATION_ROADMAP.md) - Technical deep dive (170 pages)
-- 📋 [Implementation Summary](CONTAINER_ORCHESTRATION_IMPLEMENTATION_SUMMARY.md) - Status & timeline
-
----
-
-## 🚀 What Is This?
-
-A production-ready social media backend featuring:
-- 🎬 **Short-form video platform** (TikTok/Reels style)
-- 🤖 **AI-powered feed ranking** with PyTorch ML models
-- 🏗️ **Microservices architecture** with service discovery
-- 🔐 **Modern authentication** (JWT + WebAuthn)
-- 📦 **Cloud storage** (S3-compatible)
-- 💬 **Real-time messaging** with WebSocket
-
----
-
-## 📋 Services
-
-| Service | Port | Purpose |
-|---------|------|---------|
-| **api-gateway** | 8080 | API Gateway with routing & load balancing |
-| **eureka-server** | 8761 | Service discovery & registration |
-| **auth-service** | 8084 | Authentication & authorization |
-| **user-service** | 8081 | User profiles & preferences |
-| **media-service** | 8082 | Video upload, storage, processing |
-| **feed-service** | 8083 | Personalized feed generation |
-| **ml-model** ⭐ | 5000 | AI ranking service (Python/PyTorch) **[ENHANCED v2.0]** |
-| **messaging-service** | 8085 | Direct messaging & conversations |
-
-### ⭐ ML Model v2.0 - Recent Major Improvements
-
-The ML model service has been significantly enhanced with state-of-the-art features:
-
-- ✅ **Enhanced Neural Network** - 5-layer deep network (23K+ parameters vs 225 previously)
-- ✅ **Rich Features** - 18+ features (temporal, content, social signals)
-- ✅ **Advanced Algorithms** - MMR diversity, personalization, exploration
-- ✅ **Multiple Architectures** - Enhanced DNN, Multi-Task, Wide & Deep, Attention
-- ✅ **15-25% Expected Improvement** in ranking accuracy
-
-📖 See [ml-model/ENHANCED_MODEL_QUICKSTART.md](ml-model/ENHANCED_MODEL_QUICKSTART.md) for details  
-📖 See [ml-model/FUTURE_IMPLEMENTATION.md](ml-model/FUTURE_IMPLEMENTATION.md) for roadmap
-
----
-
-### ⚡ Virtual Threads & Structured Concurrency - NOT YET IMPLEMENTED
-
-**Status**: ⚠️ Ready to implement - Java 25 & Spring Boot 3.5.6 fully support these features!
-
-#### Virtual Threads (Project Loom)
-**Potential Benefits**:
-- 🚀 **5-10x Throughput** - From 500 req/s to 2,500+ req/s per service
-- 💾 **95% Memory Reduction** - 1 KB per virtual thread vs 1 MB per platform thread
-- 📈 **100,000+ Concurrent Connections** - Support massive concurrency
-- 🔧 **Zero Code Changes** - Just configuration!
-
-#### Structured Concurrency (JEP 453/462)
-**Potential Benefits**:
-- 🔗 **Automatic Cleanup** - Child tasks cannot outlive parent scope
-- 🛡️ **Clear Error Handling** - Failures propagate properly
-- 🚫 **No Thread Leaks** - Guaranteed resource management
-- 📊 **Better Observability** - Clear task hierarchy
-- ✨ **Simplified Code** - Less boilerplate than CompletableFuture
-
-**Implementation Priority**: 
-- Virtual Threads: HIGH - Immediate performance gains (Week 1-4)
-- Structured Concurrency: MEDIUM - Better concurrency patterns (Q2 2026)
-
-📖 See [VIRTUAL_THREADS_IMPLEMENTATION.md](VIRTUAL_THREADS_IMPLEMENTATION.md) for complete guide  
-📖 See [TODO_ROADMAP.md](TODO_ROADMAP.md#21-virtual-threads-project-loom-implementation--new) for roadmap
-
----
-
-## ⚡ Quick Start
+## 🚀 Quick Start
 
 ### Prerequisites
-- **Java 25** JDK
-- **Python 3.12** (for ML service)
-- **PostgreSQL 16**
-- **MinIO** or AWS S3
-- **FFmpeg** (for video processing)
-- **Docker** (optional, recommended)
+- Docker & Docker Compose
+- Java 25 (for local development)
+- Maven 3.9+ (for local development)
 
-### Docker Compose (Recommended)
+### Build and Run
 
 ```bash
-docker-compose up -d
-docker-compose ps
-docker-compose logs -f
+# Clone the repository
+git clone <repository-url>
+cd social-media-backend
+
+# Build all services locally and run in Docker
+docker compose build
+docker compose up -d
+
+# Check service status
+docker compose ps
+
+# View logs
+docker compose logs -f
 ```
 
-### Manual Start
+### Access Points
 
-```bash
-cd eureka-server
-mvnw spring-boot:run
+- **API Gateway**: http://localhost:8080
+- **Eureka Dashboard**: http://localhost:8761
+- **MinIO Console**: http://localhost:9001 (admin/password)
+- **RabbitMQ Management**: http://localhost:15672 (guest/guest)
 
-cd api-gateway
-mvnw spring-boot:run
+## 📚 Documentation
 
-cd auth-service
-mvnw spring-boot:run
+All documentation is organized in the `docs/` directory by category. See [docs/README.md](docs/README.md) for the complete index.
 
-cd user-service
-mvnw spring-boot:run
+### Quick Links
 
-cd media-service
-mvnw spring-boot:run
+**Getting Started**
+- [Getting Started Guide](docs/deployment/GETTING_STARTED.md) - Setup and installation
+- [Docker Deployment](docs/deployment/DOCKER_DEPLOYMENT.md) - Docker configuration
+- [Quick Start](docs/deployment/QUICK_START.md) - Fast setup guide
 
-cd feed-service
-mvnw spring-boot:run
+**Architecture & Design**
+- [Architecture Overview](docs/architecture/ARCHITECTURE.md) - System design
+- [Service Communication](docs/architecture/SERVICE_COMMUNICATION_ARCHITECTURE.md) - Inter-service patterns
+- [DDD Architecture](docs/architecture/DDD_ARCHITECTURE_INDEX.md) - Domain-driven design
 
-cd ml-model
-pip install -r requirements.txt
-python main.py
+**Services**
+- [API Reference](docs/services/API_REFERENCE.md) - REST API endpoints
+- [User Service](docs/services/USER_SERVICE_DOCUMENTATION_INDEX.md) - User management
+- [Microservices Guide](docs/services/MICROSERVICES_QUICKSTART.md) - Service overview
 
-cd messaging-service
-mvnw spring-boot:run
-```
+**Security**
+- [JWT Implementation](docs/security/JWT_IMPLEMENTATION_SUMMARY.md) - Authentication
+- [Security Audit](docs/security/SECURITY_AUDIT_SUMMARY.md) - Security review
 
----
+**Frontend**
+- [Frontend Integration](docs/frontend/FRONTEND_INTEGRATION_SUMMARY.md) - Frontend setup
+- [Frontend API Guide](docs/frontend/FRONTEND_API_GUIDE.md) - API usage
 
-## 🧩 IDE Setup: External Libraries (Maven + Python)
+**Implementation Details**
+- [15 Categories](docs/implementation/15_CATEGORIES_IMPLEMENTATION.md) - Content categories
+- [AI/ML Documentation](docs/implementation/AIML_DOCUMENTATION_QUICK_REFERENCE.md) - ML integration
+- [RabbitMQ Setup](docs/implementation/RABBITMQ_IMPLEMENTATION_SUMMARY.md) - Message queue
+- [Webhook Implementation](docs/implementation/WEBHOOK_IMPLEMENTATION_SUMMARY.md) - Webhooks
 
-To make IntelliJ IDEA list all dependencies under External Libraries and recognize each service as a module:
+**Future Plans**
+- [Future Architecture](docs/future/FUTURE_ARCHITECTURE_INDEX.md) - Planned features
+- [Roadmap](docs/future/FUTURE_ARCHITECTURE_COMPLETION.md) - Development roadmap
 
-1) Prefetch dependencies and set up Python venv
+### Documentation Categories
 
-```bash
-# from repo root
-chmod +x scripts/setup-external-libs.sh
-scripts/setup-external-libs.sh        # add --sources to download sources/javadocs
-```
+Browse documentation by category in the `docs/` directory:
 
-2) Import as a single Maven project (recommended)
-- File > Open > select `pom.xml` at the repo root (the aggregator POM)
-- Choose "Open as Project"; IntelliJ will create modules for each service automatically
-- In the Maven tool window, enable Auto-Reload (optional)
+- 📁 **architecture/** - System architecture and design patterns
+- 📁 **deployment/** - Setup, deployment, and Docker guides
+- 📁 **services/** - Service-specific documentation and APIs
+- 📁 **security/** - Security, authentication, and JWT
+- 📁 **frontend/** - Frontend integration and APIs
+- 📁 **implementation/** - Technical implementation details
+- 📁 **testing/** - Testing guides and results
+- 📁 **quick-reference/** - Quick reference cards and cheat sheets
+- 📁 **future/** - Future architecture and roadmap
+- 📁 **status/** - Project status and completion reports
 
-Alternative: Attach POMs manually
-- View > Tool Windows > Maven > + (Attach Maven Project) > add each module's pom.xml
-
-3) Configure Python interpreter for ml-model
-- Settings (Ctrl+Alt+S) > Python Interpreter > gear > Add > Existing env
-- Select `ml-model/.venv/bin/python` and Apply
-
-Verification:
-- Maven: In the Maven tool window, each module shows Dependencies; External Libraries populates
-- Python: External Libraries lists the venv site-packages for ml-model
-
-If modules still don't appear:
-- Right-click the project root > Add Framework Support… > ensure Maven is detected, or
-- Maven tool window > Reimport All Maven Projects, or
-- File > Invalidate Caches / Restart…
-
-Note: Ensure the Python plugin is enabled in IntelliJ IDEA (Ultimate) or use PyCharm for full Python support.
-
----
+See [Complete Documentation Index →](docs/README.md)
 
 ## 🛠️ Technology Stack
 
-### Backend Services
-- **Java 25** with Spring Boot 3.4
-- **Spring Cloud Gateway** for API routing
-- **Netflix Eureka** for service discovery
-- **Spring Security** with JWT
-- **Spring Data JPA** with PostgreSQL
-- **WebSocket** for real-time features
+### Backend Services (Java)
+- Spring Boot 3.x
+- Spring Cloud Gateway
+- Spring Cloud Netflix Eureka
+- Spring Security + JWT
+- Spring Data JPA
+- PostgreSQL
+- MongoDB
 
-### ML & AI
-- **Python 3.12** with FastAPI
-- **PyTorch** for deep learning
-- **scikit-learn** for ML utilities
-- **NumPy** & **Pandas** for data processing
-
-### Storage & Cache
-- **PostgreSQL 16** for structured data
-- **MongoDB** for messaging
-- **MinIO/S3** for media storage
-- **FFmpeg** for video processing
-
-### DevOps
-- **Docker** & **Docker Compose**
-- **Maven** for build management
-- **Git** for version control
-
----
-
-## 📚 API Endpoints
-
-### Authentication
-```
-POST   /api/auth/register
-POST   /api/auth/login
-POST   /api/auth/refresh
-```
-
-### Users
-```
-GET    /api/users/me
-PUT    /api/users/me
-GET    /api/users/{id}
-```
-
-### Media (Reels)
-```
-POST   /api/media/reels
-GET    /api/media/reels
-GET    /api/media/reels/{id}
-DELETE /api/media/reels/{id}
-```
-
-### Feed
-```
-GET    /api/feed
-POST   /api/feed/interactions
-```
-
-### Messaging
-```
-GET    /api/messaging/conversations
-POST   /api/messaging/conversations
-GET    /api/messaging/conversations/{id}
-POST   /api/messaging/conversations/{id}
-```
-
----
-
-## 🎯 Key Features
-
-### Current Implementation
-- ✅ User registration and authentication (JWT + WebAuthn)
-- ✅ Video upload with thumbnail generation
-- ✅ S3-compatible cloud storage
-- ✅ AI-powered feed ranking
-- ✅ Service discovery with Eureka
-- ✅ API Gateway with load balancing
-- ✅ Direct messaging system
-- ✅ Real-time notifications (WebSocket)
-
-### Architecture Highlights
-- **Domain-Driven Design (DDD)** for clean architecture
-- **Event-driven patterns** for loose coupling
-- **Microservices** for scalability
-- **Cloud-native** design principles
-- **Production-ready** error handling and logging
-
----
-
-## 🔮 Future Roadmap
-
-See **[TODO_ROADMAP.md](TODO_ROADMAP.md)** for the complete plan. Key upcoming features:
-
-### Critical Priority
-- 💬 **Comments System** - Nested comments with reactions
-- 👥 **Social Graph** - Follow/unfollow functionality
-- 🔔 **Notifications Service** - Push & in-app notifications
-- 🔍 **Search Service** - Content and user search
-
-### High Priority
-- 📊 **Analytics Service** - User insights and metrics
-- 📖 **Stories Feature** - 24-hour ephemeral content
-- 🛡️ **Content Moderation** - AI-powered moderation
-- 🎯 **Enhanced ML** - Improved recommendation algorithms
+### ML Service (Python)
+- Flask
+- PyTorch
+- Transformers
 
 ### Infrastructure
-- 📨 **Message Queue** - Kafka for event streaming
-- 🚀 **Redis Cache** - Performance optimization
-- ☁️ **Kubernetes** - Container orchestration
-- 📈 **Monitoring** - Prometheus & Grafana
+- Docker & Docker Compose
+- RabbitMQ (Message Queue)
+- Redis (Caching)
+- MinIO (Object Storage - S3 compatible)
 
----
+## 🏃 Development
 
-## 📂 Project Structure
+### Building Individual Services
 
-```
-social-backend/
-├── api-gateway/
-├── eureka-server/
-├── auth-service/
-├── user-service/
-├── media-service/
-├── feed-service/
-├── ml-model/
-├── messaging-service/
-├── content-generator-testing/
-├── content-viewer-testing/
-├── docs/
-└── docker-compose.yml
+```bash
+# Build a specific service
+docker compose build <service-name>
+
+# Example: Build auth-service
+docker compose build auth-service
+
+# Restart a service
+docker compose restart <service-name>
 ```
 
----
+### Local Development
+
+Each service can be run locally for development:
+
+```bash
+cd <service-directory>
+mvn spring-boot:run
+```
+
+Make sure required infrastructure (databases, Redis, RabbitMQ) is running.
+
+## 🗄️ Database Setup
+
+The system uses multiple databases:
+
+- **PostgreSQL** (3 instances)
+  - `authdb` (Port 5432) - Auth Service
+  - `userdb` (Port 5434) - User Service  
+  - `mediadb` (Port 5433) - Media Service
+
+- **MongoDB** (Port 27017) - Messaging Service
+
+All databases are automatically created and initialized via Docker Compose.
+
+## 🔐 Security
+
+- JWT-based authentication
+- API Gateway enforces authentication
+- Service-to-service communication via Eureka
+- Secure password hashing with BCrypt
+
+## 📊 Monitoring
+
+- **Eureka Dashboard** - Service health and registration
+- **Spring Actuator** - Health checks on all services
+- **Docker Health Checks** - Container health monitoring
+
+Access health endpoints:
+```bash
+curl http://localhost:8080/actuator/health  # API Gateway
+curl http://localhost:8084/actuator/health  # Auth Service
+curl http://localhost:8081/actuator/health  # User Service
+```
 
 ## 🧪 Testing
 
-### End-to-End Testing
 ```bash
-cd content-generator-testing
-mvnw spring-boot:run
+# Run tests for all services
+./mvnw test
 
-cd content-viewer-testing
-mvnw spring-boot:run
+# Run tests for specific service
+cd <service-directory>
+mvn test
 ```
 
-### API Testing
-Import Postman collections from each service's `postman/` directory.
+## 📝 API Usage
 
----
-
-## 🔐 Configuration
-
-### Environment Variables
+### Authentication
 
 ```bash
-DATABASE_URL=jdbc:postgresql://localhost:5432/socialdb
-DATABASE_USERNAME=postgres
-DATABASE_PASSWORD=your_password
+# Register
+curl -X POST http://localhost:8080/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{
+    "username": "user@example.com",
+    "password": "password123",
+    "firstName": "John",
+    "lastName": "Doe"
+  }'
 
-S3_ENDPOINT=http://localhost:9000
-S3_ACCESS_KEY=minioadmin
-S3_SECRET_KEY=minioadmin
-S3_BUCKET_NAME=reels
-
-JWT_SECRET=your-secret-key-change-in-production
-JWT_EXPIRATION=86400000
-
-EUREKA_SERVER_URL=http://localhost:8761/eureka/
+# Login
+curl -X POST http://localhost:8080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "username": "user@example.com",
+    "password": "password123"
+  }'
 ```
 
-See **[docs/CREDENTIALS.md](docs/CREDENTIALS.md)** for default development credentials.
+### Using the API
 
----
+```bash
+# Get user profile (with JWT token)
+curl http://localhost:8080/api/users/profile \
+  -H "Authorization: Bearer <your-jwt-token>"
+```
 
-## 📖 Documentation
+## 🐛 Troubleshooting
 
-### Current State
-- **[README.md](README.md)** - This file
-- **Service READMEs** - Each service has its own README
-- **[docs/CREDENTIALS.md](docs/CREDENTIALS.md)** - Access credentials
+### Services not starting
+```bash
+# Check logs
+docker compose logs <service-name>
 
-### Container Orchestration ⭐ NEW
-- **[CONTAINER_ORCHESTRATION_ROADMAP.md](CONTAINER_ORCHESTRATION_ROADMAP.md)** - Complete Docker → Podman → Kubernetes strategy
-- **[CONTAINER_ORCHESTRATION_QUICK_START.md](CONTAINER_ORCHESTRATION_QUICK_START.md)** - Quick reference guide
-- **[DOCKER_README.md](DOCKER_README.md)** - Current Docker setup
-- **[helm/social-backend/](helm/social-backend/)** - Kubernetes Helm charts
+# Check all containers
+docker compose ps
 
-### Future Plans
-- **[TODO_ROADMAP.md](TODO_ROADMAP.md)** - Complete feature roadmap
-- **[docs/FUTURE_ARCHITECTURE_INDEX.md](docs/FUTURE_ARCHITECTURE_INDEX.md)** - Future architecture plans
-- **[docs/future-architecture.mmd](docs/future-architecture.mmd)** - Architecture diagrams
+# Restart all services
+docker compose restart
+```
 
----
+### Database connection issues
+```bash
+# Restart databases
+docker compose restart postgres-auth postgres-user postgres-media mongodb
+
+# Wait for databases to be ready, then restart services
+docker compose restart auth-service user-service media-service messaging-service
+```
+
+### Health check failures
+```bash
+# Check individual service health
+docker inspect <container-name> --format='{{.State.Health.Status}}'
+
+# View health check logs
+docker logs <container-name> 2>&1 | grep health
+```
+
+## 📦 Project Structure
+
+```
+social-media-backend/
+├── api-gateway/           # API Gateway service
+├── auth-service/          # Authentication service
+├── eureka-server/         # Service discovery
+├── feed-service/          # Content feed service
+├── media-service/         # Media management
+├── messaging-service/     # Real-time messaging
+├── user-service/          # User management
+├── ml-model/              # ML recommendation service
+├── docs/                  # Technical documentation
+├── docker-compose.yml     # Docker orchestration
+└── README.md             # This file
+```
 
 ## 🤝 Contributing
 
-This is a college/learning project. Contributions are welcome!
-
 1. Fork the repository
 2. Create a feature branch
-3. Commit your changes
-4. Push to the branch
-5. Open a Pull Request
-
----
+3. Make your changes
+4. Test thoroughly
+5. Submit a pull request
 
 ## 📄 License
 
-This project is for educational purposes.
+[Add your license information here]
+
+## 🔗 Links
+
+- [Full Architecture Documentation](ARCHITECTURE.md)
+- [API Documentation](API_REFERENCE.md)
+- [Docker Guide](DOCKER_DEPLOYMENT.md)
+- [Technical Docs](docs/)
+
+## 💡 Support
+
+For issues and questions:
+1. Check the documentation in `/docs`
+2. Review [GETTING_STARTED.md](GETTING_STARTED.md)
+3. Check Docker logs for errors
+4. Open an issue on the repository
 
 ---
 
-## 🆘 Support
+**Version:** 1.0.0  
+**Last Updated:** December 2025
 
-- Check service-specific READMEs for detailed documentation
-- Review the TODO_ROADMAP.md for planned features
-- Examine the docs/ folder for architecture guides
-
----
-
-**Built with ❤️ using modern microservices architecture**

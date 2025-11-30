@@ -11,13 +11,22 @@ echo "=========================================="
 echo ""
 
 # Check for JDK
-if [ ! -d "/opt/jdk-25" ]; then
-    echo "❌ Error: JDK 25 not found at /opt/jdk-25"
-    echo "Please set JAVA_HOME to your JDK location"
-    exit 1
+if [ -z "$JAVA_HOME" ] || [ ! -d "$JAVA_HOME" ]; then
+    # Try common locations
+    if [ -d "/lib/jvm/jdk-25" ]; then
+        export JAVA_HOME=/lib/jvm/jdk-25
+    elif [ -d "$HOME/.sdkman/candidates/java/current" ]; then
+        export JAVA_HOME=$HOME/.sdkman/candidates/java/current
+    elif [ -d "/opt/jdk-25" ]; then
+        export JAVA_HOME=/opt/jdk-25
+    else
+        echo "❌ Error: JAVA_HOME not set and JDK not found"
+        echo "Please set JAVA_HOME to your JDK location"
+        exit 1
+    fi
 fi
 
-echo "✅ Found JDK 25 at /opt/jdk-25"
+echo "✅ Found JDK at $JAVA_HOME"
 
 # Check for Python
 if ! command -v python3 &> /dev/null; then
@@ -39,8 +48,7 @@ fi
 echo "✅ Maven version: $(mvn --version | head -1)"
 echo ""
 
-# Export variables
-export JAVA_HOME=/opt/jdk-25
+# Export variables (already set above)
 export PATH=$JAVA_HOME/bin:$PATH
 
 # Java services to build

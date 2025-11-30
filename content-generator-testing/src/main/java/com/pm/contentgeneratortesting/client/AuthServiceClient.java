@@ -28,45 +28,56 @@ public class AuthServiceClient {
         this.props = props;
     }
 
-    /**
-     * Login to auth-service and get JWT token
-     *
-     * @param username Username for login
-     * @param password Password for login
-     * @return JWT token
-     */
-    public String login(String username, String password) {
-        String authUrl = buildAuthUrl();
+/**
+ * Login to auth-service and get JWT token and userId
+ *
+ * @param username Username for login
+ * @param password Password for login
+ * @return AuthResponse with token and userId
+ */
+public AuthResponse login(String username, String password) {
+    String authUrl = buildAuthUrl();
 
-        try {
-            Map<String, String> loginRequest = Map.of(
-                "identifier", username,
-                "password", password
-            );
+    try {
+        Map<String, String> loginRequest = Map.of(
+            "identifier", username,
+            "password", password
+        );
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
 
-            HttpEntity<Map<String, String>> request = new HttpEntity<>(loginRequest, headers);
+        HttpEntity<Map<String, String>> request = new HttpEntity<>(loginRequest, headers);
 
-            log.info("Authenticating with auth-service: {}", authUrl);
-            ResponseEntity<Map> response = restTemplate.postForEntity(authUrl, request, Map.class);
+        log.info("Authenticating with auth-service: {}", authUrl);
+        ResponseEntity<Map> response = restTemplate.postForEntity(authUrl, request, Map.class);
 
-            Map<String, Object> body = response.getBody();
-            if (body != null && body.containsKey("token")) {
-                String token = (String) body.get("token");
-                log.info("Successfully authenticated. Token received: {}...",
-                        token.substring(0, Math.min(20, token.length())));
-                return token;
-            } else {
-                log.error("Authentication response missing token");
-                throw new RuntimeException("Authentication failed: no token in response");
+        Map<String, Object> body = response.getBody();
+        if (body != null && body.containsKey("token")) {
+            String token = (String) body.get("token");
+            Integer userId = body.containsKey("userId") ? ((Number) body.get("userId")).intValue() : null;
+
+            log.info("Successfully authenticated. Token received: {}...",
+                    token.substring(0, Math.min(20, token.length())));
+            if (userId != null) {
+                log.info("User ID: {}", userId);
             }
-        } catch (Exception e) {
-            log.error("Authentication failed: {}", e.getMessage());
-            throw new RuntimeException("Failed to authenticate with auth-service", e);
+
+            return new AuthResponse(token, userId);
+        } else {
+            log.error("Authentication response missing token");
+            throw new RuntimeException("Authentication failed: no token in response");
         }
+    } catch (Exception e) {
+        log.error("Authentication failed: {}", e.getMessage());
+        throw new RuntimeException("Failed to authenticate with auth-service", e);
     }
+}
+
+/**
+ * Authentication response containing token and userId
+ */
+public record AuthResponse(String token, Integer userId) {}
 
     private String buildAuthUrl() {
         String baseUrl = props.isUseGateway()

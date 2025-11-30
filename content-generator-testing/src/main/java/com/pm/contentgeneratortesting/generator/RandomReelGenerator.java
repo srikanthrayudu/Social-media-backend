@@ -53,7 +53,14 @@ public class RandomReelGenerator {
     }
 
     public Payload next() throws IOException {
-        String creatorId = "user-" + (1000 + rnd.nextInt(9000));
+        return next(null);
+    }
+
+    public Payload next(String creatorId) throws IOException {
+        // Use provided creatorId or generate random one if not provided
+        String actualCreatorId = (creatorId != null && !creatorId.isBlank())
+            ? creatorId
+            : "user-" + (1000 + rnd.nextInt(9000));
 
         // Select 1-2 categories from the 15 available
         List<String> categories = new ArrayList<>();
@@ -105,7 +112,7 @@ public class RandomReelGenerator {
             Files.deleteIfExists(videoPath);
         }
 
-        return new Payload(bytes, filename, creatorId, title, description,
+        return new Payload(bytes, filename, actualCreatorId, title, description,
                           hashtags, tags, categories, language, visibility, location);
     }
 

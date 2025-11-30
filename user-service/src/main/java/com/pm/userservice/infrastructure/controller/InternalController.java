@@ -55,5 +55,52 @@ public class InternalController {
             throw e;
         }
     }
+
+    /**
+     * Check if a user exists by ID.
+     * Used by other services (e.g., media-service) to validate creator IDs.
+     *
+     * @param userId The user ID to check
+     * @return true if user exists and is active, false otherwise
+     */
+    @GetMapping("/users/{userId}/exists")
+    @Operation(summary = "Check if user exists (Internal API)")
+    public ResponseEntity<Boolean> userExists(@PathVariable Long userId) {
+        log.debug("🔍 Checking if user exists: {}", userId);
+        boolean exists = userService.exists(userId);
+        log.debug("User {} exists: {}", userId, exists);
+        return ResponseEntity.ok(exists);
+    }
+
+    /**
+     * Get user's upload quota information.
+     * Used by media-service to check if user can upload more content.
+     *
+     * @param userId The user ID
+     * @return UserQuotaDTO with quota information
+     */
+    @GetMapping("/users/{userId}/quota")
+    @Operation(summary = "Get user upload quota (Internal API)")
+    public ResponseEntity<UserQuotaDTO> getUserQuota(@PathVariable Long userId) {
+        log.debug("📊 Fetching quota for user: {}", userId);
+        UserQuotaDTO quota = userService.getUserQuota(userId);
+        return ResponseEntity.ok(quota);
+    }
+
+    /**
+     * Get user profile by ID.
+     * Used by other services to enrich data with user information.
+     *
+     * @param userId The user ID
+     * @return UserResponse with user details
+     */
+    @GetMapping("/users/{userId}")
+    @Operation(summary = "Get user by ID (Internal API)")
+    public ResponseEntity<UserDtos.UserResponse> getUser(@PathVariable Long userId) {
+        log.debug("👤 Fetching user profile: {}", userId);
+        UserDtos.UserResponse user = userService.findById(userId);
+        return ResponseEntity.ok(user);
+    }
 }
+
 

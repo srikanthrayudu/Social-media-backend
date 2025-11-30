@@ -5,6 +5,11 @@ package com.pm.authservice.infrastructure.webhook;
  */
 public enum AuthEventType {
     /**
+     * New user registered (needs to be synced to other services)
+     */
+    USER_REGISTERED,
+
+    /**
      * User account was deleted (GDPR compliance)
      */
     USER_DELETED,

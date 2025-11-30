@@ -234,5 +234,38 @@ public class UserService {
                 u.getUpdatedAt()
         );
     }
+
+    /**
+     * Check if user exists by ID
+     */
+    public boolean exists(Long userId) {
+        return userRepository.existsById(userId);
+    }
+
+    /**
+     * Find user by ID
+     */
+    public UserDtos.UserResponse findById(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("User not found: " + userId));
+        return toResponse(user);
+    }
+
+    /**
+     * Get user upload quota information
+     * Returns default quota for now - can be enhanced with actual quota tracking
+     */
+    public com.pm.userservice.infrastructure.controller.UserQuotaDTO getUserQuota(Long userId) {
+        // Verify user exists
+        if (!userRepository.existsById(userId)) {
+            throw new NotFoundException("User not found: " + userId);
+        }
+
+        // Return default quota (can be enhanced with actual quota tracking)
+        com.pm.userservice.infrastructure.controller.UserQuotaDTO quota =
+            new com.pm.userservice.infrastructure.controller.UserQuotaDTO();
+        quota.setUserId(userId);
+        return quota;
+    }
 }
 

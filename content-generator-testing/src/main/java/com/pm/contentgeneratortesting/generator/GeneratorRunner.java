@@ -55,6 +55,9 @@ public class GeneratorRunner implements CommandLineRunner {
             log.info("   All {} reels will reference the same video file", props.getCount());
         }
 
+        // Authenticate and get creator ID
+        String actualCreatorId = null;
+
         if (props.isUseGateway()) {
             log.info("Using API Gateway: {}", props.getGatewayBaseUrl());
 
@@ -63,11 +66,18 @@ public class GeneratorRunner implements CommandLineRunner {
                 log.info("Authenticating with auth-service...");
                 try {
                     log.info("Logging in with credentials: username={}", props.getAuthUsername());
-                    String token = authClient.login(props.getAuthUsername(), props.getAuthPassword());
+                    var authResponse = authClient.login(props.getAuthUsername(), props.getAuthPassword());
 
                     // Set the token for use in uploads
-                    props.setJwtToken(token);
-                    log.info("✅ Authentication successful! JWT token obtained.");
+                    props.setJwtToken(authResponse.token());
+
+                    // Use the authenticated user's ID as creatorId
+                    if (authResponse.userId() != null) {
+                        actualCreatorId = String.valueOf(authResponse.userId());
+                        log.info("✅ Authentication successful! JWT token obtained. Using creatorId: {}", actualCreatorId);
+                    } else {
+                        log.info("✅ Authentication successful! JWT token obtained.");
+                    }
                 } catch (Exception e) {
                     log.error("❌ Authentication failed: {}", e.getMessage());
 
@@ -110,6 +120,7 @@ public class GeneratorRunner implements CommandLineRunner {
 
             final byte[] sharedSampleBytes = sampleBytes;
             final String sharedSampleFilename = sampleFilename;
+            final String finalCreatorId = actualCreatorId;
 
             for (String cat : categories) {
                 log.info("-- Category: {} --", cat);
@@ -118,7 +129,7 @@ public class GeneratorRunner implements CommandLineRunner {
                 for (int i = 0; i < perCat; i++) {
                     futures.add(pool.submit(() -> {
                         try {
-                            RandomReelGenerator.Payload p = generator.next();
+                            RandomReelGenerator.Payload p = generator.next(finalCreatorId);
                             // Override categoryBoxes with the requested category
                             List<String> cats = List.of(cat);
 
@@ -170,10 +181,12 @@ public class GeneratorRunner implements CommandLineRunner {
         ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, props.getConcurrent()));
         List<Future<?>> futures = new ArrayList<>();
 
+        final String finalCreatorId = actualCreatorId;
+
         for (int i = 0; i < props.getCount(); i++) {
             futures.add(pool.submit(() -> {
                 try {
-                    RandomReelGenerator.Payload p = generator.next();
+                    RandomReelGenerator.Payload p = generator.next(finalCreatorId);
 
                     // Check if reuse video URL mode is enabled
                     if (props.isReuseVideoUrl()) {

@@ -7,12 +7,13 @@ spring:
     name: api-gateway
   cloud:
     gateway:
-      mvc:
-        discovery:
-          locator:
-            enabled: true
-            lower-case-service-id: true
-        routes:
+      server:
+        webmvc:
+          discovery:
+            locator:
+              enabled: true
+              lower-case-service-id: true
+          routes:
           - id: auth-service
             uri: lb://auth-service
             predicates:
