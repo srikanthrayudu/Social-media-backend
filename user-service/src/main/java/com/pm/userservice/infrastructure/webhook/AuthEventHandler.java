@@ -86,15 +86,16 @@ public class AuthEventHandler {
             }
 
             // Create user via UserService
-            UserDtos.CreateUserRequest userRequest = new UserDtos.CreateUserRequest();
-            userRequest.id = Long.parseLong(userId);
-            userRequest.username = username;
-            userRequest.email = email;
-            userRequest.name = name;
-            userRequest.avatarUrl = null;
-            userRequest.demoUser = false;
+            UserDtos.CreateUserRequest userRequest = new UserDtos.CreateUserRequest(
+                Long.parseLong(userId),  // id
+                name,                     // name
+                email,                    // email
+                username,                 // username
+                null,                     // avatarUrl
+                false                     // demoUser
+            );
 
-            UserDtos.UserResponse userResponse = userService.create(userRequest);
+            UserDtos.UserResponse userResponse = UserService.toUserResponse(userService.create(userRequest));
 
             log.info("✅ User {} successfully created in user-service via webhook (ID: {})",
                     username, userResponse.id());

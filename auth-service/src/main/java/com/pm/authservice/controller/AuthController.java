@@ -20,7 +20,8 @@ import java.security.Principal;
 import java.util.*;
 
 @RestController
-@RequestMapping("/api/auth")
+// Primary internal API base (gateway forwards /api/v1 -> /v1 via StripPrefix=1)
+@RequestMapping("/v1/auth")
 public class AuthController {
 
     private final AuthService authService;

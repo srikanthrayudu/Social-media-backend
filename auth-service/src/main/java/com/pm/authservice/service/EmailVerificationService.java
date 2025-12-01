@@ -1,6 +1,5 @@
 package com.pm.authservice.service;
 
-import com.pm.authservice.model.AppUser;
 import com.pm.authservice.model.AuthUser;
 import com.pm.authservice.model.EmailVerificationToken;
 import com.pm.authservice.repository.AppUserRepository;
@@ -48,7 +47,7 @@ public class EmailVerificationService {
         evt = tokenRepo.save(evt);
 
         String base = appBaseUrl == null ? "" : appBaseUrl;
-        String link = base + "/api/auth/verify-email?token=" + evt.getToken();
+        String link = base + "/v1/auth/verify-email?token=" + evt.getToken();
         log.info("Verification link for {}: {}", email, link);
     }
 

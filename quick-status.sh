@@ -1,0 +1,13 @@
+#!/bin/bash
+echo "=== Podman Containers Status ==="
+podman ps --format "table {{.Names}}\t{{.Status}}" | grep -E "NAME|postgres|redis|mongo|minio|rabbit|eureka|gateway|auth|user|media|feed|messaging|ml"
+echo ""
+echo "=== Service Health Checks ==="
+echo -n "Eureka (8761): " && curl -s -o /dev/null -w "%{http_code}" http://localhost:8761 2>/dev/null || echo "DOWN"
+echo -n "API Gateway (8080): " && curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/actuator/health 2>/dev/null || echo "DOWN"
+echo -n "Auth Service (8084): " && curl -s -o /dev/null -w "%{http_code}" http://localhost:8084/actuator/health 2>/dev/null || echo "DOWN"
+echo -n "User Service (8081): " && curl -s -o /dev/null -w "%{http_code}" http://localhost:8081/actuator/health 2>/dev/null || echo "DOWN"
+echo -n "Media Service (8082): " && curl -s -o /dev/null -w "%{http_code}" http://localhost:8082/actuator/health 2>/dev/null || echo "DOWN"
+echo -n "Feed Service (8083): " && curl -s -o /dev/null -w "%{http_code}" http://localhost:8083/actuator/health 2>/dev/null || echo "DOWN"
+echo -n "Messaging Service (8087): " && curl -s -o /dev/null -w "%{http_code}" http://localhost:8087/actuator/health 2>/dev/null || echo "DOWN"
+echo -n "ML Model (5000): " && curl -s -o /dev/null -w "%{http_code}" http://localhost:5000/health 2>/dev/null || echo "DOWN"

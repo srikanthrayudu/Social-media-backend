@@ -1,0 +1,23 @@
+[Unit]
+Description=Social Backend - Eureka Server
+Wants=social-network.network
+After=social-network.network
+
+# Datastores should be started before Eureka
+Wants=social-postgres-auth.service social-postgres-media.service social-postgres-user.service social-redis.service social-mongodb.service social-rabbitmq.service social-minio.service
+After=social-postgres-auth.service social-postgres-media.service social-postgres-user.service social-redis.service social-mongodb.service social-rabbitmq.service social-minio.service
+
+[Container]
+ContainerName=eureka-server
+Network=social-network
+PublishPort=8761:8761
+Environment=SPRING_PROFILES_ACTIVE=docker
+
+# Build image locally from this repo
+Build=./eureka-server
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=social-backend.target

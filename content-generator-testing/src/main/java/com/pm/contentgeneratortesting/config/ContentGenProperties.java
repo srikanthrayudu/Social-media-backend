@@ -2,7 +2,6 @@ package com.pm.contentgeneratortesting.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "contentgen")
 public class ContentGenProperties {
@@ -26,8 +25,8 @@ public class ContentGenProperties {
     // Auth-service configuration
     private String authServiceUrl = "http://localhost:8084";  // Direct auth-service URL
     private boolean authenticateFirst = true;  // Authenticate before uploading
-    private String authUsername = "demo";  // Username for authentication
-    private String authPassword = "demo";  // Password for authentication
+    private String authUsername = "testuser";  // Username for authentication
+    private String authPassword = "Test@9Secure!";  // Password for authentication
 
     // Seed-by-category configuration (optional)
     private String seedCategories = ""; // CSV; empty disables

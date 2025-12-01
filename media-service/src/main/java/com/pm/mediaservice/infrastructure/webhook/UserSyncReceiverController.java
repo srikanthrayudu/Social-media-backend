@@ -133,5 +133,12 @@ public class UserSyncReceiverController {
     public Map<String, Object> getCachedUser(String userId) {
         return userCache.get(userId);
     }
+
+    /**
+     * Directly handle user sync event (called internally from AuthEventHandler)
+     */
+    public void handleUserSyncEventDirectly(UserSyncEventPayload event) {
+        handleEvent(event);
+    }
 }
 

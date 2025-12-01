@@ -1,0 +1,52 @@
+---
+config:
+  theme: base
+  themeVariables:
+    actorBkg: '#6366f1'
+    actorTextColor: '#fff'
+    signalColor: '#64748b'
+    sequenceNumberColor: '#fff'
+---
+sequenceDiagram
+    autonumber
+
+    participant Client as 📱 Client App
+    participant Gateway as 🌐 API Gateway
+    participant Feed as 🎬 Feed Service
+    participant User as 👥 User Service
+    participant Media as 📸 Media Service
+    participant ML as 🐍 ML Model
+
+    Client->>Gateway: GET /feed?count=20
+    Gateway->>Feed: Forward request
+
+    Note over Feed: Step 1: Fetch User Metadata
+    Feed->>User: GET /users/{id}/categories
+    User-->>Feed: { userId, categoryWeights }
+
+    Note over Feed: Step 2: Fetch Reel Metadata by Category
+    loop For each category (15 categories)
+        Feed->>Media: GET /media/reels?category=X&size=100
+        Media-->>Feed: [Reels with static + interaction metadata]
+    end
+
+    Note over Feed: Step 3 & 4: Batch Processing & ML Ranking
+    loop For each category (sequential)
+        Note over Feed: Split into batches of 50
+        loop For each batch
+            Feed->>ML: POST /rank/batch
+            Note right of ML: { category, reels, boxParams,<br/>batchNumber, totalBatches }
+            ML-->>Feed: { ranked_reels with scores }
+        end
+        Note over Feed: Merge batch results for category
+    end
+
+    Note over Feed: Step 5: Weight-based Selection
+    Note over Feed: Calculate allocation per category<br/>based on user's category weights<br/>Example: Tech=30%, Music=25%, Sports=20%...
+
+    Note over Feed: Step 6: Build MIXED Global Feed
+    Note over Feed: 🔀 INTERLEAVE reels from all categories<br/>Using weighted round-robin mixing:<br/>[Tech, Music, Sports, Tech, Music, Gaming...]<br/>NOT grouped: [Tech,Tech,Tech,Music,Music...]
+
+    Feed-->>Gateway: [Final MIXED ranked feed]
+    Gateway-->>Client: [Personalized interleaved feed]
+

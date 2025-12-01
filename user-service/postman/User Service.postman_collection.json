@@ -2,12 +2,12 @@
   "info": {
     "_postman_id": "6b3dd2c6-0f1c-4b5c-9f9e-0a2f8c3f9c1a",
     "name": "User Service",
-    "description": "User management - profiles, preferences, settings, accounts, categories",
+    "description": "User management - profiles, preferences, settings, accounts, categories (API v1)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "version": "2.0.0"
+    "version": "3.1.0"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:8081", "type": "string" },
+    { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
     { "key": "token", "value": "", "type": "string" },
     { "key": "userId", "value": "1", "type": "string" },
     { "key": "username", "value": "testuser", "type": "string" }
@@ -25,78 +25,41 @@
   "item": [
     {
       "name": "Users",
+      "description": "Admin/Internal user management APIs. For public profile access, use Profiles section instead.",
       "item": [
         {
-          "name": "Create User",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "pm.test('Status 201 Created', function() {",
-                  "    pm.response.to.have.status(201);",
-                  "});",
-                  "",
-                  "if (pm.response.code === 201) {",
-                  "    var json = pm.response.json();",
-                  "    if (json.id) {",
-                  "        pm.collectionVariables.set('userId', json.id);",
-                  "    }",
-                  "}"
-                ],
-                "type": "text/javascript"
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"username\": \"{{username}}\",\n  \"email\": \"{{username}}@example.com\",\n  \"displayName\": \"Test User\"\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/users",
-              "host": ["{{baseUrl}}"],
-              "path": ["users"]
-            }
-          }
-        },
-        {
-          "name": "Get User",
+          "name": "Get All Users (Admin)",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}",
+              "raw": "{{baseUrl}}/api/v1/users",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}"]
+              "path": ["api", "v1", "users"]
             }
           }
         },
         {
-          "name": "Update User",
+          "name": "Get User by Email (Internal)",
           "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"displayName\": \"Updated Name\",\n  \"bio\": \"Updated bio\"\n}"
-            },
+            "method": "GET",
+            "header": [],
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}",
+              "raw": "{{baseUrl}}/api/v1/users/email/test@example.com",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}"]
+              "path": ["api", "v1", "users", "email", "test@example.com"]
+            }
+          }
+        },
+        {
+          "name": "Get User by Username (Internal)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/users/username/{{username}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "users", "username", "{{username}}"]
             }
           }
         },
@@ -106,9 +69,9 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/preferences",
+              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/preferences",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "preferences"]
+              "path": ["api", "v1", "users", "{{userId}}", "preferences"]
             }
           }
         },
@@ -127,9 +90,9 @@
               "raw": "{\n  \"language\": \"en\",\n  \"notificationsEnabled\": true,\n  \"theme\": \"dark\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/preferences",
+              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/preferences",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "preferences"]
+              "path": ["api", "v1", "users", "{{userId}}", "preferences"]
             }
           }
         },
@@ -139,9 +102,9 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/priority",
+              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/priority",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "priority"]
+              "path": ["api", "v1", "users", "{{userId}}", "priority"]
             }
           }
         },
@@ -160,9 +123,9 @@
               "raw": "{\n  \"priorityList\": [\"Technology\", \"Sports\", \"Music\"]\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/priority",
+              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/priority",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "priority"]
+              "path": ["api", "v1", "users", "{{userId}}", "priority"]
             }
           }
         },
@@ -172,9 +135,9 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/categories",
+              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/categories",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "categories"]
+              "path": ["api", "v1", "users", "{{userId}}", "categories"]
             }
           }
         },
@@ -193,9 +156,9 @@
               "raw": "{\n  \"categoryWeights\": {\n    \"Technology\": 0.8,\n    \"Sports\": 0.6,\n    \"Music\": 0.4\n  },\n  \"replace\": false\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/categories",
+              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/categories",
               "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "categories"]
+              "path": ["api", "v1", "users", "{{userId}}", "categories"]
             }
           }
         }
@@ -210,9 +173,9 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/profiles/{{userId}}",
+              "raw": "{{baseUrl}}/api/v1/profiles/{{userId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["profiles", "{{userId}}"]
+              "path": ["api", "v1", "profiles", "{{userId}}"]
             }
           }
         },
@@ -222,9 +185,9 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/profiles/username/{{username}}",
+              "raw": "{{baseUrl}}/api/v1/profiles/username/{{username}}",
               "host": ["{{baseUrl}}"],
-              "path": ["profiles", "username", "{{username}}"]
+              "path": ["api", "v1", "profiles", "username", "{{username}}"]
             }
           }
         },
@@ -243,9 +206,9 @@
               "raw": "{\n  \"bio\": \"Updated bio\",\n  \"avatarUrl\": \"https://example.com/avatar.jpg\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/profiles/{{userId}}",
+              "raw": "{{baseUrl}}/api/v1/profiles/{{userId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["profiles", "{{userId}}"]
+              "path": ["api", "v1", "profiles", "{{userId}}"]
             }
           }
         }
@@ -269,9 +232,9 @@
               "raw": "{\n  \"email\": \"newuser@example.com\",\n  \"username\": \"newuser\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/accounts",
+              "raw": "{{baseUrl}}/api/v1/accounts",
               "host": ["{{baseUrl}}"],
-              "path": ["accounts"]
+              "path": ["api", "v1", "accounts"]
             }
           }
         },
@@ -281,9 +244,9 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/accounts/{{userId}}",
+              "raw": "{{baseUrl}}/api/v1/accounts/{{userId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["accounts", "{{userId}}"]
+              "path": ["api", "v1", "accounts", "{{userId}}"]
             }
           }
         },
@@ -293,9 +256,9 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/accounts/email/test@example.com",
+              "raw": "{{baseUrl}}/api/v1/accounts/email/test@example.com",
               "host": ["{{baseUrl}}"],
-              "path": ["accounts", "email", "test@example.com"]
+              "path": ["api", "v1", "accounts", "email", "test@example.com"]
             }
           }
         },
@@ -314,9 +277,9 @@
               "raw": "{\n  \"email\": \"updated@example.com\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/accounts/{{userId}}",
+              "raw": "{{baseUrl}}/api/v1/accounts/{{userId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["accounts", "{{userId}}"]
+              "path": ["api", "v1", "accounts", "{{userId}}"]
             }
           }
         }
@@ -331,9 +294,9 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/users/{{userId}}/settings",
+              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/settings",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "users", "{{userId}}", "settings"]
+              "path": ["api", "v1", "users", "{{userId}}", "settings"]
             }
           }
         },
@@ -352,9 +315,9 @@
               "raw": "{\n  \"language\": \"en\",\n  \"timezone\": \"UTC\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/api/users/{{userId}}/settings/account",
+              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/settings/account",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "users", "{{userId}}", "settings", "account"]
+              "path": ["api", "v1", "users", "{{userId}}", "settings", "account"]
             }
           }
         },
@@ -373,9 +336,9 @@
               "raw": "{\n  \"profileVisibility\": \"PUBLIC\",\n  \"showEmail\": false\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/api/users/{{userId}}/settings/privacy",
+              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/settings/privacy",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "users", "{{userId}}", "settings", "privacy"]
+              "path": ["api", "v1", "users", "{{userId}}", "settings", "privacy"]
             }
           }
         },
@@ -394,9 +357,9 @@
               "raw": "{\n  \"twoFactorEnabled\": true\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/api/users/{{userId}}/settings/security",
+              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/settings/security",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "users", "{{userId}}", "settings", "security"]
+              "path": ["api", "v1", "users", "{{userId}}", "settings", "security"]
             }
           }
         },
@@ -415,9 +378,9 @@
               "raw": "{\n  \"emailNotifications\": true,\n  \"pushNotifications\": true\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/api/users/{{userId}}/settings/notifications",
+              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/settings/notifications",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "users", "{{userId}}", "settings", "notifications"]
+              "path": ["api", "v1", "users", "{{userId}}", "settings", "notifications"]
             }
           }
         },
@@ -436,9 +399,9 @@
               "raw": "{\n  \"theme\": \"dark\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/api/users/{{userId}}/settings/theme",
+              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/settings/theme",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "users", "{{userId}}", "settings", "theme"]
+              "path": ["api", "v1", "users", "{{userId}}", "settings", "theme"]
             }
           }
         },
@@ -457,9 +420,9 @@
               "raw": "{\n  \"userIdToBlock\": 2\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/api/users/{{userId}}/settings/privacy/block",
+              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/settings/privacy/block",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "users", "{{userId}}", "settings", "privacy", "block"]
+              "path": ["api", "v1", "users", "{{userId}}", "settings", "privacy", "block"]
             }
           }
         },
@@ -469,9 +432,9 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/users/{{userId}}/settings/privacy/block/2",
+              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/settings/privacy/block/2",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "users", "{{userId}}", "settings", "privacy", "block", "2"]
+              "path": ["api", "v1", "users", "{{userId}}", "settings", "privacy", "block", "2"]
             }
           }
         },
@@ -490,9 +453,9 @@
               "raw": "{\n  \"userIdToRestrict\": 3\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/api/users/{{userId}}/settings/privacy/restrict",
+              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/settings/privacy/restrict",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "users", "{{userId}}", "settings", "privacy", "restrict"]
+              "path": ["api", "v1", "users", "{{userId}}", "settings", "privacy", "restrict"]
             }
           }
         },
@@ -502,80 +465,9 @@
             "method": "DELETE",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/users/{{userId}}/settings/privacy/restrict/3",
+              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/settings/privacy/restrict/3",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "users", "{{userId}}", "settings", "privacy", "restrict", "3"]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Preferences (Alternate API)",
-      "item": [
-        {
-          "name": "Get Preferences",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/preferences",
-              "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "preferences"]
-            }
-          }
-        },
-        {
-          "name": "Update Preferences",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"language\": \"en\",\n  \"theme\": \"dark\",\n  \"notificationsEnabled\": true\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/preferences",
-              "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "preferences"]
-            }
-          }
-        },
-        {
-          "name": "Get Category Weights Only",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/preferences/categories",
-              "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "preferences", "categories"]
-            }
-          }
-        },
-        {
-          "name": "Update Category Weights Only",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"categoryWeights\": {\n    \"Technology\": 0.9,\n    \"Gaming\": 0.7\n  },\n  \"replace\": false\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/users/{{userId}}/preferences/categories",
-              "host": ["{{baseUrl}}"],
-              "path": ["users", "{{userId}}", "preferences", "categories"]
+              "path": ["api", "v1", "users", "{{userId}}", "settings", "privacy", "restrict", "3"]
             }
           }
         }
@@ -583,4 +475,3 @@
     }
   ]
 }
-

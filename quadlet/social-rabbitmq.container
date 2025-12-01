@@ -1,0 +1,21 @@
+[Unit]
+Description=Social Backend - RabbitMQ
+Wants=social-network.network
+After=social-network.network
+
+[Container]
+ContainerName=rabbitmq
+Image=rabbitmq:3-management-alpine
+Network=social-network
+PublishPort=5672:5672
+PublishPort=15672:15672
+Environment=RABBITMQ_DEFAULT_USER=guest
+Environment=RABBITMQ_DEFAULT_PASS=guest
+Volume=rabbitmq-data:/var/lib/rabbitmq
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=social-backend.target
+

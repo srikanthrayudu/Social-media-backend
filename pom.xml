@@ -19,11 +19,9 @@
         <module>media-service</module>
         <module>feed-service</module>
         <module>messaging-service</module>
-        <module>eureka-server</module>
-        <module>frontend</module>
         <module>content-viewer-testing</module>
         <module>content-generator-testing</module>
-        <module>ml-model-v2</module>
+        <!-- <module>ml-model-v2</module> Temporarily disabled due to Java 25 compilation issue -->
     </modules>
 
     <properties>

@@ -76,7 +76,10 @@ public class GeneratorRunner implements CommandLineRunner {
                         actualCreatorId = String.valueOf(authResponse.userId());
                         log.info("✅ Authentication successful! JWT token obtained. Using creatorId: {}", actualCreatorId);
                     } else {
+                        // Fallback: use username as creatorId
+                        actualCreatorId = props.getAuthUsername();
                         log.info("✅ Authentication successful! JWT token obtained.");
+                        log.warn("⚠️  User ID not in auth response. Using username as creatorId: {}", actualCreatorId);
                     }
                 } catch (Exception e) {
                     log.error("❌ Authentication failed: {}", e.getMessage());

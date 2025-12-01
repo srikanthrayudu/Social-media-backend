@@ -2,31 +2,307 @@
 
 A scalable social media platform backend built with Spring Boot microservices, featuring AI-powered content recommendations, real-time messaging, and media management.
 
+[![Java](https://img.shields.io/badge/Java-25-orange.svg)](https://openjdk.org/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.6-brightgreen.svg)](https://spring.io/projects/spring-boot)
+[![Docker](https://img.shields.io/badge/Docker-Enabled-blue.svg)](https://www.docker.com/)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+## 📋 Table of Contents
+
+- [Architecture](#-architecture)
+- [Quick Start](#-quick-start)
+- [Services](#-services)
+- [Documentation](#-documentation)
+- [Development](#-development)
+- [Deployment](#-deployment)
+- [Security](#-security)
+- [Monitoring](#-monitoring)
+
+---
+
 ## 🏗️ Architecture
 
-- **API Gateway** (Port 8080) - Routes all client requests
-- **Eureka Server** (Port 8761) - Service discovery
-- **Auth Service** (Port 8084) - Authentication & JWT
-- **User Service** (Port 8081) - User management
-- **Media Service** (Port 8082) - Media uploads & storage
-- **Feed Service** (Port 8083) - Content feed & recommendations
-- **Messaging Service** (Port 8087) - Real-time chat
-- **ML Model** (Port 5000) - AI recommendations (Python/Flask)
+### Microservices Stack
+
+| Service | Port | Purpose | Database | Status |
+|---------|------|---------|----------|--------|
+| **API Gateway** | 8080 | Routes & Load Balancing | - | ✅ Production Ready |
+| **Eureka Server** | 8761 | Service Discovery | - | ✅ Production Ready |
+| **Auth Service** | 8084 | Authentication & JWT | PostgreSQL (authdb) | ✅ Production Ready |
+| **User Service** | 8081 | User Management | PostgreSQL (userdb) | ✅ Production Ready |
+| **Media Service** | 8082 | Media Upload & Storage | PostgreSQL (mediadb) | ⚠️ Needs Migration |
+| **Feed Service** | 8083 | Content Feed & Recommendations | PostgreSQL (feeddb) | ✅ Production Ready |
+| **Messaging Service** | 8087 | Real-time Chat | PostgreSQL (messagingdb) | ✅ Production Ready |
+| **ML Model** | 5000 | AI Recommendations | - | ✅ Production Ready |
+
+### Infrastructure
+
+| Component | Port | Purpose | Status |
+|-----------|------|---------|--------|
+| **MinIO** | 9000, 9001 | S3-Compatible Object Storage | ✅ Running |
+| **Redis** | 6379 | Caching & Session Management | ✅ Running |
+| **RabbitMQ** | 5672, 15672 | Message Queue | ✅ Running |
+| **PostgreSQL** | 5432-5436 | Relational Databases | ✅ Running |
+
+---
 
 ## 🚀 Quick Start
 
 ### Prerequisites
-- Docker & Docker Compose
-- Java 25 (for local development)
-- Maven 3.9+ (for local development)
 
-### Build and Run
+- **Docker** & **Docker Compose** (required)
+- **Java 25** (for local development)
+- **Maven 3.9+** (for local development)
+- **Node.js 18+** (for frontend development)
+
+### Method 1: Docker Compose (Recommended)
+
+```bash
+# 1. Clone the repository
+git clone <repository-url>
+cd social-media-backend
+
+# 2. Start all services
+docker-compose up -d
+
+# 3. Wait for services to initialize (30-60 seconds)
+docker-compose logs -f
+
+# 4. Verify services are healthy
+curl http://localhost:8761  # Eureka Dashboard
+```
+
+### Method 2: With Demo User Setup
+
+```bash
+# One-command startup with automatic demo user
+./scripts/startup-with-demo.sh
+```
+
+This automatically:
+- ✅ Starts all microservices
+- ✅ Creates demo user: `demo_user / demo123`
+- ✅ Syncs across all services
+- ✅ Generates JWT token
+
+**Demo Credentials:**
+```
+Username: demo_user
+Password: demo123
+Email:    demo_user@example.com
+```
+
+### Access Points
+
+| Service | URL | Credentials |
+|---------|-----|-------------|
+| **API Gateway** | http://localhost:8080 | - |
+| **Eureka Dashboard** | http://localhost:8761 | - |
+| **RabbitMQ Console** | http://localhost:15672 | guest / guest |
+| **MinIO Console** | http://localhost:9001 | minioadmin / minioadmin |
+| **Swagger UI** | http://localhost:8080/swagger-ui.html | - |
+
+---
+
+## 📦 Services
+
+### 1. API Gateway (Port 8080)
+
+Entry point for all client requests. Handles routing, load balancing, and rate limiting.
+
+**Endpoints:**
+```
+/auth/**        → Auth Service
+/users/**       → User Service
+/media/**       → Media Service
+/feed/**        → Feed Service
+/messages/**    → Messaging Service
+```
+
+### 2. Auth Service (Port 8084)
+
+Manages authentication, JWT tokens, and user sessions.
+
+**Key Features:**
+- JWT-based authentication
+- Password encryption (BCrypt)
+- Token refresh mechanism
+- User sync webhooks
+
+**API:**
+```bash
+# Register
+POST /auth/register
+{
+  "username": "johndoe",
+  "email": "john@example.com",
+  "password": "SecurePass123"
+}
+
+# Login
+POST /auth/login
+{
+  "username": "johndoe",
+  "password": "SecurePass123"
+}
+```
+
+### 3. User Service (Port 8081)
+
+User profile management, quotas, and preferences.
+
+**Key Features:**
+- Profile CRUD operations
+- Upload quota management
+- User verification
+- Webhook integration
+
+### 4. Media Service (Port 8082)
+
+Video/image upload, processing, and storage.
+
+**Key Features:**
+- Multipart file upload
+- Automatic thumbnail generation
+- MinIO (S3-compatible) storage
+- Quota validation
+- **Security:** Creator ID from JWT (cannot be forged)
+
+**API:**
+```bash
+# Upload video (secure - creator ID from JWT)
+POST /media/reels
+Content-Type: multipart/form-data
+Authorization: Bearer <JWT>
+
+file: video.mp4
+title: "My Video"
+description: "Description"
+```
+
+**⚠️ Action Required:**
+```bash
+# Apply database migration for enhanced tracking
+./scripts/apply-media-migration.sh
+```
+
+### 5. Feed Service (Port 8083)
+
+Content feed generation with AI-powered recommendations.
+
+**Key Features:**
+- Personalized feed
+- ML-based recommendations
+- Trending content
+- Category filtering
+
+### 6. Messaging Service (Port 8087)
+
+Real-time chat and messaging.
+
+**Key Features:**
+- One-to-one messaging
+- Message history
+- Read receipts
+- Pagination support
+
+### 7. ML Model (Port 5000)
+
+Python/Flask service for AI recommendations.
+
+**Key Features:**
+- Content-based filtering
+- Collaborative filtering
+- Real-time predictions
+
+---
+
+## 📚 Documentation
+
+### Active Documentation
+
+Located in `docs/active/`:
+
+- **[Authentication Testing Guide](docs/active/AUTHENTICATION_TESTING_GUIDE.md)** - API testing examples
+- **[Demo Credentials](docs/active/DEMO_CREDENTIALS.md)** - Default user setup
+- **[Media Service Analysis](docs/active/MEDIA_SERVICE_COMPLETE_ANALYSIS.md)** - Media service deep dive
+- **[Upload Security Fix](docs/active/UPLOAD_SECURITY_FIX_COMPLETE.md)** - Security improvements
+- **[Creator Tracking](docs/active/CREATOR_TRACKING_CONFIRMED.md)** - Upload tracking system
+
+### Service-Specific Documentation
+
+- **API Gateway:** `api-gateway/README.md`
+- **Auth Service:** `auth-service/docs/`
+- **Media Service:** `media-service/QUICK_REFERENCE.md`
+- **Feed Service:** `feed-service/FEED_SERVICE_COMPLETE.md`
+- **Messaging Service:** `messaging-service/COMPLETION_REPORT.md`
+
+### Architecture Diagrams
+
+- **System Overview:** `docs/architecture/system.mmd`
+- **Feed Flow:** `docs/architecture/feed-e2e.mmd`
+- **Future Architecture:** `docs/architecture/future-architecture.mmd`
+
+---
+Password: Demo@test1
+```
+
+**Why apply the permanent fix?**
+- ✅ Demo user created automatically on every startup
+- ✅ Survives database resets and rebuilds
+- ✅ No manual user creation needed
+- ✅ Verbose logging shows exactly what's happening
+- ✅ Clear error messages if something fails
+
+See [PERMANENT_SOLUTION_DEMO_USER.md](PERMANENT_SOLUTION_DEMO_USER.md) for details.
+
+### 🔍 Validate Demo Setup
+
+```bash
+# Comprehensive validation across all services
+./scripts/validate-demo-credentials.sh
+```
+
+### 🎬 Run Content Generator Testing
+
+```bash
+# Upload test videos through API Gateway
+./scripts/run-content-generator-via-gateway.sh
+```
+
+### One-Command Setup (Alternative)
 
 ```bash
 # Clone the repository
 git clone <repository-url>
 cd social-media-backend
 
+# Build and run everything with one command
+./scripts/quick-start.sh
+```
+
+### Step-by-Step Setup
+
+```bash
+# Step 1: Build all services locally
+./scripts/build-all-services.sh
+
+# Step 2: Build Docker images and start services
+./scripts/run-docker.sh
+
+# Step 3: Stop all services when done
+./scripts/stop-docker.sh
+
+# Optional: Clear all volumes and start fresh
+./scripts/clear-volumes.sh
+
+# Nuclear option: Clean ALL Docker resources (affects all projects!)
+./scripts/clean-docker.sh
+```
+
+### Manual Docker Setup
+
+```bash
 # Build all services locally and run in Docker
 docker compose build
 docker compose up -d
@@ -37,6 +313,8 @@ docker compose ps
 # View logs
 docker compose logs -f
 ```
+
+> 📖 For detailed script documentation, see [scripts/SCRIPTS_GUIDE.md](scripts/SCRIPTS_GUIDE.md)
 
 ### Access Points
 
@@ -98,6 +376,12 @@ Browse documentation by category in the `docs/` directory:
 - 📁 **quick-reference/** - Quick reference cards and cheat sheets
 - 📁 **future/** - Future architecture and roadmap
 - 📁 **status/** - Project status and completion reports
+
+### 🔑 Demo Credentials & Testing
+
+- **[Demo Credentials Startup Guide](DEMO_CREDENTIALS_STARTUP.md)** - Complete initialization and validation guide
+- **[Demo Credentials Reference](DEMO_CREDENTIALS.md)** - Configuration across all services
+- **[Content Generator via Gateway](content-generator-testing/RUN_VIA_GATEWAY.md)** - Testing content uploads
 
 See [Complete Documentation Index →](docs/README.md)
 

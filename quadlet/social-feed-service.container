@@ -1,0 +1,30 @@
+[Unit]
+Description=Social Backend - Feed Service
+Wants=social-network.network
+After=social-network.network
+After=social-eureka-server.service social-user-service.service social-media-service.service social-ml-model.service
+Wants=social-eureka-server.service social-user-service.service social-media-service.service social-ml-model.service
+
+[Container]
+ContainerName=feed-service
+Network=social-network
+PublishPort=8083:8083
+Environment=SPRING_PROFILES_ACTIVE=docker
+Environment=FEED_ML_BASE_URL=http://ml-model:5000
+Environment=FEED_USER_BASE_URL=http://user-service:8081
+Environment=FEED_MEDIA_BASE_URL=http://media-service:8082
+Environment=EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+Environment=WEBHOOK_SECRET=production-webhook-secret-2025
+Environment=WEBHOOK_VALIDATION_ENABLED=true
+Environment=AUTH_JWT_SECRET=a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ
+Environment=AUTH_WEBHOOK_SECRET=production-auth-webhook-secret-2025
+Environment=USER_SYNC_WEBHOOK_SECRET=production-user-sync-webhook-secret-2025
+
+Build=./feed-service
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=social-backend.target
+

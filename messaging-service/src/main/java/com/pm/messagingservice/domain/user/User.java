@@ -102,5 +102,17 @@ public class User {
         }
         this.updatedAt = Instant.now();
     }
-}
 
+    public void updateInfo(String username, String name, String email) {
+        if (username != null && !username.isBlank()) {
+            this.username = username;
+        }
+        if (name != null && !name.isBlank()) {
+            this.name = name;
+        }
+        if (email != null && !email.isBlank()) {
+            this.email = email;
+        }
+        this.updatedAt = Instant.now();
+    }
+}

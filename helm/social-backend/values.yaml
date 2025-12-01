@@ -9,29 +9,6 @@ global:
   storageClass: "standard"
   environment: "production"
 
-# Eureka Server Configuration
-eurekaServer:
-  enabled: true
-  replicaCount: 2
-  image:
-    repository: eureka-server
-    tag: "latest"
-    pullPolicy: Always
-  service:
-    type: ClusterIP
-    port: 8761
-  resources:
-    requests:
-      memory: "512Mi"
-      cpu: "250m"
-    limits:
-      memory: "1Gi"
-      cpu: "500m"
-  autoscaling:
-    enabled: false
-    minReplicas: 2
-    maxReplicas: 5
-    targetCPUUtilizationPercentage: 80
 
 # API Gateway Configuration
 apiGateway:

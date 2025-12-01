@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title}">Feed Generation Flow</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="logo">📊</span>
+            <span class="brand-text">Feed Analysis Dashboard</span>
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard" class="nav-link">Dashboard</a>
+            <a href="/flow" class="nav-link active">Flow Demo</a>
+            <a href="/analytics" class="nav-link">Analytics</a>
+            <a href="/accuracy" class="nav-link">Accuracy</a>
+            <a href="/architecture" class="nav-link">Architecture</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="header-section">
+            <h1>🔄 Feed Generation Flow</h1>
+            <p class="subtitle">Step-by-step demonstration of how the feed is generated</p>
+        </section>
+
+        <!-- Controls -->
+        <section class="controls-section card">
+            <div class="controls-grid">
+                <div class="control-group">
+                    <label for="flowUserId">User ID:</label>
+                    <input type="text" id="flowUserId" value="user1">
+                </div>
+                <div class="control-group">
+                    <label for="flowCount">Reels:</label>
+                    <input type="number" id="flowCount" value="10" min="1" max="50">
+                </div>
+                <div class="control-group">
+                    <button id="runFlowBtn" class="btn btn-primary">
+                        ▶️ Run Flow Simulation
+                    </button>
+                    <button id="resetFlowBtn" class="btn btn-secondary">
+                        🔄 Reset
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Flow Steps -->
+        <section class="flow-section">
+            <div class="flow-timeline" id="flowTimeline">
+                <!-- Step 1 -->
+                <div class="flow-step" data-step="1">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <h3>📱 Client Request</h3>
+                        <p class="step-desc">User requests personalized feed through the mobile app</p>
+                        <div class="step-details">
+                            <code>GET /feed?userId=user1&count=20</code>
+                        </div>
+                        <div class="step-arrow">→ API Gateway → Feed Service</div>
+                    </div>
+                    <div class="step-status">⏳</div>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="flow-step" data-step="2">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <h3>👤 Fetch User Metadata</h3>
+                        <p class="step-desc">Feed service fetches user preferences from User Service</p>
+                        <div class="step-details">
+                            <code>GET /users/{id}/categories</code>
+                            <div class="response-preview">
+                                → Returns: User ID + Category Weights<br>
+                                { "Technology": 0.3, "Music": 0.25, ... }
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-status">⏳</div>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="flow-step" data-step="3">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <h3>📸 Fetch Reels by Category</h3>
+                        <p class="step-desc">Feed service fetches reels from Media Service (WAITS FOR ALL 15 categories)</p>
+                        <div class="step-details">
+                            <code>GET /media/reels?category=X&size=100</code>
+                            <div class="response-preview">
+                                → Sequential fetch for each category<br>
+                                → Photography ✓ → Technology ✓ → Travel ✓ ...<br>
+                                → Returns: Static + Interaction Metadata
+                            </div>
+                        </div>
+                        <div class="step-highlight">⚠️ Waits for ALL categories before proceeding</div>
+                    </div>
+                    <div class="step-status">⏳</div>
+                </div>
+
+                <!-- Step 4 -->
+                <div class="flow-step" data-step="4">
+                    <div class="step-number">4</div>
+                    <div class="step-content">
+                        <h3>🤖 ML Model Ranking</h3>
+                        <p class="step-desc">Send batches category-by-category to ML model for scoring</p>
+                        <div class="step-details">
+                            <code>POST /rank/batch</code>
+                            <div class="response-preview">
+                                → Send: { category, reels[], boxParams }<br>
+                                → Receive: { ranked_reels with scores }<br>
+                                → Process each category sequentially
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-status">⏳</div>
+                </div>
+
+                <!-- Step 5 -->
+                <div class="flow-step" data-step="5">
+                    <div class="step-number">5</div>
+                    <div class="step-content">
+                        <h3>⚖️ Weight-based Selection</h3>
+                        <p class="step-desc">Select reels proportionally based on user's category weights</p>
+                        <div class="step-details">
+                            <div class="response-preview">
+                                → Tech: 30% → 6 reels<br>
+                                → Music: 25% → 5 reels<br>
+                                → Sports: 20% → 4 reels<br>
+                                → Gaming: 15% → 3 reels<br>
+                                → Food: 10% → 2 reels
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-status">⏳</div>
+                </div>
+
+                <!-- Step 6 -->
+                <div class="flow-step" data-step="6">
+                    <div class="step-number">6</div>
+                    <div class="step-content">
+                        <h3>🔀 Interleave & Build Feed</h3>
+                        <p class="step-desc">Mix reels from different categories (NOT grouped)</p>
+                        <div class="step-details">
+                            <div class="response-preview">
+                                ✅ CORRECT: [Tech, Music, Sports, Tech, Gaming, Music...]<br>
+                                ❌ NOT: [Tech, Tech, Tech, Music, Music, Music...]
+                            </div>
+                        </div>
+                        <div class="step-highlight">🎯 Variety in every scroll!</div>
+                    </div>
+                    <div class="step-status">⏳</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Result Preview -->
+        <section class="result-section card" id="resultSection" style="display: none;">
+            <h2>✅ Result Preview</h2>
+            <div class="result-stats">
+                <div class="stat-item">
+                    <span class="stat-value" id="resultTime">--</span>
+                    <span class="stat-label">ms Total Time</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="resultCount">--</span>
+                    <span class="stat-label">Reels Returned</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="resultCategories">--</span>
+                    <span class="stat-label">Categories</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-value" id="resultInterleaving">--</span>
+                    <span class="stat-label">Interleaving Score</span>
+                </div>
+            </div>
+            <div class="result-sequence">
+                <h4>Category Sequence (First 15):</h4>
+                <div class="sequence-pills" id="resultSequence"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>Social Media Backend - Feed Flow Demonstration | For Presentation Purposes</p>
+    </footer>
+
+    <script src="/js/flow.js"></script>
+</body>
+</html>
+

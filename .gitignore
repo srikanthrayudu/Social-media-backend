@@ -138,3 +138,12 @@ yarn-error.log
 
 .idea/
 
+
+# Podman-Compose
+docker-compose.yml.backup.*
+.env.podman.local
+
+# Container data
+**/target/
+**/build/
+**/__pycache__/

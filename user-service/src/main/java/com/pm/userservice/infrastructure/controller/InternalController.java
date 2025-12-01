@@ -42,16 +42,16 @@ public class InternalController {
     @Operation(summary = "Sync user from Auth Service (Internal API)")
     public ResponseEntity<UserDtos.UserResponse> syncUser(@Valid @RequestBody UserDtos.CreateUserRequest req) {
         log.info("📥 Received user sync request from Auth Service for user: {} (ID: {})",
-                 req.username, req.id);
+                 req.username(), req.id());
 
         try {
-            UserDtos.UserResponse response = userService.create(req);
+            UserDtos.UserResponse response = UserService.toUserResponse(userService.create(req));
             log.info("✅ User sync completed successfully for: {} (ID: {})",
-                     req.username, req.id);
+                     req.username(), req.id());
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
         } catch (Exception e) {
             log.error("❌ Failed to sync user: {} (ID: {}). Error: {}",
-                      req.username, req.id, e.getMessage());
+                      req.username(), req.id(), e.getMessage());
             throw e;
         }
     }
@@ -81,9 +81,9 @@ public class InternalController {
      */
     @GetMapping("/users/{userId}/quota")
     @Operation(summary = "Get user upload quota (Internal API)")
-    public ResponseEntity<UserQuotaDTO> getUserQuota(@PathVariable Long userId) {
+    public ResponseEntity<UserDtos.UserQuotaResponse> getUserQuota(@PathVariable Long userId) {
         log.debug("📊 Fetching quota for user: {}", userId);
-        UserQuotaDTO quota = userService.getUserQuota(userId);
+        UserDtos.UserQuotaResponse quota = userService.getUserQuota(userId);
         return ResponseEntity.ok(quota);
     }
 
@@ -98,7 +98,9 @@ public class InternalController {
     @Operation(summary = "Get user by ID (Internal API)")
     public ResponseEntity<UserDtos.UserResponse> getUser(@PathVariable Long userId) {
         log.debug("👤 Fetching user profile: {}", userId);
-        UserDtos.UserResponse user = userService.findById(userId);
+        UserDtos.UserResponse user = userService.findById(userId)
+                .map(UserService::toUserResponse)
+                .orElseThrow(() -> new RuntimeException("User not found"));
         return ResponseEntity.ok(user);
     }
 }

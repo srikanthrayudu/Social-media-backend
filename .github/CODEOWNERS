@@ -1,0 +1,33 @@
+# Code Owners for Social Media Backend
+# These users will be automatically requested for review when PRs are opened
+
+# Default owners for everything in the repo
+* @your-github-username
+
+# Java Services
+/api-gateway/ @your-github-username @backend-team
+/auth-service/ @your-github-username @backend-team @security-team
+/user-service/ @your-github-username @backend-team
+/media-service/ @your-github-username @backend-team
+/feed-service/ @your-github-username @backend-team
+/messaging-service/ @your-github-username @backend-team
+
+# Python ML Model
+/ml-model/ @your-github-username @ml-team
+
+# DevOps & Infrastructure
+/.github/ @your-github-username @devops-team
+/podman-compose.yml @your-github-username @devops-team
+/k8s/ @your-github-username @devops-team
+/helm/ @your-github-username @devops-team
+*.Containerfile @your-github-username @devops-team
+
+# Documentation
+*.md @your-github-username @docs-team
+/docs/ @your-github-username @docs-team
+
+# Security sensitive files
+/.env.example @your-github-username @security-team
+/*/src/main/resources/application*.properties @your-github-username @security-team @backend-team
+/*/src/main/resources/application*.yml @your-github-username @security-team @backend-team
+

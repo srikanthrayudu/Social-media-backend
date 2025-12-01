@@ -13,24 +13,26 @@ public class UserDtos {
     public record UserResponse(Long id, String name, String email, String username,
                                String avatarUrl, String bio, String pronouns, String websiteLink,
                                String displayName, String gender, String phoneNumber, LocalDate dateOfBirth,
-                               List<String> storyHighlights, Integer postsCount, Integer reelsCount,
-                               Integer followersCount, Integer followingCount,
+                               List<String> storyHighlights, Long postsCount, Long reelsCount,
+                               Long followersCount, Long followingCount,
                                boolean demoUser, Instant createdAt, Instant updatedAt) {}
 
-    public static class CreateUserRequest {
-        // Optional: If provided, use this ID instead of auto-generating
-        // This allows Auth Service to sync users with matching IDs
-        public Long id;
-        @NotBlank @Size(max = 100)
-        public String name;
-        @NotBlank @Email
-        public String email;
-        @NotBlank @Size(max = 50)
-        public String username;
-        @Size(max = 1024)
-        public String avatarUrl;
-        public boolean demoUser;
-    }
+    public record CreateUserRequest(
+        Long id,  // Optional: sync with auth-service
+        @NotBlank @Size(max = 100) String name,
+        @NotBlank @Email String email,
+        @NotBlank @Size(max = 50) String username,
+        @Size(max = 1024) String avatarUrl,
+        Boolean demoUser
+    ) {}
+
+    public record UserQuotaResponse(
+        Long userId,
+        Long currentPosts,
+        Long maxPosts,
+        Long currentReels,
+        Long maxReels
+    ) {}
 
     public static class UpdateUserRequest {
         @NotBlank @Size(max = 100)

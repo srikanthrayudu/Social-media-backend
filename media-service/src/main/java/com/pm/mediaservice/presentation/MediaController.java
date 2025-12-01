@@ -8,6 +8,7 @@ import com.pm.mediaservice.application.service.ChunkedUploadService;
 import com.pm.mediaservice.application.service.ReelApplicationService;
 import com.pm.mediaservice.infrastructure.external.UserQuotaDTO;
 import com.pm.mediaservice.infrastructure.external.UserServiceClient;
+import com.pm.mediaservice.security.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -19,6 +20,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -32,7 +34,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/media/reels")
+@RequestMapping("/v1/media/reels")
 @Validated
 @CrossOrigin(origins = {"http://localhost:3000", "http://localhost:5173"},
              allowedHeaders = "*",
@@ -56,12 +58,13 @@ public class MediaController {
 
     /**
      * Upload a new reel. Accepts multipart/form-data with the video file and metadata fields.
+     * The creator ID is automatically extracted from the JWT token.
      */
     @Operation(summary = "Upload a reel", description = "Uploads a video and generates a thumbnail")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> upload(
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
             @Parameter(description = "Video file to upload") @RequestPart("file") MultipartFile file,
-            @RequestParam("creatorId") @NotBlank String creatorId,
             @RequestParam("title") @NotBlank String title,
             @RequestParam(value = "description", required = false) String description,
             @RequestParam(value = "hashtags", required = false) List<String> hashtags,
@@ -71,11 +74,22 @@ public class MediaController {
             @RequestParam(value = "visibility", required = false, defaultValue = "PUBLIC") String visibility,
             @RequestParam(value = "location", required = false) String location
     ) {
-        log.info("Upload request for creator: {}, title: {}", creatorId, title);
+        // Security: Get creator ID from authenticated user (JWT token)
+        if (authenticatedUser == null) {
+            log.warn("❌ Unauthenticated upload attempt");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of(
+                            "error", "Authentication required",
+                            "message", "You must be logged in to upload content"
+                    ));
+        }
 
-        // ✅ NEW: Validate creator exists
+        String creatorId = authenticatedUser.getUserId();
+        log.info("Upload request for authenticated creator: {}, title: {}", creatorId, title);
+
+        // ✅ Validate creator exists (should always pass since user is authenticated)
         if (!userServiceClient.userExists(creatorId)) {
-            log.warn("❌ Creator not found: {}", creatorId);
+            log.warn("❌ Authenticated creator not found in user service: {}", creatorId);
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of(
                             "error", "Invalid creator",
@@ -84,7 +98,7 @@ public class MediaController {
                     ));
         }
 
-        // ✅ NEW: Check quota
+        // ✅ Check quota
         UserQuotaDTO quota = userServiceClient.getUserQuota(creatorId);
         if (!quota.canUpload(file.getSize())) {
             log.warn("❌ Upload quota exceeded for creator: {}. {}", creatorId, quota.getRemainingQuotaInfo());
@@ -109,12 +123,13 @@ public class MediaController {
     /**
      * Create reel with metadata only - reuse existing video URLs from MinIO.
      * This saves storage by allowing multiple reels to reference the same video file.
+     * The creator ID is automatically extracted from the JWT token.
      */
     @Operation(summary = "Create reel (metadata only)",
                description = "Creates a reel using existing video URLs from MinIO - no file upload needed")
     @PostMapping(value = "/metadata", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     public ResponseEntity<?> uploadMetadataOnly(
-            @RequestParam("creatorId") @NotBlank String creatorId,
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
             @RequestParam("title") @NotBlank String title,
             @RequestParam(value = "description", required = false) String description,
             @RequestParam(value = "hashtags", required = false) List<String> hashtags,
@@ -127,11 +142,22 @@ public class MediaController {
             @RequestParam(value = "thumbnailUrl", required = false) String thumbnailUrl,
             @RequestParam(value = "duration", required = false) Long duration
     ) {
-        log.info("✨ Metadata-only upload for creator: {}, title: {}, mediaUrl: {}", creatorId, title, mediaUrl);
+        // Security: Get creator ID from authenticated user (JWT token)
+        if (authenticatedUser == null) {
+            log.warn("❌ Unauthenticated metadata-only upload attempt");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of(
+                            "error", "Authentication required",
+                            "message", "You must be logged in to create content"
+                    ));
+        }
 
-        // ✅ NEW: Validate creator exists
+        String creatorId = authenticatedUser.getUserId();
+        log.info("✨ Metadata-only upload for authenticated creator: {}, title: {}, mediaUrl: {}", creatorId, title, mediaUrl);
+
+        // ✅ Validate creator exists
         if (!userServiceClient.userExists(creatorId)) {
-            log.warn("❌ Creator not found: {}", creatorId);
+            log.warn("❌ Authenticated creator not found in user service: {}", creatorId);
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of(
                             "error", "Invalid creator",
@@ -202,11 +228,20 @@ public class MediaController {
                description = "Start a chunked upload session for large video files")
     @PostMapping("/upload/init")
     public ResponseEntity<Map<String, Object>> initChunkedUpload(
-            @RequestParam("creatorId") @NotBlank String creatorId,
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
             @RequestParam("fileName") @NotBlank String fileName,
             @RequestParam("totalSize") long totalSize,
             @RequestParam("totalChunks") int totalChunks
     ) {
+        // Security: Get creator ID from authenticated user
+        if (authenticatedUser == null) {
+            Map<String, Object> error = new HashMap<>();
+            error.put("error", "Authentication required");
+            error.put("message", "You must be logged in to upload content");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
+        }
+
+        String creatorId = authenticatedUser.getUserId();
         String uploadId = chunkedUploadService.initializeUpload(creatorId, fileName, totalSize, totalChunks);
 
         Map<String, Object> response = new HashMap<>();
@@ -244,9 +279,9 @@ public class MediaController {
     @Operation(summary = "Complete chunked upload",
                description = "Finalize the upload and process the video")
     @PostMapping("/upload/{uploadId}/complete")
-    public ResponseEntity<ReelResponse> completeChunkedUpload(
+    public ResponseEntity<?> completeChunkedUpload(
+            @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
             @PathVariable("uploadId") String uploadId,
-            @RequestParam("creatorId") @NotBlank String creatorId,
             @RequestParam("title") @NotBlank String title,
             @RequestParam(value = "description", required = false) String description,
             @RequestParam(value = "hashtags", required = false) List<String> hashtags,
@@ -256,6 +291,17 @@ public class MediaController {
             @RequestParam(value = "visibility", required = false, defaultValue = "PUBLIC") String visibility,
             @RequestParam(value = "location", required = false) String location
     ) {
+        // Security: Get creator ID from authenticated user
+        if (authenticatedUser == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of(
+                            "error", "Authentication required",
+                            "message", "You must be logged in to complete upload"
+                    ));
+        }
+
+        String creatorId = authenticatedUser.getUserId();
+
         try {
             // Complete the chunked upload to get the assembled file
             Path assembledFile = chunkedUploadService.completeUpload(uploadId);

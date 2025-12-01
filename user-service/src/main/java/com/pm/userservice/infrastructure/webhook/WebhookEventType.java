@@ -25,6 +25,11 @@ public enum WebhookEventType {
     USER_SETTINGS_UPDATED("user.settings.updated"),
 
     /**
+     * Fired when a new user is created
+     */
+    USER_CREATED("user.created"),
+
+    /**
      * Fired when user account is deleted/deactivated
      */
     USER_DELETED("user.deleted");
@@ -44,4 +49,3 @@ public enum WebhookEventType {
         return value;
     }
 }
-

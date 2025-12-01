@@ -2,6 +2,7 @@ package com.pm.contentviewertesting.client;
 
 import com.pm.contentviewertesting.dto.InteractionRequest;
 import com.pm.contentviewertesting.dto.ReelDto;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -21,6 +22,9 @@ public class FeedClient {
 
     private final RestTemplate restTemplate;
 
+    @Autowired(required = false)
+    private AuthServiceClient authServiceClient;
+
     @Value("${viewer.base-url:http://localhost:8083}")
     private String baseUrl;
 
@@ -30,10 +34,10 @@ public class FeedClient {
     @Value("${viewer.gateway-base-url:http://localhost:8080}")
     private String gatewayBaseUrl;
 
-    @Value("${viewer.feed-path:/feed}")
+    @Value("${viewer.feed-path:/api/v1/feed}")
     private String feedPath;
 
-    @Value("${viewer.interaction-path:/interaction}")
+    @Value("${viewer.interaction-path:/api/v1/interaction}")
     private String interactionPath;
 
     @Value("${viewer.jwt-token:#{null}}")
@@ -49,9 +53,16 @@ public class FeedClient {
 
     private HttpHeaders createHeaders() {
         HttpHeaders headers = new HttpHeaders();
-        if (useGateway && jwtToken != null && !jwtToken.isEmpty()) {
-            String token = jwtToken.startsWith("Bearer ") ? jwtToken : "Bearer " + jwtToken;
-            headers.set("Authorization", token);
+
+        // Try to get token from AuthServiceClient if available
+        String token = jwtToken;
+        if ((token == null || token.isEmpty()) && authServiceClient != null) {
+            token = authServiceClient.getToken();
+        }
+
+        if (token != null && !token.isEmpty()) {
+            String authHeader = token.startsWith("Bearer ") ? token : "Bearer " + token;
+            headers.set("Authorization", authHeader);
         }
         return headers;
     }

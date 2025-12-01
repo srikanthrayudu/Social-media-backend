@@ -1,7 +1,7 @@
 package com.pm.apigateway.config;
 
+import com.pm.apigateway.filter.DistributedRateLimitFilter;
 import com.pm.apigateway.security.JwtAuthFilter;
-import com.pm.apigateway.security.RateLimitFilter;
 import com.pm.apigateway.security.TestingApiKeyFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -15,13 +15,13 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.List;
+import java.util.Arrays;
 
 @Configuration
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
-    private final RateLimitFilter rateLimitFilter;
+    private final DistributedRateLimitFilter distributedRateLimitFilter;
 
     @Value("${security.testing.enabled:false}")
     private boolean testingModeEnabled;
@@ -29,9 +29,12 @@ public class SecurityConfig {
     @Value("${security.testing.api-key:}")
     private String testingApiKey;
 
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter, RateLimitFilter rateLimitFilter) {
+    @Value("${cors.allowed-origins:http://localhost:3000,http://localhost:5173}")
+    private String allowedOrigins;
+
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter, DistributedRateLimitFilter distributedRateLimitFilter) {
         this.jwtAuthFilter = jwtAuthFilter;
-        this.rateLimitFilter = rateLimitFilter;
+        this.distributedRateLimitFilter = distributedRateLimitFilter;
     }
 
     @Bean
@@ -41,12 +44,31 @@ public class SecurityConfig {
             .cors(Customizer.withDefaults())
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
+                // Always allow CORS preflight
+                .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()
+
+                // Public endpoints
                 .requestMatchers("/api/auth/**", "/api/webauthn/**").permitAll()
-                .requestMatchers("/actuator/**").permitAll()  // Allow actuator endpoints
-                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()  // Allow Swagger UI
-                .requestMatchers("/api/users/**").authenticated()  // Protect user service
-                .requestMatchers("/api/media/**").authenticated()  // Protect media service
-                .requestMatchers("/api/feed/**").authenticated()  // Protect feed service
+                .requestMatchers("/actuator/**", "/health/**").permitAll()
+                .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
+
+                // Profiles: public reads
+                .requestMatchers("/api/v1/profiles/*").permitAll()
+                .requestMatchers("/api/v1/profiles/username/**").permitAll()
+
+                // Profiles: private (requires auth)
+                .requestMatchers("/api/v1/profiles/me").authenticated()
+                .requestMatchers("/api/v1/profiles/me/**").authenticated()
+
+                // Protected endpoints (versioned API v1 only)
+                .requestMatchers("/api/v1/users/**").authenticated()
+                .requestMatchers("/api/v1/accounts/**").authenticated()
+                .requestMatchers("/api/v1/media/**").authenticated()
+                .requestMatchers("/api/v1/feed/**").authenticated()
+                .requestMatchers("/api/v1/conversations/**").authenticated()
+                .requestMatchers("/api/v1/messages/**").authenticated()
+                .requestMatchers("/ws/**").authenticated()
+
                 .anyRequest().permitAll()
             );
 
@@ -55,8 +77,9 @@ public class SecurityConfig {
             http.addFilterBefore(new TestingApiKeyFilter(testingApiKey), UsernamePasswordAuthenticationFilter.class);
         }
 
+        // Add filters in order: JWT Auth → Rate Limiting
         http.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
-            .addFilterAfter(rateLimitFilter, JwtAuthFilter.class)
+            .addFilterAfter(distributedRateLimitFilter, JwtAuthFilter.class)
             .httpBasic(Customizer.withDefaults());
 
         return http.build();
@@ -64,18 +87,35 @@ public class SecurityConfig {
 
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
-        CorsConfiguration c = new CorsConfiguration();
-        // SECURITY FIX: Use specific origins instead of "*"
-        // Configure allowed origins via environment variable for flexibility
-        String allowedOrigins = System.getenv().getOrDefault("CORS_ALLOWED_ORIGINS",
-            "http://localhost:3000,http://localhost:5173,http://localhost:4200");
-        c.setAllowedOrigins(List.of(allowedOrigins.split(",")));
-        c.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        c.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-API-Key"));
-        c.setAllowCredentials(true); // Enable credentials with specific origins
-        c.setMaxAge(3600L); // Cache preflight requests for 1 hour
+        CorsConfiguration config = new CorsConfiguration();
+
+        // Use configured origins from environment or application.yml
+        config.setAllowedOrigins(Arrays.asList(allowedOrigins.split(",")));
+
+        config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
+
+        config.setAllowedHeaders(Arrays.asList(
+            "Authorization",
+            "Content-Type",
+            "Accept",
+            "X-Correlation-ID",
+            "X-Request-ID",
+            "X-API-Key"
+        ));
+
+        config.setExposedHeaders(Arrays.asList(
+            "X-Correlation-ID",
+            "X-Request-ID",
+            "X-Rate-Limit-Limit",
+            "X-Rate-Limit-Remaining",
+            "X-Rate-Limit-Reset"
+        ));
+
+        config.setAllowCredentials(true);
+        config.setMaxAge(3600L);
+
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**", c);
+        source.registerCorsConfiguration("/**", config);
         return source;
     }
 }

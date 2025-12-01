@@ -1,21 +1,3 @@
-        {
-          "name": "Actuator Health",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "http://localhost:8087/actuator/health",
-              "protocol": "http",
-              "host": ["localhost"],
-              "port": "8087",
-              "path": ["actuator", "health"]
-            }
-          }
-        }
-      ]
-    }
-  ]
-}
 {
   "info": {
     "name": "Messaging Service API",
@@ -45,11 +27,11 @@
               "raw": "{\n  \"type\": \"ONE_TO_ONE\",\n  \"participantIds\": [\"user2\"]\n}"
             },
             "url": {
-              "raw": "http://localhost:8087/api/conversations",
+              "raw": "http://localhost:8087/api/v1/conversations",
               "protocol": "http",
               "host": ["localhost"],
               "port": "8087",
-              "path": ["api", "conversations"]
+              "path": ["api", "v1", "conversations"]
             }
           }
         },
@@ -72,11 +54,11 @@
               "raw": "{\n  \"type\": \"GROUP\",\n  \"participantIds\": [\"user2\", \"user3\", \"user4\"],\n  \"name\": \"Team Chat\",\n  \"avatarUrl\": \"https://example.com/avatar.jpg\"\n}"
             },
             "url": {
-              "raw": "http://localhost:8087/api/conversations",
+              "raw": "http://localhost:8087/api/v1/conversations",
               "protocol": "http",
               "host": ["localhost"],
               "port": "8087",
-              "path": ["api", "conversations"]
+              "path": ["api", "v1", "conversations"]
             }
           }
         },
@@ -91,11 +73,11 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8087/api/conversations",
+              "raw": "http://localhost:8087/api/v1/conversations",
               "protocol": "http",
               "host": ["localhost"],
               "port": "8087",
-              "path": ["api", "conversations"]
+              "path": ["api", "v1", "conversations"]
             }
           }
         },
@@ -110,11 +92,11 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8087/api/conversations/:conversationId",
+              "raw": "http://localhost:8087/api/v1/conversations/:conversationId",
               "protocol": "http",
               "host": ["localhost"],
               "port": "8087",
-              "path": ["api", "conversations", ":conversationId"],
+              "path": ["api", "v1", "conversations", ":conversationId"],
               "variable": [
                 {
                   "key": "conversationId",
@@ -135,11 +117,11 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8087/api/conversations/:conversationId/participants/:participantId",
+              "raw": "http://localhost:8087/api/v1/conversations/:conversationId/participants/:participantId",
               "protocol": "http",
               "host": ["localhost"],
               "port": "8087",
-              "path": ["api", "conversations", ":conversationId", "participants", ":participantId"],
+              "path": ["api", "v1", "conversations", ":conversationId", "participants", ":participantId"],
               "variable": [
                 {
                   "key": "conversationId",
@@ -164,11 +146,11 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8087/api/conversations/:conversationId/participants/:participantId",
+              "raw": "http://localhost:8087/api/v1/conversations/:conversationId/participants/:participantId",
               "protocol": "http",
               "host": ["localhost"],
               "port": "8087",
-              "path": ["api", "conversations", ":conversationId", "participants", ":participantId"],
+              "path": ["api", "v1", "conversations", ":conversationId", "participants", ":participantId"],
               "variable": [
                 {
                   "key": "conversationId",
@@ -193,11 +175,11 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8087/api/conversations/:conversationId",
+              "raw": "http://localhost:8087/api/v1/conversations/:conversationId",
               "protocol": "http",
               "host": ["localhost"],
               "port": "8087",
-              "path": ["api", "conversations", ":conversationId"],
+              "path": ["api", "v1", "conversations", ":conversationId"],
               "variable": [
                 {
                   "key": "conversationId",
@@ -231,11 +213,11 @@
               "raw": "{\n  \"content\": \"Hello! How are you?\",\n  \"type\": \"TEXT\",\n  \"isEncrypted\": false\n}"
             },
             "url": {
-              "raw": "http://localhost:8087/api/conversations/:conversationId/messages",
+              "raw": "http://localhost:8087/api/v1/conversations/:conversationId/messages",
               "protocol": "http",
               "host": ["localhost"],
               "port": "8087",
-              "path": ["api", "conversations", ":conversationId", "messages"],
+              "path": ["api", "v1", "conversations", ":conversationId", "messages"],
               "variable": [
                 {
                   "key": "conversationId",
@@ -264,11 +246,11 @@
               "raw": "{\n  \"content\": \"I'm doing great, thanks!\",\n  \"type\": \"TEXT\",\n  \"replyToMessageId\": \"msg123\",\n  \"isEncrypted\": false\n}"
             },
             "url": {
-              "raw": "http://localhost:8087/api/conversations/:conversationId/messages",
+              "raw": "http://localhost:8087/api/v1/conversations/:conversationId/messages",
               "protocol": "http",
               "host": ["localhost"],
               "port": "8087",
-              "path": ["api", "conversations", ":conversationId", "messages"],
+              "path": ["api", "v1", "conversations", ":conversationId", "messages"],
               "variable": [
                 {
                   "key": "conversationId",
@@ -289,11 +271,11 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8087/api/conversations/:conversationId/messages?page=0&size=50",
+              "raw": "http://localhost:8087/api/v1/conversations/:conversationId/messages?page=0&size=50",
               "protocol": "http",
               "host": ["localhost"],
               "port": "8087",
-              "path": ["api", "conversations", ":conversationId", "messages"],
+              "path": ["api", "v1", "conversations", ":conversationId", "messages"],
               "query": [
                 {
                   "key": "page",
@@ -324,11 +306,11 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8087/api/conversations/:conversationId/messages/:messageId/read",
+              "raw": "http://localhost:8087/api/v1/conversations/:conversationId/messages/:messageId/read",
               "protocol": "http",
               "host": ["localhost"],
               "port": "8087",
-              "path": ["api", "conversations", ":conversationId", "messages", ":messageId", "read"],
+              "path": ["api", "v1", "conversations", ":conversationId", "messages", ":messageId", "read"],
               "variable": [
                 {
                   "key": "conversationId",
@@ -353,11 +335,11 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8087/api/conversations/:conversationId/messages/:messageId/react?emoji=👍",
+              "raw": "http://localhost:8087/api/v1/conversations/:conversationId/messages/:messageId/react?emoji=👍",
               "protocol": "http",
               "host": ["localhost"],
               "port": "8087",
-              "path": ["api", "conversations", ":conversationId", "messages", ":messageId", "react"],
+              "path": ["api", "v1", "conversations", ":conversationId", "messages", ":messageId", "react"],
               "query": [
                 {
                   "key": "emoji",
@@ -388,11 +370,11 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8087/api/conversations/:conversationId/messages/:messageId/react",
+              "raw": "http://localhost:8087/api/v1/conversations/:conversationId/messages/:messageId/react",
               "protocol": "http",
               "host": ["localhost"],
               "port": "8087",
-              "path": ["api", "conversations", ":conversationId", "messages", ":messageId", "react"],
+              "path": ["api", "v1", "conversations", ":conversationId", "messages", ":messageId", "react"],
               "variable": [
                 {
                   "key": "conversationId",
@@ -417,11 +399,11 @@
               }
             ],
             "url": {
-              "raw": "http://localhost:8087/api/conversations/:conversationId/messages/:messageId",
+              "raw": "http://localhost:8087/api/v1/conversations/:conversationId/messages/:messageId",
               "protocol": "http",
               "host": ["localhost"],
               "port": "8087",
-              "path": ["api", "conversations", ":conversationId", "messages", ":messageId"],
+              "path": ["api", "v1", "conversations", ":conversationId", "messages", ":messageId"],
               "variable": [
                 {
                   "key": "conversationId",
@@ -454,4 +436,21 @@
             }
           }
         },
-
+        {
+          "name": "Actuator Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8087/actuator/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "8087",
+              "path": ["actuator", "health"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

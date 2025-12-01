@@ -11,16 +11,16 @@ import org.springframework.stereotype.Component;
 @Component
 public class DevAuthConfig {
 
-    @Value("${auth.dev.enabled:false}")
+    @Value("${auth.dev.enabled:true}")
     private boolean enabled;
 
-    @Value("${auth.dev.username:demo}")
+    @Value("${auth.dev.username:demotest}")
     private String username;
 
-    @Value("${auth.dev.email:}")
+    @Value("${auth.dev.email:demotest@example.com}")
     private String email;
 
-    @Value("${auth.dev.password:demo}")
+    @Value("${auth.dev.password:Demo@test1}")
     private String password;
 
     public boolean isEnabled() { return enabled; }

@@ -57,9 +57,9 @@
               "raw": "{\n  \"participantIds\": [\"user456\", \"user789\"],\n  \"isGroup\": false,\n  \"title\": \"Test Conversation\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/api/conversations",
+              "raw": "{{baseUrl}}/api/v1/conversations",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "conversations"]
+              "path": ["api", "v1", "conversations"]
             },
             "description": "Create a new conversation"
           }
@@ -75,9 +75,9 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/conversations",
+              "raw": "{{baseUrl}}/api/v1/conversations",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "conversations"]
+              "path": ["api", "v1", "conversations"]
             },
             "description": "Get all conversations for current user"
           }
@@ -93,9 +93,9 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/conversations/{{conversationId}}",
+              "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "conversations", "{{conversationId}}"]
+              "path": ["api", "v1", "conversations", "{{conversationId}}"]
             },
             "description": "Get conversation details"
           }
@@ -111,9 +111,9 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/conversations/{{conversationId}}/participants/{{participantId}}",
+              "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/participants/{{participantId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "conversations", "{{conversationId}}", "participants", "{{participantId}}"]
+              "path": ["api", "v1", "conversations", "{{conversationId}}", "participants", "{{participantId}}"]
             },
             "description": "Add a participant to conversation"
           }
@@ -129,9 +129,9 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/conversations/{{conversationId}}/participants/{{participantId}}",
+              "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/participants/{{participantId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "conversations", "{{conversationId}}", "participants", "{{participantId}}"]
+              "path": ["api", "v1", "conversations", "{{conversationId}}", "participants", "{{participantId}}"]
             },
             "description": "Remove a participant from conversation"
           }
@@ -147,9 +147,9 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/conversations/{{conversationId}}",
+              "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "conversations", "{{conversationId}}"]
+              "path": ["api", "v1", "conversations", "{{conversationId}}"]
             },
             "description": "Delete a conversation"
           }
@@ -198,9 +198,9 @@
               "raw": "{\n  \"content\": \"Hello, this is a test message!\",\n  \"messageType\": \"TEXT\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/api/conversations/{{conversationId}}/messages",
+              "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/messages",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "conversations", "{{conversationId}}", "messages"]
+              "path": ["api", "v1", "conversations", "{{conversationId}}", "messages"]
             },
             "description": "Send a message in a conversation"
           }
@@ -216,9 +216,9 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/conversations/{{conversationId}}/messages?page=0&size=50",
+              "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/messages?page=0&size=50",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "conversations", "{{conversationId}}", "messages"],
+              "path": ["api", "v1", "conversations", "{{conversationId}}", "messages"],
               "query": [
                 {
                   "key": "page",
@@ -244,9 +244,9 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/conversations/{{conversationId}}/messages/{{messageId}}/read",
+              "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/messages/{{messageId}}/read",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "conversations", "{{conversationId}}", "messages", "{{messageId}}", "read"]
+              "path": ["api", "v1", "conversations", "{{conversationId}}", "messages", "{{messageId}}", "read"]
             },
             "description": "Mark a message as read"
           }
@@ -262,9 +262,9 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/conversations/{{conversationId}}/messages/{{messageId}}/react?emoji=👍",
+              "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/messages/{{messageId}}/react?emoji=👍",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "conversations", "{{conversationId}}", "messages", "{{messageId}}", "react"],
+              "path": ["api", "v1", "conversations", "{{conversationId}}", "messages", "{{messageId}}", "react"],
               "query": [
                 {
                   "key": "emoji",
@@ -287,9 +287,9 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/conversations/{{conversationId}}/messages/{{messageId}}/react",
+              "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/messages/{{messageId}}/react",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "conversations", "{{conversationId}}", "messages", "{{messageId}}", "react"]
+              "path": ["api", "v1", "conversations", "{{conversationId}}", "messages", "{{messageId}}", "react"]
             },
             "description": "Remove reaction from a message"
           }
@@ -305,9 +305,9 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/conversations/{{conversationId}}/messages/{{messageId}}",
+              "raw": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/messages/{{messageId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "conversations", "{{conversationId}}", "messages", "{{messageId}}"]
+              "path": ["api", "v1", "conversations", "{{conversationId}}", "messages", "{{messageId}}"]
             },
             "description": "Delete a message"
           }
@@ -316,4 +316,3 @@
     }
   ]
 }
-

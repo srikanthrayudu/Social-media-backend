@@ -1,0 +1,37 @@
+[Unit]
+Description=Social Backend - Auth Service
+Wants=social-network.network
+After=social-network.network
+After=social-postgres-auth.service social-eureka-server.service social-user-service.service
+Wants=social-postgres-auth.service social-eureka-server.service social-user-service.service
+
+[Container]
+ContainerName=auth-service
+Network=social-network
+PublishPort=8084:8084
+Environment=SPRING_PROFILES_ACTIVE=docker
+Environment=SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-auth:5432/authdb
+Environment=SPRING_DATASOURCE_USERNAME=postgres
+Environment=SPRING_DATASOURCE_PASSWORD=postgres
+Environment=SPRING_DATASOURCE_DRIVER=org.postgresql.Driver
+Environment=SPRING_JPA_HIBERNATE_DIALECT=org.hibernate.dialect.PostgreSQLDialect
+Environment=H2_CONSOLE_ENABLED=false
+Environment=EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+Environment=AUTH_JWT_SECRET=a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ
+Environment=SERVICES_USER_SERVICE_URL=http://user-service:8081
+Environment=SERVICES_USER_SERVICE_SYNC_ENABLED=true
+Environment=AUTH_WEBHOOK_SECRET=production-auth-webhook-secret-2025
+Environment=AUTH_WEBHOOK_TARGET_SERVICES=http://user-service:8081/internal/auth-events,http://media-service:8082/internal/auth-events,http://feed-service:8083/internal/auth-events,http://messaging-service:8087/internal/auth-events
+Environment=AUTH_DEV_ENABLED=true
+Environment=AUTH_DEV_USERNAME=demotest
+Environment=AUTH_DEV_EMAIL=demotest@example.com
+Environment=AUTH_DEV_PASSWORD=Demo@test1
+
+Build=./auth-service
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=social-backend.target
+

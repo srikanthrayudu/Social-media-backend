@@ -1,0 +1,157 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'social-media-backend'
+    environment: 'production'
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - alertmanager:9093
+
+# Load rules once and periodically evaluate them
+rule_files:
+  - "alerts.yml"
+
+# Scrape configurations
+scrape_configs:
+  # Prometheus itself
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # API Gateway
+  - job_name: 'api-gateway'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['api-gateway:8080']
+        labels:
+          service: 'api-gateway'
+          type: 'java-spring'
+
+  # Auth Service
+  - job_name: 'auth-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['auth-service:8084']
+        labels:
+          service: 'auth-service'
+          type: 'java-spring'
+
+  # User Service
+  - job_name: 'user-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['user-service:8081']
+        labels:
+          service: 'user-service'
+          type: 'java-spring'
+
+  # Media Service
+  - job_name: 'media-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['media-service:8082']
+        labels:
+          service: 'media-service'
+          type: 'java-spring'
+
+  # Feed Service
+  - job_name: 'feed-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['feed-service:8083']
+        labels:
+          service: 'feed-service'
+          type: 'java-spring'
+
+  # Messaging Service
+  - job_name: 'messaging-service'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['messaging-service:8087']
+        labels:
+          service: 'messaging-service'
+          type: 'java-spring'
+
+  # ML Model Service
+  - job_name: 'ml-model'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['ml-model:5000']
+        labels:
+          service: 'ml-model'
+          type: 'python-flask'
+
+  # PostgreSQL Exporters
+  - job_name: 'postgres-auth'
+    static_configs:
+      - targets: ['postgres-auth:5432']
+        labels:
+          service: 'postgres-auth'
+          type: 'database'
+
+  - job_name: 'postgres-user'
+    static_configs:
+      - targets: ['postgres-user:5432']
+        labels:
+          service: 'postgres-user'
+          type: 'database'
+
+  - job_name: 'postgres-media'
+    static_configs:
+      - targets: ['postgres-media:5432']
+        labels:
+          service: 'postgres-media'
+          type: 'database'
+
+  # Redis
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis:6379']
+        labels:
+          service: 'redis'
+          type: 'cache'
+
+  # MongoDB
+  - job_name: 'mongodb'
+    static_configs:
+      - targets: ['mongodb:27017']
+        labels:
+          service: 'mongodb'
+          type: 'database'
+
+  # RabbitMQ
+  - job_name: 'rabbitmq'
+    static_configs:
+      - targets: ['rabbitmq:15692']
+        labels:
+          service: 'rabbitmq'
+          type: 'message-queue'
+
+  # MinIO
+  - job_name: 'minio'
+    metrics_path: '/minio/v2/metrics/cluster'
+    static_configs:
+      - targets: ['minio:9000']
+        labels:
+          service: 'minio'
+          type: 'object-storage'
+
+  # Node Exporter (Host Metrics)
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets: ['node-exporter:9100']
+        labels:
+          type: 'host-metrics'
+
+  # cAdvisor (Container Metrics)
+  - job_name: 'cadvisor'
+    static_configs:
+      - targets: ['cadvisor:8080']
+        labels:
+          type: 'container-metrics'
+

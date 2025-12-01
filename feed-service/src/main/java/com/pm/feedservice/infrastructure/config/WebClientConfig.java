@@ -4,7 +4,6 @@ import io.netty.channel.ChannelOption;
 import io.netty.handler.timeout.ReadTimeoutHandler;
 import io.netty.handler.timeout.WriteTimeoutHandler;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
@@ -17,16 +16,10 @@ import java.time.Duration;
 
 /**
  * WebClient configuration for outbound HTTP calls to external services.
- * Uses LoadBalanced WebClient.Builder for service discovery via Eureka.
+ * Uses direct base URLs for service-to-service communication.
  */
 @Configuration
 public class WebClientConfig {
-
-    @Bean
-    @LoadBalanced
-    public WebClient.Builder loadBalancedWebClientBuilder() {
-        return WebClient.builder();
-    }
 
     @Bean("mlWebClient")
     public WebClient mlWebClient(
@@ -55,8 +48,7 @@ public class WebClientConfig {
 
     @Bean("userWebClient")
     public WebClient userWebClient(
-            @LoadBalanced WebClient.Builder builder,
-            @Value("${feed.user.service.name:user-service}") String serviceName
+            @Value("${feed.user.base.url:http://localhost:8081}") String baseUrl
     ) {
         ExchangeStrategies strategies = ExchangeStrategies.builder()
                 .codecs(c -> c.defaultCodecs().maxInMemorySize(512 * 1024))
@@ -70,8 +62,8 @@ public class WebClientConfig {
                         .addHandlerLast(new WriteTimeoutHandler(3))
                 );
 
-        return builder
-                .baseUrl("http://" + serviceName)
+        return WebClient.builder()
+                .baseUrl(baseUrl)
                 .clientConnector(new ReactorClientHttpConnector(httpClient))
                 .defaultHeader("Accept", MediaType.APPLICATION_JSON_VALUE)
                 .exchangeStrategies(strategies)
@@ -80,8 +72,7 @@ public class WebClientConfig {
 
     @Bean("mediaWebClient")
     public WebClient mediaWebClient(
-            @LoadBalanced WebClient.Builder builder,
-            @Value("${feed.media.service.name:media-service}") String serviceName
+            @Value("${feed.media.base.url:http://localhost:8082}") String baseUrl
     ) {
         ExchangeStrategies strategies = ExchangeStrategies.builder()
                 .codecs(c -> c.defaultCodecs().maxInMemorySize(2 * 1024 * 1024))
@@ -95,8 +86,8 @@ public class WebClientConfig {
                         .addHandlerLast(new WriteTimeoutHandler(4))
                 );
 
-        return builder
-                .baseUrl("http://" + serviceName)
+        return WebClient.builder()
+                .baseUrl(baseUrl)
                 .clientConnector(new ReactorClientHttpConnector(httpClient))
                 .defaultHeader("Accept", MediaType.APPLICATION_JSON_VALUE)
                 .exchangeStrategies(strategies)

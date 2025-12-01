@@ -1,0 +1,410 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database for Auth Service
+  postgres-auth:
+    image: docker.io/library/postgres:16-alpine
+    container_name: postgres-auth
+    environment:
+      POSTGRES_DB: authdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "0.0.0.0:5432:5432"
+    volumes:
+      - postgres-auth-data:/var/lib/postgresql/data
+    networks:
+      - social-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # PostgreSQL Database for Media Service
+  postgres-media:
+    image: docker.io/library/postgres:16-alpine
+    container_name: postgres-media
+    environment:
+      POSTGRES_DB: mediadb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "0.0.0.0:5433:5432"
+    volumes:
+      - postgres-media-data:/var/lib/postgresql/data
+    networks:
+      - social-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # PostgreSQL Database for User Service
+  postgres-user:
+    image: docker.io/library/postgres:16-alpine
+    container_name: postgres-user
+    environment:
+      POSTGRES_DB: userdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "0.0.0.0:5434:5432"
+    volumes:
+      - postgres-user-data:/var/lib/postgresql/data
+    networks:
+      - social-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis - Caching and Session Management
+  redis:
+    image: docker.io/library/redis:7-alpine
+    container_name: redis
+    ports:
+      - "0.0.0.0:6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - social-network
+    # For development (no password)
+    command: redis-server --appendonly yes
+    # For production, uncomment this line and set REDIS_PASSWORD:
+    # command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-changeme}
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # MinIO - S3-compatible Object Storage
+  minio:
+    image: docker.io/minio/minio:latest
+    container_name: minio
+    ports:
+      - "0.0.0.0:9000:9000"
+      - "0.0.0.0:9001:9001"
+    volumes:
+      - minio-data:/data
+    networks:
+      - social-network
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # MongoDB - For Messaging Service
+  mongodb:
+    image: docker.io/library/mongo:7-jammy
+    container_name: mongodb
+    ports:
+      - "0.0.0.0:27017:27017"
+    volumes:
+      - mongodb-data:/data/db
+    networks:
+      - social-network
+    environment:
+      MONGO_INITDB_DATABASE: messaging
+      # For production, uncomment these lines and set strong passwords:
+      # MONGO_INITDB_ROOT_USERNAME: admin
+      # MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-changeme}
+    # For production, uncomment this command to require authentication:
+    # command: mongod --auth
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval \"db.adminCommand('ping')\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # RabbitMQ - Message Queue for Media Service
+  rabbitmq:
+    image: docker.io/library/rabbitmq:3-management-alpine
+    container_name: rabbitmq
+    ports:
+      - "0.0.0.0:5672:5672"
+      - "0.0.0.0:15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks:
+      - social-network
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+
+  # API Gateway
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Containerfile
+    container_name: api-gateway
+    ports:
+      - "0.0.0.0:8080:8080"
+    networks:
+      - social-network
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - JWT_SECRET=a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - SPRING_DATA_REDIS_HOST=redis
+      - SPRING_DATA_REDIS_PORT=6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # Auth Service
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Containerfile
+    container_name: auth-service
+    ports:
+      - "0.0.0.0:8084:8084"
+    networks:
+      - social-network
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-auth:5432/authdb
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
+      - SPRING_DATASOURCE_DRIVER=org.postgresql.Driver
+      - SPRING_JPA_HIBERNATE_DIALECT=org.hibernate.dialect.PostgreSQLDialect
+      - H2_CONSOLE_ENABLED=false
+      - AUTH_JWT_SECRET=a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ
+      - SERVICES_USER_SERVICE_URL=http://user-service:8081
+      - SERVICES_USER_SERVICE_SYNC_ENABLED=true
+      - AUTH_WEBHOOK_SECRET=production-auth-webhook-secret-2025
+      - AUTH_WEBHOOK_TARGET_SERVICES=http://user-service:8081/internal/auth-events,http://media-service:8082/internal/auth-events,http://feed-service:8083/internal/auth-events,http://messaging-service:8087/internal/auth-events
+      - AUTH_DEV_ENABLED=true
+      - AUTH_DEV_USERNAME=demotest
+      - AUTH_DEV_EMAIL=demotest@example.com
+      - AUTH_DEV_PASSWORD=Demo@test1
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8084/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # User Service
+  user-service:
+    build:
+      context: ./user-service
+      dockerfile: Containerfile
+    container_name: user-service
+    ports:
+      - "0.0.0.0:8081:8081"
+    networks:
+      - social-network
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-user:5432/userdb
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
+      - SPRING_DATASOURCE_DRIVER=org.postgresql.Driver
+      - SPRING_JPA_HIBERNATE_DIALECT=org.hibernate.dialect.PostgreSQLDialect
+      - H2_CONSOLE_ENABLED=false
+      - FEED_SERVICE_URL=http://feed-service:8083
+      - WEBHOOK_SECRET=production-webhook-secret-2025
+      - WEBHOOK_ENABLED=true
+      - APP_SECURITY_ENABLED=true
+      - AUTH_JWT_SECRET=a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ
+      - AUTH_WEBHOOK_SECRET=production-auth-webhook-secret-2025
+      - USER_SYNC_WEBHOOK_SECRET=production-user-sync-webhook-secret-2025
+      - USER_SYNC_WEBHOOK_TARGETS=http://media-service:8082/internal/user-sync,http://messaging-service:8087/internal/user-sync,http://feed-service:8083/internal/user-sync
+    depends_on:
+      postgres-user:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # Media Service
+  media-service:
+    build:
+      context: ./media-service
+      dockerfile: Containerfile
+    container_name: media-service
+    ports:
+      - "0.0.0.0:8082:8082"
+    networks:
+      - social-network
+    volumes:
+      - media-service-data:/data/media
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-media:5432/mediadb
+      - SPRING_DATASOURCE_USERNAME=postgres
+      - SPRING_DATASOURCE_PASSWORD=postgres
+      - SPRING_DATASOURCE_DRIVER=org.postgresql.Driver
+      - SPRING_JPA_HIBERNATE_DIALECT=org.hibernate.dialect.PostgreSQLDialect
+      - H2_CONSOLE_ENABLED=false
+      - APP_SECURITY_ENABLED=true
+      - AUTH_JWT_SECRET=a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ
+      - USER_SERVICE_URL=http://user-service:8081
+      - AUTH_WEBHOOK_SECRET=production-auth-webhook-secret-2025
+      - USER_SYNC_WEBHOOK_SECRET=production-user-sync-webhook-secret-2025
+      - MEDIA_S3_SIMULATE=false
+      - MEDIA_S3_ENDPOINT=http://minio:9000
+      - MEDIA_S3_ACCESS_KEY=minioadmin
+      - MEDIA_S3_SECRET_KEY=minioadmin
+      - MEDIA_S3_BUCKET_NAME=media-files
+      - MEDIA_S3_POSTS_BUCKET_NAME=post-files
+      - MEDIA_S3_REGION=us-east-1
+      - SPRING_REDIS_HOST=redis
+      - SPRING_REDIS_PORT=6379
+      - SPRING_DATA_REDIS_HOST=redis
+      - SPRING_DATA_REDIS_PORT=6379
+      - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_PORT=5672
+      - SPRING_RABBITMQ_USERNAME=guest
+      - SPRING_RABBITMQ_PASSWORD=guest
+    depends_on:
+      postgres-media:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # Feed Service
+  feed-service:
+    build:
+      context: ./feed-service
+      dockerfile: Containerfile
+    container_name: feed-service
+    ports:
+      - "0.0.0.0:8083:8083"
+    networks:
+      - social-network
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      - FEED_ML_BASE_URL=http://ml-model:5000
+      - FEED_USER_BASE_URL=http://user-service:8081
+      - FEED_MEDIA_BASE_URL=http://media-service:8082
+      - WEBHOOK_SECRET=production-webhook-secret-2025
+      - WEBHOOK_VALIDATION_ENABLED=true
+      - AUTH_JWT_SECRET=a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ
+      - AUTH_WEBHOOK_SECRET=production-auth-webhook-secret-2025
+      - USER_SYNC_WEBHOOK_SECRET=production-user-sync-webhook-secret-2025
+    depends_on:
+      user-service:
+        condition: service_healthy
+      media-service:
+        condition: service_healthy
+      ml-model:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8083/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  # ML Model Service (Python)
+  ml-model:
+    build:
+      context: ./ml-model
+      dockerfile: Containerfile
+    container_name: ml-model
+    ports:
+      - "0.0.0.0:5000:5000"
+    networks:
+      - social-network
+    environment:
+      - PORT=5000
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  # Messaging Service
+  messaging-service:
+    build:
+      context: ./messaging-service
+      dockerfile: Containerfile
+    container_name: messaging-service
+    ports:
+      - "0.0.0.0:8087:8087"
+    networks:
+      - social-network
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+      # MongoDB connection (for production with auth, use: mongodb://admin:${MONGO_PASSWORD}@mongodb:27017/messaging?authSource=admin)
+      - SPRING_DATA_MONGODB_URI=mongodb://mongodb:27017/messaging
+      # Redis connection (for production with password, add: SPRING_REDIS_PASSWORD=${REDIS_PASSWORD})
+      - SPRING_REDIS_HOST=redis
+      - SPRING_REDIS_PORT=6379
+      - WEBSOCKET_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173
+      - APP_SECURITY_ENABLED=true
+      - AUTH_JWT_SECRET=a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ
+      - USER_SERVICE_URL=http://user-service:8081
+      - AUTH_WEBHOOK_SECRET=production-auth-webhook-secret-2025
+      - USER_SYNC_WEBHOOK_SECRET=production-user-sync-webhook-secret-2025
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:8087/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+networks:
+  social-network:
+    driver: bridge
+
+volumes:
+  postgres-auth-data:
+  postgres-media-data:
+  postgres-user-data:
+  mongodb-data:
+  redis-data:
+  minio-data:
+  rabbitmq-data:
+  media-service-data:
+

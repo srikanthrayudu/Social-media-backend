@@ -1,0 +1,19 @@
+[Unit]
+Description=Social Backend - MongoDB
+Wants=social-network.network
+After=social-network.network
+
+[Container]
+ContainerName=mongodb
+Image=mongo:7-jammy
+Network=social-network
+PublishPort=27017:27017
+Environment=MONGO_INITDB_DATABASE=messaging
+Volume=mongodb-data:/data/db
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=social-backend.target
+

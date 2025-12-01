@@ -8,7 +8,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.User;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
@@ -28,6 +27,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        // Skip JWT filter for internal service-to-service endpoints
+        return path.startsWith("/internal/") ||
+               path.startsWith("/actuator/") ||
+               path.startsWith("/v3/api-docs") ||
+               path.startsWith("/swagger-ui");
+    }
+
+    @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
         String authHeader = request.getHeader("Authorization");
@@ -36,9 +45,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String token = authHeader.substring(7);
             try {
                 String username = jwtUtil.validateAndGetUsername(token);
-                if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                Long userId = jwtUtil.getUserId(token);
+
+                if (username != null && userId != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+                    // Create custom principal with user ID
+                    AuthenticatedUser principal = new AuthenticatedUser(
+                        String.valueOf(userId),
+                        username,
+                        List.of()
+                    );
+
                     UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-                        new User(username, "", List.of()),
+                        principal,
                         null,
                         List.of()
                     );

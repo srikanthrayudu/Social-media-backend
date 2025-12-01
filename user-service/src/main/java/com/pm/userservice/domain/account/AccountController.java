@@ -12,7 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/accounts")
+@RequestMapping("/v1/accounts")
 @Tag(name = "Accounts", description = "User account management APIs")
 public class AccountController {
 

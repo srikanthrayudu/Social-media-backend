@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/users/{userId}/preferences")
+@RequestMapping("/v1/users/{userId}/preferences")
 @Tag(name = "Preferences", description = "User preferences and category weights APIs")
 public class PreferencesController {
 

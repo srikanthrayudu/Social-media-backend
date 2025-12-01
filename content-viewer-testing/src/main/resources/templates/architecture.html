@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title}">System Architecture</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="logo">📊</span>
+            <span class="brand-text">Feed Analysis Dashboard</span>
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard" class="nav-link">Dashboard</a>
+            <a href="/flow" class="nav-link">Flow Demo</a>
+            <a href="/analytics" class="nav-link">Analytics</a>
+            <a href="/accuracy" class="nav-link">Accuracy</a>
+            <a href="/architecture" class="nav-link active">Architecture</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="header-section">
+            <h1>🏗️ System Architecture</h1>
+            <p class="subtitle">Microservices-based Social Media Backend</p>
+        </section>
+
+        <!-- Architecture Diagram -->
+        <section class="architecture-section card">
+            <h2>📐 High-Level Architecture</h2>
+            <div class="architecture-diagram">
+                <pre class="ascii-diagram">
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                              📱 CLIENT APPS                                      │
+│                    (Mobile App / Web App / This Dashboard)                       │
+└─────────────────────────────────────────────────────────────────────────────────┘
+                                      │
+                                      ▼
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                           🌐 API GATEWAY (Port 8080)                             │
+│                    Routes requests to appropriate services                        │
+└─────────────────────────────────────────────────────────────────────────────────┘
+                                      │
+            ┌─────────────────────────┼─────────────────────────┐
+            │                         │                         │
+            ▼                         ▼                         ▼
+┌─────────────────────┐   ┌─────────────────────┐   ┌─────────────────────┐
+│  🔐 AUTH SERVICE    │   │  👥 USER SERVICE    │   │  📸 MEDIA SERVICE   │
+│    (Port 8081)      │   │    (Port 8082)      │   │    (Port 8083)      │
+│                     │   │                     │   │                     │
+│  • Login/Register   │   │  • User Profiles    │   │  • Reel Upload      │
+│  • JWT Tokens       │   │  • Category Weights │   │  • Media Storage    │
+│  • Authentication   │   │  • Preferences      │   │  • Interaction Stats│
+└─────────────────────┘   └─────────────────────┘   └─────────────────────┘
+                                      │                         │
+                                      │                         │
+                                      ▼                         ▼
+                          ┌─────────────────────────────────────────────┐
+                          │           🎬 FEED SERVICE (Port 8084)        │
+                          │                                              │
+                          │  1. Fetch User Metadata (from User Service)  │
+                          │  2. Fetch Reels by Category (Media Service)  │
+                          │  3. Batch Processing (Category by Category)  │
+                          │  4. Weight-based Selection                   │
+                          │  5. Interleave & Return Feed                 │
+                          └─────────────────────────────────────────────┘
+                                              │
+                                              ▼
+                          ┌─────────────────────────────────────────────┐
+                          │          🤖 ML MODEL SERVICE (Port 5000)     │
+                          │                                              │
+                          │  • POST /rank/batch                          │
+                          │  • Ranks reels using ML model                │
+                          │  • Returns scored reels per category         │
+                          └─────────────────────────────────────────────┘
+                </pre>
+            </div>
+        </section>
+
+        <!-- Services Detail -->
+        <section class="services-section">
+            <h2>🧩 Services Overview</h2>
+            <div class="services-grid">
+                <div class="service-card">
+                    <div class="service-icon">🔐</div>
+                    <h3>Auth Service</h3>
+                    <p>Handles user authentication, registration, and JWT token management.</p>
+                    <div class="service-endpoints">
+                        <code>POST /api/auth/login</code>
+                        <code>POST /api/auth/register</code>
+                    </div>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-icon">👥</div>
+                    <h3>User Service</h3>
+                    <p>Manages user profiles, preferences, and category weights for personalization.</p>
+                    <div class="service-endpoints">
+                        <code>GET /users/{id}/categories</code>
+                        <code>PUT /users/{id}/categories</code>
+                    </div>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-icon">📸</div>
+                    <h3>Media Service</h3>
+                    <p>Handles media upload, storage, and serves reel metadata with interaction stats.</p>
+                    <div class="service-endpoints">
+                        <code>GET /media/reels?category=X</code>
+                        <code>POST /media/reels</code>
+                    </div>
+                </div>
+
+                <div class="service-card highlight">
+                    <div class="service-icon">🎬</div>
+                    <h3>Feed Service</h3>
+                    <p>Core service that orchestrates feed generation with batch processing and ML ranking.</p>
+                    <div class="service-endpoints">
+                        <code>GET /feed?userId=X&count=N</code>
+                        <code>POST /interaction</code>
+                    </div>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-icon">🤖</div>
+                    <h3>ML Model</h3>
+                    <p>Python FastAPI service that ranks reels using machine learning algorithms.</p>
+                    <div class="service-endpoints">
+                        <code>POST /rank</code>
+                        <code>POST /rank/batch</code>
+                    </div>
+                </div>
+
+                <div class="service-card">
+                    <div class="service-icon">📊</div>
+                    <h3>This Dashboard</h3>
+                    <p>Analysis and presentation tool for demonstrating the feed generation workflow.</p>
+                    <div class="service-endpoints">
+                        <code>GET /dashboard</code>
+                        <code>GET /api/dashboard/feed</code>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Feed Flow Detail -->
+        <section class="flow-detail-section card">
+            <h2>📊 Feed Generation Flow</h2>
+            <div class="flow-detail">
+                <div class="flow-item">
+                    <span class="flow-num">1</span>
+                    <div class="flow-content">
+                        <strong>Client Request</strong>
+                        <p>GET /feed?userId=X&count=20</p>
+                    </div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-item">
+                    <span class="flow-num">2</span>
+                    <div class="flow-content">
+                        <strong>User Metadata</strong>
+                        <p>Fetch category weights from User Service</p>
+                    </div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-item">
+                    <span class="flow-num">3</span>
+                    <div class="flow-content">
+                        <strong>Fetch Reels</strong>
+                        <p>Get 100 reels per category (15 categories) - WAIT FOR ALL</p>
+                    </div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-item">
+                    <span class="flow-num">4</span>
+                    <div class="flow-content">
+                        <strong>ML Ranking</strong>
+                        <p>Send batches to ML model, receive scored reels</p>
+                    </div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-item">
+                    <span class="flow-num">5</span>
+                    <div class="flow-content">
+                        <strong>Selection</strong>
+                        <p>Select based on category weights</p>
+                    </div>
+                </div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-item">
+                    <span class="flow-num">6</span>
+                    <div class="flow-content">
+                        <strong>Interleave</strong>
+                        <p>Mix categories for variety</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Key Features -->
+        <section class="features-section card">
+            <h2>⭐ Key Features</h2>
+            <div class="features-grid">
+                <div class="feature-item">
+                    <span class="feature-icon">🎯</span>
+                    <h4>Personalized Feed</h4>
+                    <p>Category weights determine content distribution</p>
+                </div>
+                <div class="feature-item">
+                    <span class="feature-icon">🔀</span>
+                    <h4>Content Interleaving</h4>
+                    <p>Mixed categories prevent monotony</p>
+                </div>
+                <div class="feature-item">
+                    <span class="feature-icon">📦</span>
+                    <h4>Batch Processing</h4>
+                    <p>Efficient category-wise ML ranking</p>
+                </div>
+                <div class="feature-item">
+                    <span class="feature-icon">⏳</span>
+                    <h4>Wait for All</h4>
+                    <p>No rushing - waits for all categories</p>
+                </div>
+                <div class="feature-item">
+                    <span class="feature-icon">🤖</span>
+                    <h4>ML Powered</h4>
+                    <p>Smart ranking with PyTorch model</p>
+                </div>
+                <div class="feature-item">
+                    <span class="feature-icon">📊</span>
+                    <h4>Real-time Analytics</h4>
+                    <p>Track engagement and performance</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>Social Media Backend - Architecture Overview | For Presentation Purposes</p>
+    </footer>
+</body>
+</html>
+

@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
  * REST controller to serve ranked feed requests.
  */
 @RestController
-@RequestMapping
+@RequestMapping("/v1/feed")
 @Validated
 @Tag(name = "Feed", description = "Ranked feed API")
 public class FeedController {
@@ -49,7 +49,7 @@ public class FeedController {
     }
 
     @Operation(summary = "Get ranked feed", description = "Returns a ranked list of reels for the given user")
-    @GetMapping("/feed")
+    @GetMapping
     public ResponseEntity<List<ReelDto>> getFeed(
             @Parameter(description = "User identifier") @RequestParam("userId") @NotBlank String userId,
             @Parameter(description = "Number of items to return (1-200)") @RequestParam(value = "count", defaultValue = "100") @Min(1) @Max(200) int count

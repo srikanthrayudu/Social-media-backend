@@ -33,6 +33,9 @@ public class WebhookService {
     @Value("${feed.service.url:http://feed-service:8083}")
     private String feedServiceUrl;
 
+    @Value("${messaging.service.url:http://messaging-service:8084}")
+    private String messagingServiceUrl;
+
     @Value("${webhook.secret:default-webhook-secret-change-in-production}")
     private String webhookSecret;
 
@@ -56,6 +59,25 @@ public class WebhookService {
         String url = determineWebhookUrl(event);
         if (url == null) {
             log.warn("No webhook URL configured for event type: {}", event.getEventType());
+            return;
+        }
+
+        sendWithRetry(url, event, 0);
+    }
+
+    /**
+     * Send a webhook event asynchronously to messaging-service with retries.
+     */
+    @Async("webhookExecutor")
+    public void sendToMessagingService(WebhookEvent event) {
+        if (!webhookEnabled) {
+            log.debug("Webhooks disabled, skipping event: {}", event.getEventType());
+            return;
+        }
+
+        String url = determineMessagingWebhookUrl(event);
+        if (url == null) {
+            // Not all events need to go to messaging service
             return;
         }
 
@@ -168,6 +190,20 @@ public class WebhookService {
 
         if (eventType.equals(WebhookEventType.USER_DELETED.getValue())) {
             return feedServiceUrl + "/users/" + event.getUserId() + "/deleted";
+        }
+
+        return null;
+    }
+
+    private String determineMessagingWebhookUrl(WebhookEvent event) {
+        String eventType = event.getEventType();
+
+        if (eventType.equals(WebhookEventType.USER_CREATED.getValue())) {
+            return messagingServiceUrl + "/api/v1/internal/users/sync";
+        }
+
+        if (eventType.equals(WebhookEventType.USER_PROFILE_UPDATED.getValue())) {
+            return messagingServiceUrl + "/api/v1/internal/users/sync";
         }
 
         return null;

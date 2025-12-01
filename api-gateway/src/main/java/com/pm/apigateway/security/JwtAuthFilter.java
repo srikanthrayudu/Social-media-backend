@@ -8,6 +8,7 @@ import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -39,16 +40,63 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             String token = auth.substring(7);
             try {
                 Jws<Claims> jws = Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token);
-                String subject = jws.getBody().getSubject();
+                Claims claims = jws.getBody();
+
+                String subject = claims.getSubject();
                 if (StringUtils.hasText(subject)) {
                     Authentication authentication = new UsernamePasswordAuthenticationToken(subject, null, Collections.emptyList());
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 }
+
+                final String userIdHeader = resolveUserIdForHeader(claims);
+                if (StringUtils.hasText(userIdHeader)) {
+                    HttpServletRequest wrapped = new HttpServletRequestWrapper(request) {
+                        @Override
+                        public String getHeader(String name) {
+                            if ("X-User-Id".equalsIgnoreCase(name)) {
+                                return userIdHeader;
+                            }
+                            return super.getHeader(name);
+                        }
+
+                        @Override
+                        public java.util.Enumeration<String> getHeaders(String name) {
+                            if ("X-User-Id".equalsIgnoreCase(name)) {
+                                return java.util.Collections.enumeration(java.util.List.of(userIdHeader));
+                            }
+                            return super.getHeaders(name);
+                        }
+
+                        @Override
+                        public java.util.Enumeration<String> getHeaderNames() {
+                            java.util.List<String> names = java.util.Collections.list(super.getHeaderNames());
+                            boolean present = names.stream().anyMatch(n -> "X-User-Id".equalsIgnoreCase(n));
+                            if (!present) names.add("X-User-Id");
+                            return java.util.Collections.enumeration(names);
+                        }
+                    };
+                    filterChain.doFilter(wrapped, response);
+                    return;
+                }
+
             } catch (JwtException e) {
                 SecurityContextHolder.clearContext();
             }
         }
         filterChain.doFilter(request, response);
     }
-}
 
+    private String resolveUserIdForHeader(Claims claims) {
+        Object userId = claims.get("userId");
+        if (userId == null) userId = claims.get("uid");
+        if (userId == null) userId = claims.get("id");
+
+        if (userId != null) {
+            String s = String.valueOf(userId).trim();
+            if (!s.isEmpty()) return s;
+        }
+
+        String subject = claims.getSubject();
+        return (subject == null) ? null : subject.trim();
+    }
+}

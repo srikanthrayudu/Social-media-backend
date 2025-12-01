@@ -13,7 +13,8 @@ import java.util.List;
  */
 public class CreateConversationCommand {
 
-    @NotNull(message = "Creator ID is required")
+    // creatorId is set server-side from the authenticated X-User-Id header
+    // and should not be required in the client request body.
     private String creatorId;
 
     @NotNull(message = "Conversation type is required")
@@ -80,4 +81,3 @@ public class CreateConversationCommand {
         this.avatarUrl = avatarUrl;
     }
 }
-

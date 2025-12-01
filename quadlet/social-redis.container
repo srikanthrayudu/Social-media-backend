@@ -1,0 +1,19 @@
+[Unit]
+Description=Social Backend - Redis
+Wants=social-network.network
+After=social-network.network
+
+[Container]
+ContainerName=redis
+Image=redis:7-alpine
+Network=social-network
+PublishPort=6379:6379
+Volume=redis-data:/data
+Command=redis-server --appendonly yes
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=social-backend.target
+

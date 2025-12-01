@@ -1,0 +1,27 @@
+[Unit]
+Description=Social Backend - API Gateway
+Wants=social-network.network
+After=social-network.network
+After=social-eureka-server.service social-redis.service
+Wants=social-eureka-server.service social-redis.service
+
+[Container]
+ContainerName=api-gateway
+Network=social-network
+PublishPort=8080:8080
+Environment=SPRING_PROFILES_ACTIVE=docker
+Environment=EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+Environment=JWT_SECRET=a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ
+Environment=REDIS_HOST=redis
+Environment=REDIS_PORT=6379
+Environment=SPRING_DATA_REDIS_HOST=redis
+Environment=SPRING_DATA_REDIS_PORT=6379
+
+Build=./api-gateway
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=social-backend.target
+

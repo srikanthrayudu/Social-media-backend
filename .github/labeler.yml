@@ -1,0 +1,78 @@
+# PR Labeler Configuration
+# Automatically labels PRs based on changed files
+
+# Java Services
+'java':
+  - '**/*.java'
+  - '**/pom.xml'
+
+'api-gateway':
+  - 'api-gateway/**/*'
+
+'auth-service':
+  - 'auth-service/**/*'
+
+'user-service':
+  - 'user-service/**/*'
+
+'media-service':
+  - 'media-service/**/*'
+
+'feed-service':
+  - 'feed-service/**/*'
+
+'messaging-service':
+  - 'messaging-service/**/*'
+
+# Python
+'python':
+  - '**/*.py'
+  - '**/requirements.txt'
+
+'ml-model':
+  - 'ml-model/**/*'
+
+# DevOps & Infrastructure
+'devops':
+  - '.github/**/*'
+  - 'podman-compose.yml'
+  - 'docker-compose*.yml'
+  - '**/*.Containerfile'
+  - 'k8s/**/*'
+  - 'helm/**/*'
+
+'ci/cd':
+  - '.github/workflows/**/*'
+
+'dependencies':
+  - '**/pom.xml'
+  - '**/requirements.txt'
+  - '.github/dependabot.yml'
+
+# Documentation
+'documentation':
+  - '**/*.md'
+  - 'docs/**/*'
+
+# Configuration
+'configuration':
+  - '**/*.properties'
+  - '**/*.yml'
+  - '**/*.yaml'
+  - '**/*.xml'
+  - '.env*'
+
+# Security
+'security':
+  - '.github/workflows/security.yml'
+  - '**/application-*.properties'
+  - '.env*'
+
+# Tests
+'tests':
+  - '**/*Test.java'
+  - '**/*IT.java'
+  - '**/test/**/*'
+  - 'test-*.sh'
+  - 'test-*.py'
+

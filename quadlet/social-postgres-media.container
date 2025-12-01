@@ -1,0 +1,21 @@
+[Unit]
+Description=Social Backend - Postgres (media)
+Wants=social-network.network
+After=social-network.network
+
+[Container]
+ContainerName=postgres-media
+Image=postgres:16-alpine
+Network=social-network
+PublishPort=5433:5432
+Environment=POSTGRES_DB=mediadb
+Environment=POSTGRES_USER=postgres
+Environment=POSTGRES_PASSWORD=postgres
+Volume=postgres-media-data:/var/lib/postgresql/data
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=social-backend.target
+

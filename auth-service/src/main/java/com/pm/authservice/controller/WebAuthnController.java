@@ -14,7 +14,8 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/webauthn")
+// Primary internal API base (gateway forwards /api/v1 -> /v1 via StripPrefix=1)
+@RequestMapping("/v1/webauthn")
 public class WebAuthnController {
 
     private final WebAuthnService webAuthnService;

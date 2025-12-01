@@ -33,11 +33,10 @@ public class MediaServiceClient {
         try {
             MediaReelDto[] resp = webClient.get()
                     .uri(uriBuilder -> uriBuilder
-                            .path("/media/reels")
-                            .queryParam("category", category)
+                            .path("/internal/reels/category/{category}")
                             .queryParam("page", Math.max(0, page))
                             .queryParam("size", Math.max(1, size))
-                            .build())
+                            .build(category))
                     .accept(MediaType.APPLICATION_JSON)
                     .retrieve()
                     .bodyToMono(MediaReelDto[].class)
@@ -65,6 +64,7 @@ public class MediaServiceClient {
                         .thumbnailUrl(r.thumbnailUrl)
                         .build());
             }
+            log.info("Fetched {} reels for category {} from media-service", out.size(), category);
             return out;
         } catch (Exception e) {
             log.warn("Failed to fetch media for category {}: {}", category, e.getMessage());
@@ -78,7 +78,7 @@ public class MediaServiceClient {
     public Reel fetchById(String reelId) {
         try {
             MediaReelDto resp = webClient.get()
-                    .uri("/media/reels/{id}", reelId)
+                    .uri("/internal/reels/{id}", reelId)
                     .accept(MediaType.APPLICATION_JSON)
                     .retrieve()
                     .bodyToMono(MediaReelDto.class)
@@ -116,7 +116,7 @@ public class MediaServiceClient {
         try {
             MediaReelDto[] resp = webClient.get()
                     .uri(uriBuilder -> uriBuilder
-                            .path("/media/reels")
+                            .path("/internal/reels")
                             .queryParam("size", Math.max(1, size))
                             .build())
                     .accept(MediaType.APPLICATION_JSON)
@@ -144,6 +144,7 @@ public class MediaServiceClient {
                         .thumbnailUrl(r.thumbnailUrl)
                         .build());
             }
+            log.info("Fetched {} latest reels from media-service", out.size());
             return out;
         } catch (Exception e) {
             log.warn("Failed to fetch latest media: {}", e.getMessage());

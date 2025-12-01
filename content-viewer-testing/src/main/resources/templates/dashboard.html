@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Feed Analysis Dashboard - Consumer Testing & Presentation Tool">
+    <title th:text="${title}">Feed Analysis Dashboard</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="logo">📊</span>
+            <span class="brand-text">Feed Analysis Dashboard</span>
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard" class="nav-link active">Dashboard</a>
+            <a href="/flow" class="nav-link">Flow Demo</a>
+            <a href="/analytics" class="nav-link">Analytics</a>
+            <a href="/accuracy" class="nav-link">Accuracy</a>
+            <a href="/architecture" class="nav-link">Architecture</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <!-- Header Section -->
+        <section class="header-section">
+            <h1>🎬 Social Media Feed Analysis</h1>
+            <p class="subtitle">Real-time consumer testing and presentation dashboard for personalized content delivery</p>
+        </section>
+
+        <!-- Controls -->
+        <section class="controls-section card">
+            <h2>🎮 Feed Controls</h2>
+            <div class="controls-grid">
+                <div class="control-group">
+                    <label for="userId">User ID</label>
+                    <input type="text" id="userId" value="user1" placeholder="Enter user ID">
+                </div>
+                <div class="control-group">
+                    <label for="reelCount">Number of Reels</label>
+                    <input type="number" id="reelCount" value="20" min="1" max="100">
+                </div>
+                <div class="control-group">
+                    <button id="fetchFeedBtn" class="btn btn-primary">
+                        🚀 Fetch Feed
+                    </button>
+                    <button id="simulateFlowBtn" class="btn btn-secondary">
+                        ▶️ Simulate Flow
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Status Section -->
+        <section class="status-section">
+            <div class="status-cards">
+                <div class="status-card" id="statusCard">
+                    <div class="status-icon">⏳</div>
+                    <div class="status-text">Ready</div>
+                </div>
+                <div class="status-card" id="timeCard">
+                    <div class="status-icon">⚡</div>
+                    <div class="status-text">-- ms</div>
+                    <div class="status-label">Response Time</div>
+                </div>
+                <div class="status-card" id="reelCountCard">
+                    <div class="status-icon">🎞️</div>
+                    <div class="status-text">--</div>
+                    <div class="status-label">Reels Fetched</div>
+                </div>
+                <div class="status-card" id="categoryCountCard">
+                    <div class="status-icon">📁</div>
+                    <div class="status-text">--</div>
+                    <div class="status-label">Categories</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Charts Section -->
+        <section class="charts-section">
+            <div class="chart-container card">
+                <h3>📊 Category Distribution</h3>
+                <canvas id="categoryChart"></canvas>
+            </div>
+            <div class="chart-container card">
+                <h3>📈 Interleaving Analysis</h3>
+                <canvas id="interleavingChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Feed Preview Section -->
+        <section class="feed-section card">
+            <h2>🎬 Feed Preview</h2>
+            <div class="feed-info">
+                <span class="info-badge" id="interleavingScore">Interleaving Score: --</span>
+                <span class="info-badge" id="avgScore">Avg Score: --</span>
+            </div>
+            <div class="category-sequence" id="categorySequence">
+                <span class="sequence-label">Category Sequence:</span>
+                <div class="sequence-items" id="sequenceItems">
+                    <!-- Will be populated by JS -->
+                </div>
+            </div>
+            <div class="feed-grid" id="feedGrid">
+                <!-- Will be populated by JS -->
+                <div class="feed-placeholder">
+                    <p>👆 Click "Fetch Feed" to load reels</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Analysis Section -->
+        <section class="analysis-section card">
+            <h2>📋 Detailed Analysis</h2>
+            <div class="analysis-grid" id="analysisGrid">
+                <div class="analysis-item">
+                    <h4>Total Views</h4>
+                    <p id="totalViews">--</p>
+                </div>
+                <div class="analysis-item">
+                    <h4>Total Likes</h4>
+                    <p id="totalLikes">--</p>
+                </div>
+                <div class="analysis-item">
+                    <h4>Total Shares</h4>
+                    <p id="totalShares">--</p>
+                </div>
+                <div class="analysis-item">
+                    <h4>Score Range</h4>
+                    <p id="scoreRange">--</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>Social Media Backend - Feed Analysis Dashboard | For Presentation Purposes</p>
+    </footer>
+
+    <script src="/js/dashboard.js"></script>
+</body>
+</html>
+

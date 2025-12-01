@@ -16,19 +16,35 @@ public class ReelDomainService {
 
     /**
      * Calculate engagement score based on interactions
+     * Uses percentage-based weighted formula:
+     * - Like rate (likes/views) weighted 30%
+     * - Share rate (shares/views) weighted 70%
+     * - Normalized to 0-100 scale
      */
     public double calculateEngagementScore(ReelAggregate reel) {
-        // Simple scoring algorithm: weighted sum of interactions
-        double viewWeight = 1.0;
-        double likeWeight = 5.0;
-        double shareWeight = 10.0;
+        long views = reel.getViews();
+        long likes = reel.getLikes();
+        long shares = reel.getShares();
 
-        double score = (reel.getViews() * viewWeight) +
-                      (reel.getLikes() * likeWeight) +
-                      (reel.getShares() * shareWeight);
+        // If no views yet, return 0
+        if (views == 0) {
+            log.debug("Reel {} has no views yet, score: 0.0", reel.getId());
+            return 0.0;
+        }
 
-        log.debug("Calculated engagement score for reel {}: {}", reel.getId(), score);
-        return score;
+        // Calculate engagement rates
+        double likeRate = (double) likes / views;
+        double shareRate = (double) shares / views;
+
+        // Weighted score (shares worth more than likes - 70% vs 30%)
+        double score = (likeRate * 0.3) + (shareRate * 0.7);
+
+        // Normalize to 0-100 scale
+        double normalizedScore = Math.min(100.0, score * 100);
+
+        log.debug("Calculated engagement score for reel {} (views={}, likes={}, shares={}): {}",
+                  reel.getId(), views, likes, shares, normalizedScore);
+        return normalizedScore;
     }
 
     /**

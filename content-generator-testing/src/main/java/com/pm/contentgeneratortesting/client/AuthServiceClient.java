@@ -55,12 +55,33 @@ public AuthResponse login(String username, String password) {
         Map<String, Object> body = response.getBody();
         if (body != null && body.containsKey("token")) {
             String token = (String) body.get("token");
-            Integer userId = body.containsKey("userId") ? ((Number) body.get("userId")).intValue() : null;
+
+            // Try to extract user ID from multiple possible locations
+            Integer userId = null;
+
+            // Check for userId at root level
+            if (body.containsKey("userId")) {
+                userId = ((Number) body.get("userId")).intValue();
+            }
+            // Check for user object with id field
+            else if (body.containsKey("user") && body.get("user") instanceof Map) {
+                Map<String, Object> userObj = (Map<String, Object>) body.get("user");
+                if (userObj.containsKey("id")) {
+                    userId = ((Number) userObj.get("id")).intValue();
+                }
+            }
+            // Check for id at root level
+            else if (body.containsKey("id")) {
+                userId = ((Number) body.get("id")).intValue();
+            }
 
             log.info("Successfully authenticated. Token received: {}...",
                     token.substring(0, Math.min(20, token.length())));
             if (userId != null) {
-                log.info("User ID: {}", userId);
+                log.info("User ID extracted from response: {}", userId);
+            } else {
+                log.warn("User ID not found in auth response. Will use random creatorId for uploads.");
+                log.debug("Response body: {}", body);
             }
 
             return new AuthResponse(token, userId);
@@ -84,9 +105,15 @@ public record AuthResponse(String token, Integer userId) {}
             ? props.getGatewayBaseUrl()
             : props.getAuthServiceUrl();
 
-        return baseUrl.endsWith("/")
-            ? baseUrl + "api/auth/login"
-            : baseUrl + "/api/auth/login";
+        if (props.isUseGateway()) {
+            return baseUrl.endsWith("/")
+                ? baseUrl + "api/v1/auth/login"
+                : baseUrl + "/api/v1/auth/login";
+        } else {
+            return baseUrl.endsWith("/")
+                ? baseUrl + "v1/auth/login"
+                : baseUrl + "/v1/auth/login";
+        }
     }
 }
 

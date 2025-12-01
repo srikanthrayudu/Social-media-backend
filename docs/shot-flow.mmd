@@ -24,20 +24,32 @@ flowchart TB
     subgraph SERVICES["<b>🧩 BACKEND SERVICES</b>"]
         direction LR
         AUTH["<b>🔐 AUTH-SERVICE</b><br>• Login / Register<br>• JWT Token validation<br>• Port: 8080"]
-        USER["<b>👥 USER-SERVICE</b><br>• User profiles<br>• Preferences<br>• Port: 8081"]
-        MEDIA["<b>📸 MEDIA-SERVICE</b><br>• Upload / Fetch media<br>• Category filtering<br>• Port: 8082"]
-        FEED["<b>🎬 FEED-SERVICE</b><br>• Combines media &amp; user data<br>• Feed generation<br>• Port: 8083"]
-        MLSVC["<b>🐍 ML-SERVICE</b><br>• Ranking / Scoring model<br>• POST /rank<br>• Timeout: 2s connect, 5s read<br>• Port: 5000"]
+        USER["<b>👥 USER-SERVICE</b><br>• User ID &amp; Profile<br>• Category Weights<br>• Port: 8081"]
+        MEDIA["<b>📸 MEDIA-SERVICE</b><br>• Static Metadata<br>• Interaction Stats<br>• Port: 8082"]
+        FEED["<b>🎬 FEED-SERVICE</b><br>• Batch Processing<br>• Category-wise Ranking<br>• Port: 8083"]
+        MLSVC["<b>🐍 ML-SERVICE</b><br>• POST /rank/batch<br>• Category Ranking<br>• Port: 5000"]
+    end
+    subgraph FEED_FLOW["<b>📊 FEED GENERATION FLOW</b>"]
+        direction TB
+        F1["1️⃣ Fetch User Metadata<br>• User ID<br>• Category Weights"]
+        F2["2️⃣ Fetch Reel Metadata<br>• Static: title, creator, URLs<br>• Interaction: views, likes, shares"]
+        F3["3️⃣ Batch by Category<br>• Split reels per category<br>• Create batches of 50"]
+        F4["4️⃣ ML Ranking (Sequential)<br>• Send category batches one by one<br>• Receive ranked reels per category"]
+        F5["5️⃣ Weight-based Selection<br>• Apply category weights<br>• Select proportional reels"]
+        F6["6️⃣ Global Feed<br>• Merge ranked selections<br>• Return final feed"]
+        F1 --> F2 --> F3 --> F4 --> F5 --> F6
     end
     U -- HTTP Requests --> G
     G -- /auth/** --> AUTH
     G -- /users/** --> USER
     G -- /media/** --> MEDIA
     G -- /feed/** --> FEED
-    FEED -- Fetch user data --> USER
-    FEED -- Fetch media --> MEDIA
-    FEED -- POST /rank --> MLSVC
-    MLSVC -- Scores --> FEED
+    FEED -- "1. GET /users/{id}/categories" --> USER
+    USER -- "User ID + Category Weights" --> FEED
+    FEED -- "2. GET /media/reels?category=X" --> MEDIA
+    MEDIA -- "Static + Interaction Metadata" --> FEED
+    FEED -- "3. POST /rank/batch (per category)" --> MLSVC
+    MLSVC -- "Ranked Reels by Category" --> FEED
     U:::clientStyle
     G:::gatewayStyle
     AUTH:::authStyle
@@ -45,8 +57,15 @@ flowchart TB
     MEDIA:::serviceStyle
     FEED:::serviceStyle
     MLSVC:::mlStyle
+    F1:::flowStyle
+    F2:::flowStyle
+    F3:::flowStyle
+    F4:::flowStyle
+    F5:::flowStyle
+    F6:::flowStyle
     classDef clientStyle fill:#6366f1,stroke:#4f46e5,stroke-width:3px,color:#fff
     classDef gatewayStyle fill:#8b5cf6,stroke:#7c3aed,stroke-width:3px,color:#fff
     classDef serviceStyle fill:#10b981,stroke:#059669,stroke-width:2px,color:#fff
     classDef authStyle fill:#dc2626,stroke:#b91c1c,stroke-width:2px,color:#fff
     classDef mlStyle fill:#f59e0b,stroke:#d97706,stroke-width:2px,color:#fff
+    classDef flowStyle fill:#3b82f6,stroke:#2563eb,stroke-width:1px,color:#fff

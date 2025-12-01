@@ -101,7 +101,13 @@ public class MediaServiceClient {
         // Use metadata-only endpoint
         String baseUrl = props.isUseGateway() ? props.getGatewayBaseUrl() : props.getBaseUrl();
         baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
-        String url = baseUrl + "/media/reels/metadata";
+
+        String url;
+        if (props.isUseGateway()) {
+            url = baseUrl + "/api/v1/media/reels/metadata";
+        } else {
+            url = baseUrl + "/v1/media/reels/metadata";
+        }
 
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
 

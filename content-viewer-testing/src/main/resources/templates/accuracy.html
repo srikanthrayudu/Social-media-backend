@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title}">Feed Accuracy Analysis</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/dashboard.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <span class="logo">📊</span>
+            <span class="brand-text">Feed Analysis Dashboard</span>
+        </div>
+        <div class="nav-links">
+            <a href="/dashboard" class="nav-link">Dashboard</a>
+            <a href="/flow" class="nav-link">Flow Demo</a>
+            <a href="/analytics" class="nav-link">Analytics</a>
+            <a href="/accuracy" class="nav-link active">Accuracy</a>
+            <a href="/architecture" class="nav-link">Architecture</a>
+        </div>
+    </nav>
+
+    <main class="container">
+        <section class="header-section">
+            <h1>🎯 Feed Accuracy Analysis</h1>
+            <p class="subtitle">Measure how well the feed matches viewer preferences</p>
+        </section>
+
+        <!-- Authentication Section -->
+        <section class="auth-section card">
+            <h2>🔐 Authentication (Demo Credentials)</h2>
+            <div class="auth-info">
+                <div class="auth-status" id="authStatus">
+                    <span class="status-icon">⏳</span>
+                    <span class="status-text">Not authenticated</span>
+                </div>
+                <button id="loginBtn" class="btn btn-primary">
+                    🔑 Login with Demo Credentials
+                </button>
+            </div>
+            <div class="credentials-info">
+                <small>Demo: <code>demotest</code> / <code>Demo@test1</code></small>
+            </div>
+        </section>
+
+        <!-- Profile Selection -->
+        <section class="profile-section card">
+            <h2>👤 Select Viewer Profile</h2>
+            <p class="section-desc">Choose a viewer profile to test accuracy against their preferences</p>
+
+            <div class="profiles-grid" id="profilesGrid">
+                <!-- Will be populated by JS -->
+                <div class="profile-card loading">Loading profiles...</div>
+            </div>
+        </section>
+
+        <!-- Controls -->
+        <section class="controls-section card">
+            <h2>🎮 Analysis Controls</h2>
+            <div class="controls-grid">
+                <div class="control-group">
+                    <label for="accuracyUserId">User ID:</label>
+                    <input type="text" id="accuracyUserId" value="user1">
+                </div>
+                <div class="control-group">
+                    <label for="accuracyCount">Sample Size:</label>
+                    <input type="number" id="accuracyCount" value="50" min="10" max="100">
+                </div>
+                <div class="control-group">
+                    <button id="runAccuracyBtn" class="btn btn-primary">
+                        🎯 Analyze Accuracy
+                    </button>
+                    <button id="compareAllBtn" class="btn btn-secondary">
+                        📊 Compare All Profiles
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Accuracy Results -->
+        <section class="accuracy-results card" id="accuracyResults" style="display: none;">
+            <h2>📊 Accuracy Results</h2>
+
+            <!-- Summary -->
+            <div class="accuracy-summary" id="accuracySummary">
+                <div class="summary-text"></div>
+            </div>
+
+            <!-- Metrics -->
+            <div class="accuracy-metrics">
+                <div class="metric-card accuracy-card">
+                    <div class="metric-value" id="overallAccuracy">--%</div>
+                    <div class="metric-label">Overall Accuracy</div>
+                    <div class="accuracy-gauge" id="overallGauge"></div>
+                </div>
+                <div class="metric-card accuracy-card">
+                    <div class="metric-value" id="weightedAccuracy">--%</div>
+                    <div class="metric-label">Weighted Accuracy</div>
+                    <div class="accuracy-gauge" id="weightedGauge"></div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="avgDeviation">--</div>
+                    <div class="metric-label">Avg Deviation</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="fetchTime">--</div>
+                    <div class="metric-label">Fetch Time (ms)</div>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="charts-section">
+                <div class="chart-container card">
+                    <h3>Expected vs Actual Distribution</h3>
+                    <canvas id="comparisonChart"></canvas>
+                </div>
+                <div class="chart-container card">
+                    <h3>Category Accuracy</h3>
+                    <canvas id="categoryAccuracyChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Category Details Table -->
+            <div class="table-section">
+                <h3>📋 Detailed Category Analysis</h3>
+                <table class="data-table" id="accuracyTable">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Expected %</th>
+                            <th>Actual %</th>
+                            <th>Expected Count</th>
+                            <th>Actual Count</th>
+                            <th>Deviation</th>
+                            <th>Accuracy</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Will be populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Profile Comparison Results -->
+        <section class="comparison-results card" id="comparisonResults" style="display: none;">
+            <h2>📊 Profile Comparison</h2>
+            <p class="section-desc">How well does the current feed match different viewer profiles?</p>
+
+            <div class="comparison-grid" id="comparisonGrid">
+                <!-- Will be populated by JS -->
+            </div>
+
+            <div class="chart-container card">
+                <h3>Accuracy by Profile</h3>
+                <canvas id="profileComparisonChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Info Section -->
+        <section class="info-section card">
+            <h2>ℹ️ How Accuracy is Calculated</h2>
+            <div class="info-grid">
+                <div class="info-item">
+                    <h4>📊 Overall Accuracy</h4>
+                    <p>Measures how closely the actual category distribution matches the expected distribution. 100% means perfect match.</p>
+                </div>
+                <div class="info-item">
+                    <h4>⚖️ Weighted Accuracy</h4>
+                    <p>Gives more importance to categories with higher expected weights. Important categories matching well = higher score.</p>
+                </div>
+                <div class="info-item">
+                    <h4>📈 Deviation</h4>
+                    <p>The average difference between expected and actual percentages. Lower is better.</p>
+                </div>
+                <div class="info-item">
+                    <h4>🎯 Per-Category Accuracy</h4>
+                    <p>Each category is scored based on how close its actual percentage is to expected. Larger deviations reduce accuracy.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>Social Media Backend - Accuracy Analysis Dashboard | For Presentation Purposes</p>
+    </footer>
+
+    <script src="/js/accuracy.js"></script>
+</body>
+</html>
+

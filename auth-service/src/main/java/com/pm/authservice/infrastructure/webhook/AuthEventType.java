@@ -52,11 +52,6 @@ public enum AuthEventType {
     /**
      * User email was verified
      */
-    EMAIL_VERIFIED,
-
-    /**
-     * User registered (for initial sync)
-     */
-    USER_REGISTERED
+    EMAIL_VERIFIED
 }
 

@@ -18,9 +18,9 @@ public class UserQuotaDTO {
      */
     public static UserQuotaDTO defaultQuota() {
         UserQuotaDTO quota = new UserQuotaDTO();
-        quota.maxVideos = 100;
-        quota.maxStorageBytes = 10L * 1024 * 1024 * 1024; // 10GB
-        quota.maxVideoSizeBytes = 100L * 1024 * 1024;     // 100MB
+        quota.maxVideos = 1000;                            // Increased from 100 to 1000
+        quota.maxStorageBytes = 50L * 1024 * 1024 * 1024; // Increased from 10GB to 50GB
+        quota.maxVideoSizeBytes = 500L * 1024 * 1024;     // Increased from 100MB to 500MB
         quota.currentVideos = 0;
         quota.currentStorageBytes = 0;
         return quota;

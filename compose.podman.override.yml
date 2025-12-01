@@ -1,0 +1,67 @@
+# Podman-focused overrides for docker-compose.yml
+# Usage:
+#   podman-compose -f docker-compose.yml -f compose.podman.override.yml up -d --build
+#
+# Why this file exists:
+# - Enables rootless-friendly port bindings (optional)
+# - Keeps the original docker-compose.yml Docker-compatible
+
+services:
+  api-gateway:
+    ports:
+      - "0.0.0.0:8080:8080"
+
+
+  auth-service:
+    ports:
+      - "0.0.0.0:8084:8084"
+
+  user-service:
+    ports:
+      - "0.0.0.0:8081:8081"
+
+  media-service:
+    ports:
+      - "0.0.0.0:8082:8082"
+
+  feed-service:
+    ports:
+      - "0.0.0.0:8083:8083"
+
+  messaging-service:
+    ports:
+      - "0.0.0.0:8087:8087"
+
+  ml-model:
+    ports:
+      - "0.0.0.0:5000:5000"
+
+  minio:
+    ports:
+      - "0.0.0.0:9000:9000"
+      - "0.0.0.0:9001:9001"
+
+  postgres-auth:
+    ports:
+      - "0.0.0.0:5432:5432"
+
+  postgres-media:
+    ports:
+      - "0.0.0.0:5433:5432"
+
+  postgres-user:
+    ports:
+      - "0.0.0.0:5434:5432"
+
+  redis:
+    ports:
+      - "0.0.0.0:6379:6379"
+
+  mongodb:
+    ports:
+      - "0.0.0.0:27017:27017"
+
+  rabbitmq:
+    ports:
+      - "0.0.0.0:5672:5672"
+      - "0.0.0.0:15672:15672"

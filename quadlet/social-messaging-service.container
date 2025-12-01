@@ -1,0 +1,31 @@
+[Unit]
+Description=Social Backend - Messaging Service
+Wants=social-network.network
+After=social-network.network
+After=social-mongodb.service social-redis.service social-eureka-server.service social-user-service.service
+Wants=social-mongodb.service social-redis.service social-eureka-server.service social-user-service.service
+
+[Container]
+ContainerName=messaging-service
+Network=social-network
+PublishPort=8087:8087
+Environment=SPRING_PROFILES_ACTIVE=docker
+Environment=SPRING_DATA_MONGODB_URI=mongodb://mongodb:27017/messaging
+Environment=SPRING_REDIS_HOST=redis
+Environment=SPRING_REDIS_PORT=6379
+Environment=EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
+Environment=WEBSOCKET_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173
+Environment=APP_SECURITY_ENABLED=true
+Environment=AUTH_JWT_SECRET=a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ
+Environment=USER_SERVICE_URL=http://user-service:8081
+Environment=AUTH_WEBHOOK_SECRET=production-auth-webhook-secret-2025
+Environment=USER_SYNC_WEBHOOK_SECRET=production-user-sync-webhook-secret-2025
+
+Build=./messaging-service
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=social-backend.target
+

@@ -1,0 +1,636 @@
+============================================
+Social Media Backend - Complete Deployment
+============================================
+
+[1;33mStep 1: Stopping existing containers...[0m
+Removing network social-media-backend_social-network
+Network social-media-backend_social-network not found.
+[0;32m✅ Containers stopped[0m
+
+[1;33mStep 2: Building JAR files for all microservices...[0m
+WARNING: A terminally deprecated method in sun.misc.Unsafe has been called
+WARNING: sun.misc.Unsafe::objectFieldOffset has been called by com.google.common.util.concurrent.AbstractFuture$UnsafeAtomicHelper (file:/usr/share/maven/lib/guava.jar)
+WARNING: Please consider reporting this to the maintainers of class com.google.common.util.concurrent.AbstractFuture$UnsafeAtomicHelper
+WARNING: sun.misc.Unsafe::objectFieldOffset will be removed in a future release
+[[1;34mINFO[m] Scanning for projects...
+[[1;34mINFO[m] [1m------------------------------------------------------------------------[m
+[[1;34mINFO[m] [1mReactor Build Order:[m
+[[1;34mINFO[m] 
+[[1;34mINFO[m] api-gateway                                                        [jar]
+[[1;34mINFO[m] auth-service                                                       [jar]
+[[1;34mINFO[m] user-service                                                       [jar]
+[[1;34mINFO[m] media-service                                                      [jar]
+[[1;34mINFO[m] feed-service                                                       [jar]
+[[1;34mINFO[m] messaging-service                                                  [jar]
+[[1;34mINFO[m] eureka-server                                                      [jar]
+[[1;34mINFO[m] content-viewer-testing                                             [jar]
+[[1;34mINFO[m] content-generator-testing                                          [jar]
+[[1;34mINFO[m] social-media-backend                                               [pom]
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m-------------------------< [0;36mcom.pm:api-gateway[0;1m >-------------------------[m
+[[1;34mINFO[m] [1mBuilding api-gateway 0.0.1-SNAPSHOT                               [1/10][m
+[[1;34mINFO[m] [1m--------------------------------[ jar ]---------------------------------[m
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-clean-plugin:3.4.1:clean[m [1m(default-clean)[m @ [36mapi-gateway[0;1m ---[m
+[[1;34mINFO[m] Deleting /home/srikanth-r/Desktop/social-media-backend/api-gateway/target
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-enforcer-plugin:3.4.1:enforce[m [1m(enforce-java)[m @ [36mapi-gateway[0;1m ---[m
+[[1;34mINFO[m] Rule 0: org.apache.maven.enforcer.rules.version.RequireJavaVersion passed
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.3.1:resources[m [1m(default-resources)[m @ [36mapi-gateway[0;1m ---[m
+[[1;34mINFO[m] Copying 3 resources from src/main/resources to target/classes
+[[1;34mINFO[m] Copying 0 resource from src/main/resources to target/classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.14.0:compile[m [1m(default-compile)[m @ [36mapi-gateway[0;1m ---[m
+[[1;34mINFO[m] Recompiling the module because of [1mchanged source code[m.
+[[1;34mINFO[m] Compiling 10 source files with javac [debug parameters release 25] to target/classes
+[[1;34mINFO[m] /home/srikanth-r/Desktop/social-media-backend/api-gateway/src/main/java/com/pm/apigateway/docs/GatewayError.java: Some input files use or override a deprecated API.
+[[1;34mINFO[m] /home/srikanth-r/Desktop/social-media-backend/api-gateway/src/main/java/com/pm/apigateway/docs/GatewayError.java: Recompile with -Xlint:deprecation for details.
+[[1;34mINFO[m] /home/srikanth-r/Desktop/social-media-backend/api-gateway/src/main/java/com/pm/apigateway/docs/GatewayOpenApiConfig.java: /home/srikanth-r/Desktop/social-media-backend/api-gateway/src/main/java/com/pm/apigateway/docs/GatewayOpenApiConfig.java uses unchecked or unsafe operations.
+[[1;34mINFO[m] /home/srikanth-r/Desktop/social-media-backend/api-gateway/src/main/java/com/pm/apigateway/docs/GatewayOpenApiConfig.java: Recompile with -Xlint:unchecked for details.
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.3.1:testResources[m [1m(default-testResources)[m @ [36mapi-gateway[0;1m ---[m
+[[1;34mINFO[m] skip non existing resourceDirectory /home/srikanth-r/Desktop/social-media-backend/api-gateway/src/test/resources
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.14.0:testCompile[m [1m(default-testCompile)[m @ [36mapi-gateway[0;1m ---[m
+[[1;34mINFO[m] Recompiling the module because of [1mchanged dependency[m.
+[[1;34mINFO[m] Compiling 1 source file with javac [debug parameters release 25] to target/test-classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-surefire-plugin:3.5.4:test[m [1m(default-test)[m @ [36mapi-gateway[0;1m ---[m
+[[1;34mINFO[m] Tests are skipped.
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-jar-plugin:3.4.2:jar[m [1m(default-jar)[m @ [36mapi-gateway[0;1m ---[m
+[[1;34mINFO[m] Building jar: /home/srikanth-r/Desktop/social-media-backend/api-gateway/target/api-gateway-0.0.1-SNAPSHOT.jar
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mspring-boot-maven-plugin:3.5.6:repackage[m [1m(repackage)[m @ [36mapi-gateway[0;1m ---[m
+[[1;34mINFO[m] Replacing main artifact /home/srikanth-r/Desktop/social-media-backend/api-gateway/target/api-gateway-0.0.1-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[[1;34mINFO[m] The original artifact has been renamed to /home/srikanth-r/Desktop/social-media-backend/api-gateway/target/api-gateway-0.0.1-SNAPSHOT.jar.original
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m------------------------< [0;36mcom.pm:auth-service[0;1m >-------------------------[m
+[[1;34mINFO[m] [1mBuilding auth-service 0.0.1-SNAPSHOT                              [2/10][m
+[[1;34mINFO[m] [1m--------------------------------[ jar ]---------------------------------[m
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-clean-plugin:3.4.1:clean[m [1m(default-clean)[m @ [36mauth-service[0;1m ---[m
+[[1;34mINFO[m] Deleting /home/srikanth-r/Desktop/social-media-backend/auth-service/target
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.3.1:resources[m [1m(default-resources)[m @ [36mauth-service[0;1m ---[m
+[[1;34mINFO[m] Copying 3 resources from src/main/resources to target/classes
+[[1;34mINFO[m] Copying 3 resources from src/main/resources to target/classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.14.0:compile[m [1m(default-compile)[m @ [36mauth-service[0;1m ---[m
+[[1;34mINFO[m] Recompiling the module because of [1mchanged source code[m.
+[[1;34mINFO[m] Compiling 46 source files with javac [debug parameters release 25] to target/classes
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/auth-service/src/main/java/com/pm/authservice/config/RestTemplateConfig.java:[16,17] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/auth-service/src/main/java/com/pm/authservice/config/RestTemplateConfig.java:[17,17] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/auth-service/src/main/java/com/pm/authservice/security/SecurityConfig.java:[46,37] org.springframework.security.web.util.matcher.AntPathRequestMatcher in org.springframework.security.web.util.matcher has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/auth-service/src/main/java/com/pm/authservice/security/SecurityConfig.java:[47,37] org.springframework.security.web.util.matcher.AntPathRequestMatcher in org.springframework.security.web.util.matcher has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/auth-service/src/main/java/com/pm/authservice/security/SecurityConfig.java:[48,37] org.springframework.security.web.util.matcher.AntPathRequestMatcher in org.springframework.security.web.util.matcher has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/auth-service/src/main/java/com/pm/authservice/security/SecurityConfig.java:[49,37] org.springframework.security.web.util.matcher.AntPathRequestMatcher in org.springframework.security.web.util.matcher has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/auth-service/src/main/java/com/pm/authservice/security/SecurityConfig.java:[50,37] org.springframework.security.web.util.matcher.AntPathRequestMatcher in org.springframework.security.web.util.matcher has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/auth-service/src/main/java/com/pm/authservice/security/SecurityConfig.java:[34,46] org.springframework.security.web.util.matcher.AntPathRequestMatcher in org.springframework.security.web.util.matcher has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/auth-service/src/main/java/com/pm/authservice/security/SecurityConfig.java:[35,37] org.springframework.security.web.util.matcher.AntPathRequestMatcher in org.springframework.security.web.util.matcher has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/auth-service/src/main/java/com/pm/authservice/security/SecurityConfig.java:[36,37] org.springframework.security.web.util.matcher.AntPathRequestMatcher in org.springframework.security.web.util.matcher has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/auth-service/src/main/java/com/pm/authservice/security/SecurityConfig.java:[37,37] org.springframework.security.web.util.matcher.AntPathRequestMatcher in org.springframework.security.web.util.matcher has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/auth-service/src/main/java/com/pm/authservice/security/SecurityConfig.java:[38,37] org.springframework.security.web.util.matcher.AntPathRequestMatcher in org.springframework.security.web.util.matcher has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/auth-service/src/main/java/com/pm/authservice/security/SecurityConfig.java:[39,37] org.springframework.security.web.util.matcher.AntPathRequestMatcher in org.springframework.security.web.util.matcher has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/auth-service/src/main/java/com/pm/authservice/security/SecurityConfig.java:[40,37] org.springframework.security.web.util.matcher.AntPathRequestMatcher in org.springframework.security.web.util.matcher has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/auth-service/src/main/java/com/pm/authservice/security/SecurityConfig.java:[41,37] org.springframework.security.web.util.matcher.AntPathRequestMatcher in org.springframework.security.web.util.matcher has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/auth-service/src/main/java/com/pm/authservice/security/SecurityConfig.java:[42,37] org.springframework.security.web.util.matcher.AntPathRequestMatcher in org.springframework.security.web.util.matcher has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/auth-service/src/main/java/com/pm/authservice/security/SecurityConfig.java:[55,50] org.springframework.security.web.util.matcher.AntPathRequestMatcher in org.springframework.security.web.util.matcher has been deprecated and marked for removal
+[[1;34mINFO[m] /home/srikanth-r/Desktop/social-media-backend/auth-service/src/main/java/com/pm/authservice/controller/WebAuthnController.java: /home/srikanth-r/Desktop/social-media-backend/auth-service/src/main/java/com/pm/authservice/controller/WebAuthnController.java uses unchecked or unsafe operations.
+[[1;34mINFO[m] /home/srikanth-r/Desktop/social-media-backend/auth-service/src/main/java/com/pm/authservice/controller/WebAuthnController.java: Recompile with -Xlint:unchecked for details.
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.3.1:testResources[m [1m(default-testResources)[m @ [36mauth-service[0;1m ---[m
+[[1;34mINFO[m] Copying 1 resource from src/test/resources to target/test-classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.14.0:testCompile[m [1m(default-testCompile)[m @ [36mauth-service[0;1m ---[m
+[[1;34mINFO[m] Recompiling the module because of [1mchanged dependency[m.
+[[1;34mINFO[m] Compiling 6 source files with javac [debug parameters release 25] to target/test-classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-surefire-plugin:3.5.4:test[m [1m(default-test)[m @ [36mauth-service[0;1m ---[m
+[[1;34mINFO[m] Tests are skipped.
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-jar-plugin:3.4.2:jar[m [1m(default-jar)[m @ [36mauth-service[0;1m ---[m
+[[1;34mINFO[m] Building jar: /home/srikanth-r/Desktop/social-media-backend/auth-service/target/auth-service-0.0.1-SNAPSHOT.jar
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mspring-boot-maven-plugin:3.5.6:repackage[m [1m(repackage)[m @ [36mauth-service[0;1m ---[m
+[[1;34mINFO[m] Replacing main artifact /home/srikanth-r/Desktop/social-media-backend/auth-service/target/auth-service-0.0.1-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[[1;34mINFO[m] The original artifact has been renamed to /home/srikanth-r/Desktop/social-media-backend/auth-service/target/auth-service-0.0.1-SNAPSHOT.jar.original
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m------------------------< [0;36mcom.pm:user-service[0;1m >-------------------------[m
+[[1;34mINFO[m] [1mBuilding user-service 0.0.1-SNAPSHOT                              [3/10][m
+[[1;34mINFO[m] [1m--------------------------------[ jar ]---------------------------------[m
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-clean-plugin:3.4.1:clean[m [1m(default-clean)[m @ [36muser-service[0;1m ---[m
+[[1;34mINFO[m] Deleting /home/srikanth-r/Desktop/social-media-backend/user-service/target
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.3.1:resources[m [1m(default-resources)[m @ [36muser-service[0;1m ---[m
+[[1;34mINFO[m] Copying 3 resources from src/main/resources to target/classes
+[[1;34mINFO[m] Copying 1 resource from src/main/resources to target/classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.14.1:compile[m [1m(default-compile)[m @ [36muser-service[0;1m ---[m
+[[1;34mINFO[m] Recompiling the module because of [1mchanged source code[m.
+[[1;34mINFO[m] Compiling 47 source files with javac [debug parameters release 25] to target/classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.3.1:testResources[m [1m(default-testResources)[m @ [36muser-service[0;1m ---[m
+[[1;34mINFO[m] skip non existing resourceDirectory /home/srikanth-r/Desktop/social-media-backend/user-service/src/test/resources
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.14.1:testCompile[m [1m(default-testCompile)[m @ [36muser-service[0;1m ---[m
+[[1;34mINFO[m] Recompiling the module because of [1mchanged dependency[m.
+[[1;34mINFO[m] Compiling 3 source files with javac [debug parameters release 25] to target/test-classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-surefire-plugin:3.5.4:test[m [1m(default-test)[m @ [36muser-service[0;1m ---[m
+[[1;34mINFO[m] Tests are skipped.
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-jar-plugin:3.4.2:jar[m [1m(default-jar)[m @ [36muser-service[0;1m ---[m
+[[1;34mINFO[m] Building jar: /home/srikanth-r/Desktop/social-media-backend/user-service/target/user-service-0.0.1-SNAPSHOT.jar
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mspring-boot-maven-plugin:3.5.7:repackage[m [1m(repackage)[m @ [36muser-service[0;1m ---[m
+[[1;34mINFO[m] Replacing main artifact /home/srikanth-r/Desktop/social-media-backend/user-service/target/user-service-0.0.1-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[[1;34mINFO[m] The original artifact has been renamed to /home/srikanth-r/Desktop/social-media-backend/user-service/target/user-service-0.0.1-SNAPSHOT.jar.original
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m------------------------< [0;36mcom.pm:media-service[0;1m >------------------------[m
+[[1;34mINFO[m] [1mBuilding media-service 0.0.1-SNAPSHOT                             [4/10][m
+[[1;34mINFO[m] [1m--------------------------------[ jar ]---------------------------------[m
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-clean-plugin:3.4.1:clean[m [1m(default-clean)[m @ [36mmedia-service[0;1m ---[m
+[[1;34mINFO[m] Deleting /home/srikanth-r/Desktop/social-media-backend/media-service/target
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.3.1:resources[m [1m(default-resources)[m @ [36mmedia-service[0;1m ---[m
+[[1;34mINFO[m] Copying 4 resources from src/main/resources to target/classes
+[[1;34mINFO[m] Copying 1 resource from src/main/resources to target/classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.14.0:compile[m [1m(default-compile)[m @ [36mmedia-service[0;1m ---[m
+[[1;34mINFO[m] Recompiling the module because of [1mchanged source code[m.
+[[1;34mINFO[m] Compiling 73 source files with javac [debug parameters release 25] to target/classes
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/media-service/src/main/java/com/pm/mediaservice/config/RestClientConfig.java:[19,17] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/media-service/src/main/java/com/pm/mediaservice/config/RestClientConfig.java:[20,17] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[[1;34mINFO[m] /home/srikanth-r/Desktop/social-media-backend/media-service/src/main/java/com/pm/mediaservice/security/JwtUtil.java: /home/srikanth-r/Desktop/social-media-backend/media-service/src/main/java/com/pm/mediaservice/security/JwtUtil.java uses or overrides a deprecated API.
+[[1;34mINFO[m] /home/srikanth-r/Desktop/social-media-backend/media-service/src/main/java/com/pm/mediaservice/security/JwtUtil.java: Recompile with -Xlint:deprecation for details.
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.3.1:testResources[m [1m(default-testResources)[m @ [36mmedia-service[0;1m ---[m
+[[1;34mINFO[m] Copying 1 resource from src/test/resources to target/test-classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.14.0:testCompile[m [1m(default-testCompile)[m @ [36mmedia-service[0;1m ---[m
+[[1;34mINFO[m] Recompiling the module because of [1mchanged dependency[m.
+[[1;34mINFO[m] Compiling 6 source files with javac [debug parameters release 25] to target/test-classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-surefire-plugin:3.5.4:test[m [1m(default-test)[m @ [36mmedia-service[0;1m ---[m
+[[1;34mINFO[m] Tests are skipped.
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-jar-plugin:3.4.2:jar[m [1m(default-jar)[m @ [36mmedia-service[0;1m ---[m
+[[1;34mINFO[m] Building jar: /home/srikanth-r/Desktop/social-media-backend/media-service/target/media-service-0.0.1-SNAPSHOT.jar
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mspring-boot-maven-plugin:3.5.6:repackage[m [1m(repackage)[m @ [36mmedia-service[0;1m ---[m
+[[1;34mINFO[m] Replacing main artifact /home/srikanth-r/Desktop/social-media-backend/media-service/target/media-service-0.0.1-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[[1;34mINFO[m] The original artifact has been renamed to /home/srikanth-r/Desktop/social-media-backend/media-service/target/media-service-0.0.1-SNAPSHOT.jar.original
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m------------------------< [0;36mcom.pm:feed-service[0;1m >-------------------------[m
+[[1;34mINFO[m] [1mBuilding feed-service 0.0.1-SNAPSHOT                              [5/10][m
+[[1;34mINFO[m] [1m--------------------------------[ jar ]---------------------------------[m
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-clean-plugin:3.4.1:clean[m [1m(default-clean)[m @ [36mfeed-service[0;1m ---[m
+[[1;34mINFO[m] Deleting /home/srikanth-r/Desktop/social-media-backend/feed-service/target
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.3.1:resources[m [1m(default-resources)[m @ [36mfeed-service[0;1m ---[m
+[[1;34mINFO[m] Copying 3 resources from src/main/resources to target/classes
+[[1;34mINFO[m] Copying 0 resource from src/main/resources to target/classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.13.0:compile[m [1m(default-compile)[m @ [36mfeed-service[0;1m ---[m
+[[1;34mINFO[m] Recompiling the module because of [1mchanged source code[m.
+[[1;34mINFO[m] Compiling 43 source files with javac [debug parameters release 25] to target/classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.3.1:testResources[m [1m(default-testResources)[m @ [36mfeed-service[0;1m ---[m
+[[1;34mINFO[m] Copying 1 resource from src/test/resources to target/test-classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.13.0:testCompile[m [1m(default-testCompile)[m @ [36mfeed-service[0;1m ---[m
+[[1;34mINFO[m] Recompiling the module because of [1mchanged dependency[m.
+[[1;34mINFO[m] Compiling 4 source files with javac [debug parameters release 25] to target/test-classes
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/feed-service/src/test/java/com/pm/feedservice/FeedControllerRecommendAndInteractionTest.java:[45,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/feed-service/src/test/java/com/pm/feedservice/FeedControllerRecommendAndInteractionTest.java:[48,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/feed-service/src/test/java/com/pm/feedservice/FeedControllerRecommendAndInteractionTest.java:[51,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/feed-service/src/test/java/com/pm/feedservice/FeedControllerRecommendAndInteractionTest.java:[54,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/feed-service/src/test/java/com/pm/feedservice/FeedControllerValidationTest.java:[34,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/feed-service/src/test/java/com/pm/feedservice/FeedControllerValidationTest.java:[37,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/feed-service/src/test/java/com/pm/feedservice/FeedControllerValidationTest.java:[40,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/feed-service/src/test/java/com/pm/feedservice/FeedControllerValidationTest.java:[43,6] org.springframework.boot.test.mock.mockito.MockBean in org.springframework.boot.test.mock.mockito has been deprecated and marked for removal
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-surefire-plugin:3.5.4:test[m [1m(default-test)[m @ [36mfeed-service[0;1m ---[m
+[[1;34mINFO[m] Tests are skipped.
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-jar-plugin:3.4.2:jar[m [1m(default-jar)[m @ [36mfeed-service[0;1m ---[m
+[[1;34mINFO[m] Building jar: /home/srikanth-r/Desktop/social-media-backend/feed-service/target/feed-service-0.0.1-SNAPSHOT.jar
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mspring-boot-maven-plugin:3.5.6:repackage[m [1m(repackage)[m @ [36mfeed-service[0;1m ---[m
+[[1;34mINFO[m] Replacing main artifact /home/srikanth-r/Desktop/social-media-backend/feed-service/target/feed-service-0.0.1-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[[1;34mINFO[m] The original artifact has been renamed to /home/srikanth-r/Desktop/social-media-backend/feed-service/target/feed-service-0.0.1-SNAPSHOT.jar.original
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m----------------------< [0;36mcom.pm:messaging-service[0;1m >----------------------[m
+[[1;34mINFO[m] [1mBuilding messaging-service 0.0.1-SNAPSHOT                         [6/10][m
+[[1;34mINFO[m] [1m--------------------------------[ jar ]---------------------------------[m
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-clean-plugin:3.4.1:clean[m [1m(default-clean)[m @ [36mmessaging-service[0;1m ---[m
+[[1;34mINFO[m] Deleting /home/srikanth-r/Desktop/social-media-backend/messaging-service/target
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.3.1:resources[m [1m(default-resources)[m @ [36mmessaging-service[0;1m ---[m
+[[1;34mINFO[m] Copying 1 resource from src/main/resources to target/classes
+[[1;34mINFO[m] Copying 0 resource from src/main/resources to target/classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.14.0:compile[m [1m(default-compile)[m @ [36mmessaging-service[0;1m ---[m
+[[1;34mINFO[m] Recompiling the module because of [1mchanged source code[m.
+[[1;34mINFO[m] Compiling 48 source files with javac [debug parameters release 25] to target/classes
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/messaging-service/src/main/java/com/pm/messagingservice/config/RestClientConfig.java:[19,17] setConnectTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[[1;33mWARNING[m] /home/srikanth-r/Desktop/social-media-backend/messaging-service/src/main/java/com/pm/messagingservice/config/RestClientConfig.java:[20,17] setReadTimeout(java.time.Duration) in org.springframework.boot.web.client.RestTemplateBuilder has been deprecated and marked for removal
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.3.1:testResources[m [1m(default-testResources)[m @ [36mmessaging-service[0;1m ---[m
+[[1;34mINFO[m] skip non existing resourceDirectory /home/srikanth-r/Desktop/social-media-backend/messaging-service/src/test/resources
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.14.0:testCompile[m [1m(default-testCompile)[m @ [36mmessaging-service[0;1m ---[m
+[[1;34mINFO[m] Recompiling the module because of [1mchanged dependency[m.
+[[1;34mINFO[m] Compiling 1 source file with javac [debug parameters release 25] to target/test-classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-surefire-plugin:3.5.4:test[m [1m(default-test)[m @ [36mmessaging-service[0;1m ---[m
+[[1;34mINFO[m] Tests are skipped.
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-jar-plugin:3.4.2:jar[m [1m(default-jar)[m @ [36mmessaging-service[0;1m ---[m
+[[1;34mINFO[m] Building jar: /home/srikanth-r/Desktop/social-media-backend/messaging-service/target/messaging-service-0.0.1-SNAPSHOT.jar
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mspring-boot-maven-plugin:3.5.6:repackage[m [1m(repackage)[m @ [36mmessaging-service[0;1m ---[m
+[[1;34mINFO[m] Replacing main artifact /home/srikanth-r/Desktop/social-media-backend/messaging-service/target/messaging-service-0.0.1-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[[1;34mINFO[m] The original artifact has been renamed to /home/srikanth-r/Desktop/social-media-backend/messaging-service/target/messaging-service-0.0.1-SNAPSHOT.jar.original
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m------------------------< [0;36mcom.pm:eureka-server[0;1m >------------------------[m
+[[1;34mINFO[m] [1mBuilding eureka-server 0.0.1-SNAPSHOT                             [7/10][m
+[[1;34mINFO[m] [1m--------------------------------[ jar ]---------------------------------[m
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-clean-plugin:3.4.1:clean[m [1m(default-clean)[m @ [36meureka-server[0;1m ---[m
+[[1;34mINFO[m] Deleting /home/srikanth-r/Desktop/social-media-backend/eureka-server/target
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.3.1:resources[m [1m(default-resources)[m @ [36meureka-server[0;1m ---[m
+[[1;34mINFO[m] Copying 2 resources from src/main/resources to target/classes
+[[1;34mINFO[m] Copying 0 resource from src/main/resources to target/classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.14.0:compile[m [1m(default-compile)[m @ [36meureka-server[0;1m ---[m
+[[1;34mINFO[m] Recompiling the module because of [1mchanged source code[m.
+[[1;34mINFO[m] Compiling 1 source file with javac [debug parameters release 25] to target/classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.3.1:testResources[m [1m(default-testResources)[m @ [36meureka-server[0;1m ---[m
+[[1;34mINFO[m] skip non existing resourceDirectory /home/srikanth-r/Desktop/social-media-backend/eureka-server/src/test/resources
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.14.0:testCompile[m [1m(default-testCompile)[m @ [36meureka-server[0;1m ---[m
+[[1;34mINFO[m] No sources to compile
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-surefire-plugin:3.5.4:test[m [1m(default-test)[m @ [36meureka-server[0;1m ---[m
+[[1;34mINFO[m] Tests are skipped.
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-jar-plugin:3.4.2:jar[m [1m(default-jar)[m @ [36meureka-server[0;1m ---[m
+[[1;34mINFO[m] Building jar: /home/srikanth-r/Desktop/social-media-backend/eureka-server/target/eureka-server-0.0.1-SNAPSHOT.jar
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mspring-boot-maven-plugin:3.5.6:repackage[m [1m(repackage)[m @ [36meureka-server[0;1m ---[m
+[[1;34mINFO[m] Replacing main artifact /home/srikanth-r/Desktop/social-media-backend/eureka-server/target/eureka-server-0.0.1-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[[1;34mINFO[m] The original artifact has been renamed to /home/srikanth-r/Desktop/social-media-backend/eureka-server/target/eureka-server-0.0.1-SNAPSHOT.jar.original
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m-------------------< [0;36mcom.pm:content-viewer-testing[0;1m >--------------------[m
+[[1;34mINFO[m] [1mBuilding content-viewer-testing 0.0.1-SNAPSHOT                    [8/10][m
+[[1;34mINFO[m] [1m--------------------------------[ jar ]---------------------------------[m
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-clean-plugin:3.4.1:clean[m [1m(default-clean)[m @ [36mcontent-viewer-testing[0;1m ---[m
+[[1;34mINFO[m] Deleting /home/srikanth-r/Desktop/social-media-backend/content-viewer-testing/target
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.3.1:resources[m [1m(default-resources)[m @ [36mcontent-viewer-testing[0;1m ---[m
+[[1;34mINFO[m] Copying 3 resources from src/main/resources to target/classes
+[[1;34mINFO[m] Copying 10 resources from src/main/resources to target/classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.14.1:compile[m [1m(default-compile)[m @ [36mcontent-viewer-testing[0;1m ---[m
+[[1;34mINFO[m] Recompiling the module because of [1mchanged source code[m.
+[[1;34mINFO[m] Compiling 12 source files with javac [debug parameters release 21] to target/classes
+[[1;34mINFO[m] /home/srikanth-r/Desktop/social-media-backend/content-viewer-testing/src/main/java/com/pm/contentviewertesting/client/FeedClient.java: /home/srikanth-r/Desktop/social-media-backend/content-viewer-testing/src/main/java/com/pm/contentviewertesting/client/FeedClient.java uses or overrides a deprecated API.
+[[1;34mINFO[m] /home/srikanth-r/Desktop/social-media-backend/content-viewer-testing/src/main/java/com/pm/contentviewertesting/client/FeedClient.java: Recompile with -Xlint:deprecation for details.
+[[1;34mINFO[m] /home/srikanth-r/Desktop/social-media-backend/content-viewer-testing/src/main/java/com/pm/contentviewertesting/client/AuthServiceClient.java: /home/srikanth-r/Desktop/social-media-backend/content-viewer-testing/src/main/java/com/pm/contentviewertesting/client/AuthServiceClient.java uses unchecked or unsafe operations.
+[[1;34mINFO[m] /home/srikanth-r/Desktop/social-media-backend/content-viewer-testing/src/main/java/com/pm/contentviewertesting/client/AuthServiceClient.java: Recompile with -Xlint:unchecked for details.
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.3.1:testResources[m [1m(default-testResources)[m @ [36mcontent-viewer-testing[0;1m ---[m
+[[1;34mINFO[m] skip non existing resourceDirectory /home/srikanth-r/Desktop/social-media-backend/content-viewer-testing/src/test/resources
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.14.1:testCompile[m [1m(default-testCompile)[m @ [36mcontent-viewer-testing[0;1m ---[m
+[[1;34mINFO[m] Recompiling the module because of [1mchanged dependency[m.
+[[1;34mINFO[m] Compiling 1 source file with javac [debug parameters release 21] to target/test-classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-surefire-plugin:3.5.4:test[m [1m(default-test)[m @ [36mcontent-viewer-testing[0;1m ---[m
+[[1;34mINFO[m] Tests are skipped.
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-jar-plugin:3.4.2:jar[m [1m(default-jar)[m @ [36mcontent-viewer-testing[0;1m ---[m
+[[1;34mINFO[m] Building jar: /home/srikanth-r/Desktop/social-media-backend/content-viewer-testing/target/content-viewer-testing-0.0.1-SNAPSHOT.jar
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mspring-boot-maven-plugin:3.5.7:repackage[m [1m(repackage)[m @ [36mcontent-viewer-testing[0;1m ---[m
+[[1;34mINFO[m] Replacing main artifact /home/srikanth-r/Desktop/social-media-backend/content-viewer-testing/target/content-viewer-testing-0.0.1-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[[1;34mINFO[m] The original artifact has been renamed to /home/srikanth-r/Desktop/social-media-backend/content-viewer-testing/target/content-viewer-testing-0.0.1-SNAPSHOT.jar.original
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m------------------< [0;36mcom.pm:content-generator-testing[0;1m >------------------[m
+[[1;34mINFO[m] [1mBuilding content-generator-testing 0.0.1-SNAPSHOT                 [9/10][m
+[[1;34mINFO[m] [1m--------------------------------[ jar ]---------------------------------[m
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-clean-plugin:3.4.1:clean[m [1m(default-clean)[m @ [36mcontent-generator-testing[0;1m ---[m
+[[1;34mINFO[m] Deleting /home/srikanth-r/Desktop/social-media-backend/content-generator-testing/target
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.3.1:resources[m [1m(default-resources)[m @ [36mcontent-generator-testing[0;1m ---[m
+[[1;34mINFO[m] Copying 5 resources from src/main/resources to target/classes
+[[1;34mINFO[m] Copying 0 resource from src/main/resources to target/classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.14.1:compile[m [1m(default-compile)[m @ [36mcontent-generator-testing[0;1m ---[m
+[[1;34mINFO[m] Recompiling the module because of [1mchanged source code[m.
+[[1;34mINFO[m] Compiling 9 source files with javac [debug parameters release 25] to target/classes
+[[1;34mINFO[m] /home/srikanth-r/Desktop/social-media-backend/content-generator-testing/src/main/java/com/pm/contentgeneratortesting/client/AuthServiceClient.java: /home/srikanth-r/Desktop/social-media-backend/content-generator-testing/src/main/java/com/pm/contentgeneratortesting/client/AuthServiceClient.java uses unchecked or unsafe operations.
+[[1;34mINFO[m] /home/srikanth-r/Desktop/social-media-backend/content-generator-testing/src/main/java/com/pm/contentgeneratortesting/client/AuthServiceClient.java: Recompile with -Xlint:unchecked for details.
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-resources-plugin:3.3.1:testResources[m [1m(default-testResources)[m @ [36mcontent-generator-testing[0;1m ---[m
+[[1;34mINFO[m] skip non existing resourceDirectory /home/srikanth-r/Desktop/social-media-backend/content-generator-testing/src/test/resources
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-compiler-plugin:3.14.1:testCompile[m [1m(default-testCompile)[m @ [36mcontent-generator-testing[0;1m ---[m
+[[1;34mINFO[m] Recompiling the module because of [1mchanged dependency[m.
+[[1;34mINFO[m] Compiling 2 source files with javac [debug parameters release 25] to target/test-classes
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-surefire-plugin:3.5.4:test[m [1m(default-test)[m @ [36mcontent-generator-testing[0;1m ---[m
+[[1;34mINFO[m] Tests are skipped.
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-jar-plugin:3.4.2:jar[m [1m(default-jar)[m @ [36mcontent-generator-testing[0;1m ---[m
+[[1;34mINFO[m] Building jar: /home/srikanth-r/Desktop/social-media-backend/content-generator-testing/target/content-generator-testing-0.0.1-SNAPSHOT.jar
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mspring-boot-maven-plugin:3.5.7:repackage[m [1m(repackage)[m @ [36mcontent-generator-testing[0;1m ---[m
+[[1;34mINFO[m] Replacing main artifact /home/srikanth-r/Desktop/social-media-backend/content-generator-testing/target/content-generator-testing-0.0.1-SNAPSHOT.jar with repackaged archive, adding nested dependencies in BOOT-INF/.
+[[1;34mINFO[m] The original artifact has been renamed to /home/srikanth-r/Desktop/social-media-backend/content-generator-testing/target/content-generator-testing-0.0.1-SNAPSHOT.jar.original
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--------------------< [0;36mcom.pm:social-media-backend[0;1m >---------------------[m
+[[1;34mINFO[m] [1mBuilding social-media-backend 0.0.1-SNAPSHOT                     [10/10][m
+[[1;34mINFO[m] [1m--------------------------------[ pom ]---------------------------------[m
+[[1;34mINFO[m] 
+[[1;34mINFO[m] [1m--- [0;32mmaven-clean-plugin:2.5:clean[m [1m(default-clean)[m @ [36msocial-media-backend[0;1m ---[m
+[[1;34mINFO[m] [1m------------------------------------------------------------------------[m
+[[1;34mINFO[m] [1mReactor Summary for social-media-backend 0.0.1-SNAPSHOT:[m
+[[1;34mINFO[m] 
+[[1;34mINFO[m] api-gateway ........................................ [1;32mSUCCESS[m [  5.084 s]
+[[1;34mINFO[m] auth-service ....................................... [1;32mSUCCESS[m [  2.261 s]
+[[1;34mINFO[m] user-service ....................................... [1;32mSUCCESS[m [  2.445 s]
+[[1;34mINFO[m] media-service ...................................... [1;32mSUCCESS[m [  5.443 s]
+[[1;34mINFO[m] feed-service ....................................... [1;32mSUCCESS[m [  2.197 s]
+[[1;34mINFO[m] messaging-service .................................. [1;32mSUCCESS[m [  1.423 s]
+[[1;34mINFO[m] eureka-server ...................................... [1;32mSUCCESS[m [  0.564 s]
+[[1;34mINFO[m] content-viewer-testing ............................. [1;32mSUCCESS[m [  0.678 s]
+[[1;34mINFO[m] content-generator-testing .......................... [1;32mSUCCESS[m [  0.685 s]
+[[1;34mINFO[m] social-media-backend ............................... [1;32mSUCCESS[m [  0.066 s]
+[[1;34mINFO[m] [1m------------------------------------------------------------------------[m
+[[1;34mINFO[m] [1;32mBUILD SUCCESS[m
+[[1;34mINFO[m] [1m------------------------------------------------------------------------[m
+[[1;34mINFO[m] Total time:  21.650 s
+[[1;34mINFO[m] Finished at: 2025-12-18T10:39:33+05:30
+[[1;34mINFO[m] [1m------------------------------------------------------------------------[m
+[0;32m✅ JAR files built successfully[0m
+
+[1;33mStep 3: Starting infrastructure services...[0m
+Creating network "social-media-backend_social-network" with driver "bridge"
+Creating volume "social-media-backend_postgres-auth-data" with default driver
+Creating volume "social-media-backend_postgres-media-data" with default driver
+Creating volume "social-media-backend_postgres-user-data" with default driver
+Creating volume "social-media-backend_mongodb-data" with default driver
+Creating volume "social-media-backend_redis-data" with default driver
+Creating volume "social-media-backend_minio-data" with default driver
+Creating volume "social-media-backend_rabbitmq-data" with default driver
+Creating volume "social-media-backend_media-service-data" with default driver
+Creating postgres-media ... 
+Creating rabbitmq       ... 
+Creating postgres-auth  ... 
+Creating postgres-user  ... 
+Creating redis          ... 
+Creating minio          ... 
+Creating mongodb        ... 
+Creating redis          ... done
+Creating minio          ... done
+Creating postgres-media ... done
+Creating rabbitmq       ... done
+Creating postgres-auth  ... done
+Creating mongodb        ... done
+Creating postgres-user  ... done
+Waiting for databases to be healthy (30 seconds)...
+[0;32m✅ Infrastructure services started[0m
+
+[1;33mStep 4: Building and starting Eureka Server...[0m
+Building eureka-server
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.15kB 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/eclipse-temurin:25-jdk
+#2 DONE 1.6s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 DONE 0.0s
+
+#5 [build 1/7] FROM docker.io/library/eclipse-temurin:25-jdk@sha256:572fe7b5b3ca8beb3b3aca96a7a88f1f7bc98a3bdffd03784a4568962c1a963a
+#5 resolve docker.io/library/eclipse-temurin:25-jdk@sha256:572fe7b5b3ca8beb3b3aca96a7a88f1f7bc98a3bdffd03784a4568962c1a963a 0.1s done
+#5 DONE 0.1s
+
+#4 [internal] load build context
+#4 transferring context: 478B done
+#4 DONE 0.0s
+
+#6 [stage-1 3/5] RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+#6 CACHED
+
+#7 [build 4/7] COPY pom.xml .
+#7 CACHED
+
+#8 [build 5/7] RUN mvn -q dependency:go-offline
+#8 CACHED
+
+#9 [build 6/7] COPY src ./src
+#9 CACHED
+
+#10 [build 2/7] RUN apt-get update && apt-get install -y curl tar gzip && rm -rf /var/lib/apt/lists/*  && curl -fsSL https://archive.apache.org/dist/maven/maven-3/3.9.9/binaries/apache-maven-3.9.9-bin.tar.gz -o maven.tar.gz  && tar -xf maven.tar.gz -C /opt  && mv /opt/apache-maven-3.9.9 /opt/maven  && ln -s /opt/maven/bin/mvn /usr/bin/mvn  && rm maven.tar.gz
+#10 CACHED
+
+#11 [stage-1 4/5] COPY --from=build /app/target/*.jar app.jar
+#11 CACHED
+
+#12 [stage-1 2/5] WORKDIR /app
+#12 CACHED
+
+#13 [build 3/7] WORKDIR /app
+#13 CACHED
+
+#14 [build 7/7] RUN mvn -q clean package -DskipTests
+#14 CACHED
+
+#15 [stage-1 5/5] RUN printf '#!/bin/sh\nif [ -d /opt/local-jdk-25 ]; then\n  export JAVA_HOME=/opt/local-jdk-25\n  export PATH="$JAVA_HOME/bin:$PATH"\nfi\nexec java -jar /app/app.jar\n' > /entrypoint.sh  && chmod +x /entrypoint.sh
+#15 CACHED
+
+#16 exporting to image
+#16 exporting layers done
+#16 exporting manifest sha256:3ebb25658d63379100c355014d8e51d1ee103a11b1817f4ff8dfbecf5b3c3e11 done
+#16 exporting config sha256:85cebc06339344bfe36fd234746927d85cd3379b00dd71887cdf76256b203b5a 0.0s done
+#16 exporting attestation manifest sha256:8a192affb2b05a2e02a935b68b7685652506e96793f55f1e34cc24933a822d34
+#16 exporting attestation manifest sha256:8a192affb2b05a2e02a935b68b7685652506e96793f55f1e34cc24933a822d34 0.1s done
+#16 exporting manifest list sha256:c8cd3fe25ac9c39f72b3fea4a1767e53c6870ecb295c3c5fa9921133fb0c226e 0.1s done
+#16 naming to docker.io/library/social-media-backend_eureka-server:latest
+#16 naming to docker.io/library/social-media-backend_eureka-server:latest 0.0s done
+#16 unpacking to docker.io/library/social-media-backend_eureka-server:latest 0.0s done
+#16 DONE 0.3s
+Creating eureka-server ... 
+Creating eureka-server ... done
+Waiting for Eureka to start (40 seconds)...
+[0;32m✅ Eureka Server started[0m
+
+[1;33mStep 5: Building and starting API Gateway...[0m
+Building api-gateway
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 660B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/maven:3.9-eclipse-temurin-25
+#2 ...
+
+#3 [internal] load metadata for docker.io/library/eclipse-temurin:25-jre
+#3 DONE 1.3s
+
+#2 [internal] load metadata for docker.io/library/maven:3.9-eclipse-temurin-25
+#2 DONE 1.8s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 100B 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 DONE 0.0s
+
+#6 [stage-1 1/4] FROM docker.io/library/eclipse-temurin:25-jre@sha256:f6b092537e68d9836e86f676344e94102f2be325bbc652133cd9ef85b27d3ea9
+#6 resolve docker.io/library/eclipse-temurin:25-jre@sha256:f6b092537e68d9836e86f676344e94102f2be325bbc652133cd9ef85b27d3ea9 0.2s done
+#6 DONE 0.2s
+
+#7 [build 1/5] FROM docker.io/library/maven:3.9-eclipse-temurin-25@sha256:800a33a4cb190082c47abcd57944c852e1dece834f92c0aef65bea6336c52a72
+#7 resolve docker.io/library/maven:3.9-eclipse-temurin-25@sha256:800a33a4cb190082c47abcd57944c852e1dece834f92c0aef65bea6336c52a72
+#7 resolve docker.io/library/maven:3.9-eclipse-temurin-25@sha256:800a33a4cb190082c47abcd57944c852e1dece834f92c0aef65bea6336c52a72 0.2s done
+#7 DONE 0.2s
+
+#6 [stage-1 1/4] FROM docker.io/library/eclipse-temurin:25-jre@sha256:f6b092537e68d9836e86f676344e94102f2be325bbc652133cd9ef85b27d3ea9
+#6 DONE 0.2s
+
+#5 [internal] load build context
+#5 transferring context: 1.77kB 0.0s done
+#5 DONE 0.0s
+
+#8 [build 3/5] COPY pom.xml /workspace/pom.xml
+#8 CACHED
+
+#9 [stage-1 2/4] WORKDIR /app
+#9 CACHED
+
+#10 [build 5/5] RUN mvn -f /workspace/pom.xml -DskipTests package
+#10 CACHED
+
+#11 [build 2/5] WORKDIR /workspace
+#11 CACHED
+
+#12 [build 4/5] COPY src /workspace/src
+#12 CACHED
+
+#13 [stage-1 3/4] RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+#13 CACHED
+
+#14 [stage-1 4/4] COPY --from=build /workspace/target/api-gateway-*.jar /app/app.jar
+#14 CACHED
+
+#15 exporting to image
+#15 exporting layers done
+#15 exporting manifest sha256:6424070e0d74021d7d5599e6c7f2e3405820f4f9bc9fd1c342ed8196454ef957 0.0s done
+#15 exporting config sha256:873ec599956db0253bc03d7dcea99f6a61673eb22c6439522e88e4e72663ec6c 0.0s done
+#15 exporting attestation manifest sha256:f4870c53b20125945b280b6fd99dedad6ca06623933aea5e9c17662fd1cbbf26 0.1s done
+#15 exporting manifest list sha256:3313e12718a959acbb11f22c9e145f692d08f18d3f7b6535dd8234e05bdaee8e
+#15 exporting manifest list sha256:3313e12718a959acbb11f22c9e145f692d08f18d3f7b6535dd8234e05bdaee8e 0.0s done
+#15 naming to docker.io/library/social-media-backend_api-gateway:latest 0.0s done
+#15 unpacking to docker.io/library/social-media-backend_api-gateway:latest 0.0s done
+#15 DONE 0.3s
+eureka-server is up-to-date
+Creating api-gateway ... 
+Creating api-gateway ... done
+Waiting for API Gateway (20 seconds)...
+[0;32m✅ API Gateway started[0m
+
+[1;33mStep 6: Building and starting Auth Service...[0m
+Building auth-service
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.15kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/eclipse-temurin:25-jdk
+#2 DONE 0.3s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 100B done
+#3 DONE 0.0s
+
+#4 [build 1/7] FROM docker.io/library/eclipse-temurin:25-jdk@sha256:572fe7b5b3ca8beb3b3aca96a7a88f1f7bc98a3bdffd03784a4568962c1a963a
+#4 resolve docker.io/library/eclipse-temurin:25-jdk@sha256:572fe7b5b3ca8beb3b3aca96a7a88f1f7bc98a3bdffd03784a4568962c1a963a 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 6.15kB done
+#5 DONE 0.0s
+
+#6 [stage-1 3/5] RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+#6 CACHED
+
+#7 [build 2/7] RUN apt-get update && apt-get install -y curl tar gzip && rm -rf /var/lib/apt/lists/*  && curl -fsSL https://archive.apache.org/dist/maven/maven-3/3.9.9/binaries/apache-maven-3.9.9-bin.tar.gz -o maven.tar.gz  && tar -xf maven.tar.gz -C /opt  && mv /opt/apache-maven-3.9.9 /opt/maven  && ln -s /opt/maven/bin/mvn /usr/bin/mvn  && rm maven.tar.gz
+#7 CACHED
+
+#8 [build 7/7] RUN mvn -q clean package -DskipTests
+#8 CACHED
+
+#9 [build 3/7] WORKDIR /app
+#9 CACHED
+
+#10 [stage-1 2/5] WORKDIR /app
+#10 CACHED
+
+#11 [build 4/7] COPY pom.xml .
+#11 CACHED
+
+#12 [stage-1 4/5] COPY --from=build /app/target/*.jar app.jar
+#12 CACHED
+
+#13 [build 5/7] RUN mvn -q dependency:go-offline
+#13 CACHED
+
+#14 [build 6/7] COPY src ./src
+#14 CACHED
+
+#15 [stage-1 5/5] RUN printf '#!/bin/sh\nif [ -d /opt/local-jdk-25 ]; then\n  export JAVA_HOME=/opt/local-jdk-25\n  export PATH="$JAVA_HOME/bin:$PATH"\nfi\nexec java -jar /app/app.jar\n' > /entrypoint.sh  && chmod +x /entrypoint.sh
+#15 CACHED
+
+#16 exporting to image
+#16 exporting layers done
+#16 exporting manifest sha256:07983d77d312eff076f5ed52441cdf503983efba6c7538b428a19be308d00148 done
+#16 exporting config sha256:c9da817f045df5f77e76f03360e2b3ba1ae9df931521b7e36a27b6eb9fdd82ff done
+#16 exporting attestation manifest sha256:8deb5902ae0735951d94aaba2faf04b7a26ef66bc6f7ac7a3e1b5a36fe0b566d 0.0s done
+#16 exporting manifest list sha256:3d463974faf52e62996871d35b02d94d71fdca1afed5999a4f8ea23f54313bbe
+#16 exporting manifest list sha256:3d463974faf52e62996871d35b02d94d71fdca1afed5999a4f8ea23f54313bbe 0.0s done
+#16 naming to docker.io/library/social-media-backend_auth-service:latest done
+#16 unpacking to docker.io/library/social-media-backend_auth-service:latest 0.0s done
+#16 DONE 0.1s
+postgres-user is up-to-date
+postgres-auth is up-to-date
+redis is up-to-date
+eureka-server is up-to-date
+Creating user-service ... 
+Creating user-service ... done
+
+ERROR: for auth-service  Container "8f82e17dad9b" is unhealthy.
+Encountered errors while bringing up the project.

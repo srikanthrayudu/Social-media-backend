@@ -1,0 +1,21 @@
+[Unit]
+Description=Social Backend - Postgres (user)
+Wants=social-network.network
+After=social-network.network
+
+[Container]
+ContainerName=postgres-user
+Image=postgres:16-alpine
+Network=social-network
+PublishPort=5434:5432
+Environment=POSTGRES_DB=userdb
+Environment=POSTGRES_USER=postgres
+Environment=POSTGRES_PASSWORD=postgres
+Volume=postgres-user-data:/var/lib/postgresql/data
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=social-backend.target
+

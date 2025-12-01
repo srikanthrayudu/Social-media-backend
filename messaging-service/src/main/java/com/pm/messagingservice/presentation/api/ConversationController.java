@@ -3,7 +3,7 @@ package com.pm.messagingservice.presentation.api;
 import com.pm.messagingservice.application.conversation.ConversationApplicationService;
 import com.pm.messagingservice.application.conversation.ConversationDTO;
 import com.pm.messagingservice.application.conversation.CreateConversationCommand;
-import com.pm.messagingservice.infrastructure.external.UserServiceClient;
+import com.pm.messagingservice.infrastructure.external.ParticipantDirectory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -20,20 +20,20 @@ import java.util.Map;
  * Presentation Layer
  */
 @RestController
-@RequestMapping("/api/conversations")
+@RequestMapping("/v1/conversations")
 @CrossOrigin(origins = "*")
 public class ConversationController {
 
     private static final Logger log = LoggerFactory.getLogger(ConversationController.class);
 
     private final ConversationApplicationService conversationApplicationService;
-    private final UserServiceClient userServiceClient;
+    private final ParticipantDirectory participantDirectory;
 
     public ConversationController(
             ConversationApplicationService conversationApplicationService,
-            UserServiceClient userServiceClient) {
+            ParticipantDirectory participantDirectory) {
         this.conversationApplicationService = conversationApplicationService;
-        this.userServiceClient = userServiceClient;
+        this.participantDirectory = participantDirectory;
     }
 
     @PostMapping
@@ -42,21 +42,21 @@ public class ConversationController {
             @Valid @RequestBody CreateConversationCommand command) {
         log.info("POST /api/conversations - User: {}", userId);
 
-        // ✅ NEW: Validate all participants exist
+        // Validate all participants exist (LOCAL_ONLY: check MongoDB user read-model)
         List<String> allParticipants = new ArrayList<>();
         allParticipants.add(userId); // Creator
         if (command.getParticipantIds() != null) {
             allParticipants.addAll(command.getParticipantIds());
         }
 
-        List<String> invalidUsers = userServiceClient.validateUsers(allParticipants);
+        List<String> invalidUsers = participantDirectory.validateUsers(allParticipants);
 
         if (!invalidUsers.isEmpty()) {
             log.warn("❌ Invalid participants: {}", invalidUsers);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Map.of(
                             "error", "Invalid participants",
-                            "message", "One or more users do not exist",
+                            "message", "One or more users do not exist in messaging service yet. Ensure auth-service webhooks have created them.",
                             "invalidUserIds", invalidUsers
                     ));
         }
@@ -93,13 +93,13 @@ public class ConversationController {
             @PathVariable String participantId) {
         log.info("POST /api/conversations/{}/participants/{} - User: {}", conversationId, participantId, userId);
 
-        // ✅ NEW: Validate participant exists
-        if (!userServiceClient.userExists(participantId)) {
+        // Validate participant exists (LOCAL_ONLY)
+        if (!participantDirectory.userExists(participantId)) {
             log.warn("❌ Participant not found: {}", participantId);
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Map.of(
                             "error", "Invalid participant",
-                            "message", "User does not exist",
+                            "message", "User does not exist in messaging service yet. Ensure auth-service webhooks have created them.",
                             "userId", participantId
                     ));
         }
@@ -129,4 +129,3 @@ public class ConversationController {
         return ResponseEntity.noContent().build();
     }
 }
-

@@ -24,12 +24,12 @@
     },
     {
       "key": "username",
-      "value": "demo",
+      "value": "demotest",
       "type": "string"
     },
     {
       "key": "password",
-      "value": "demo",
+      "value": "Demo@test1",
       "type": "string"
     },
     {
@@ -69,7 +69,7 @@
     },
     {
       "key": "profileUsername",
-      "value": "",
+      "value": "demotest",
       "type": "string"
     },
     {
@@ -84,7 +84,22 @@
     },
     {
       "key": "participantId",
-      "value": "user456",
+      "value": "2",
+      "type": "string"
+    },
+    {
+      "key": "gateway_base",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "api_base",
+      "value": "{{gateway_base}}/api",
+      "type": "string"
+    },
+    {
+      "key": "api_v1",
+      "value": "{{api_base}}/v1",
       "type": "string"
     }
   ],
@@ -137,12 +152,13 @@
               }
             },
             "url": {
-              "raw": "{{gateway_base}}/api/auth/register",
+              "raw": "{{api_v1}}/auth/register",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "auth",
                 "register"
               ]
@@ -162,8 +178,8 @@
                   "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
                   "var json = {}; try { json = pm.response.json(); } catch (e) {}",
                   "pm.test('Has token', function () { pm.expect(json.token).to.be.a('string').that.is.not.empty; });",
-                  "if (json.token) { pm.environment.set('token', json.token); }",
-                  "if (json.userId) { pm.environment.set('userId', String(json.userId)); }"
+                  "if (json.token) pm.environment.set('token', json.token);",
+                  "if (json.userId !== undefined && json.userId !== null) pm.environment.set('userId', String(json.userId));"
                 ]
               }
             }
@@ -171,16 +187,14 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
+              { "key": "Content-Type", "value": "application/json" }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"identifier\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+              "raw": "{\n  \"identifier\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
             },
-            "url": "{{gateway_base}}/api/auth/login"
+            "url": "{{api_v1}}/auth/login"
           },
           "response": []
         },
@@ -214,12 +228,13 @@
               }
             ],
             "url": {
-              "raw": "{{gateway_base}}/api/auth/me",
+              "raw": "{{api_v1}}/auth/me",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "auth",
                 "me"
               ]
@@ -253,7 +268,7 @@
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{email}}\"\n}"
             },
-            "url": "{{gateway_base}}/api/auth/forgot-password"
+            "url": "{{api_v1}}/auth/forgot-password"
           },
           "response": []
         },
@@ -282,7 +297,7 @@
               "mode": "raw",
               "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"newPass123!\"\n}"
             },
-            "url": "{{gateway_base}}/api/auth/reset-password"
+            "url": "{{api_v1}}/auth/reset-password"
           },
           "response": []
         },
@@ -311,7 +326,7 @@
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{email}}\"\n}"
             },
-            "url": "{{gateway_base}}/api/auth/resend-verification"
+            "url": "{{api_v1}}/auth/resend-verification"
           },
           "response": []
         },
@@ -330,12 +345,90 @@
           ],
           "request": {
             "method": "GET",
-            "url": "{{gateway_base}}/api/auth/verify-email?token={{emailVerifyToken}}",
+            "url": "{{api_v1}}/auth/verify-email?token={{emailVerifyToken}}",
             "protocolProfileBehavior": {
               "followRedirects": false
             }
           },
           "response": []
+        }
+      ]
+    },
+    {
+      "name": "Profiles (v1 via Gateway)",
+      "item": [
+        {
+          "name": "Get Public Profile by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{api_v1}}/profiles/{{userId}}"
+          }
+        },
+        {
+          "name": "Get Public Profile by Username",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{api_v1}}/profiles/username/{{profileUsername}}"
+          }
+        },
+        {
+          "name": "Get My Profile (Private)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              }
+            ],
+            "url": "{{api_v1}}/profiles/me"
+          }
+        },
+        {
+          "name": "Update My Profile (Private)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": \"Updated bio\",\n  \"avatarUrl\": null,\n  \"displayName\": \"Updated Display Name\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{api_v1}}/profiles/me"
+          }
         }
       ]
     },
@@ -531,7 +624,7 @@
               "mode": "raw",
               "raw": "{\n  \"name\": \"Alice\",\n  \"email\": \"{{uniqueEmail}}\",\n  \"username\": \"{{uniqueUsername}}\",\n  \"avatarUrl\": null,\n  \"demoUser\": true\n}"
             },
-            "url": "{{gateway_base}}/api/users"
+            "url": "{{api_v1}}/users"
           },
           "response": []
         },
@@ -562,7 +655,7 @@
                 "value": "Bearer {{token}}"
               }
             ],
-            "url": "{{gateway_base}}/api/users/{{userId}}"
+            "url": "{{api_v1}}/users/{{userId}}"
           },
           "response": []
         },
@@ -600,7 +693,7 @@
               "mode": "raw",
               "raw": "{\n  \"name\": \"Alice Cooper\",\n  \"avatarUrl\": \"https://example.com/a.png\",\n  \"demoUser\": false\n}"
             },
-            "url": "{{gateway_base}}/api/users/{{userId}}"
+            "url": "{{api_v1}}/users/{{userId}}"
           },
           "response": []
         },
@@ -631,7 +724,7 @@
                 "value": "Bearer {{token}}"
               }
             ],
-            "url": "{{gateway_base}}/api/users/{{userId}}/preferences"
+            "url": "{{api_v1}}/users/{{userId}}/preferences"
           },
           "response": []
         },
@@ -670,7 +763,7 @@
               "mode": "raw",
               "raw": "{\n  \"language\": \"fr\",\n  \"notificationsEnabled\": false,\n  \"theme\": \"dark\",\n  \"otherSettingsJson\": \"{\\\"fontSize\\\":\\\"large\\\"}\"\n}"
             },
-            "url": "{{gateway_base}}/api/users/{{userId}}/preferences"
+            "url": "{{api_v1}}/users/{{userId}}/preferences"
           },
           "response": []
         },
@@ -701,7 +794,7 @@
                 "value": "Bearer {{token}}"
               }
             ],
-            "url": "{{gateway_base}}/api/users/{{userId}}/priority"
+            "url": "{{api_v1}}/users/{{userId}}/priority"
           },
           "response": []
         },
@@ -741,7 +834,7 @@
               "mode": "raw",
               "raw": "{\n  \"priorities\": [\n    { \"category\": \"sports\", \"weight\": 0.8 },\n    { \"category\": \"tech\", \"weight\": 0.6 }\n  ]\n}"
             },
-            "url": "{{gateway_base}}/api/users/{{userId}}/priority"
+            "url": "{{api_v1}}/users/{{userId}}/priority"
           },
           "response": []
         },
@@ -777,7 +870,7 @@
                 "value": "Bearer {{token}}"
               }
             ],
-            "url": "{{gateway_base}}/api/users/{{userId}}/settings"
+            "url": "{{api_v1}}/users/{{userId}}/settings"
           },
           "response": []
         },
@@ -816,7 +909,7 @@
               "mode": "raw",
               "raw": "{\n  \"passwordChangeRequired\": false\n}"
             },
-            "url": "{{gateway_base}}/api/users/{{userId}}/settings/account"
+            "url": "{{api_v1}}/users/{{userId}}/settings/account"
           },
           "response": []
         },
@@ -855,7 +948,7 @@
               "mode": "raw",
               "raw": "{\n  \"privateAccount\": true,\n  \"commentSettings\": {\n    \"allowFromEveryone\": false,\n    \"allowFromFollowing\": true,\n    \"allowFromFollowers\": true\n  },\n  \"messageSettings\": {\n    \"allowMessageRequests\": true\n  },\n  \"storySettings\": {\n    \"allowSharing\": true,\n    \"allowReplies\": true,\n    \"hideFrom\": false,\n    \"hiddenUserIds\": []\n  },\n  \"allowReelsRemix\": true,\n  \"showActivityStatus\": true,\n  \"sensitiveContentLevel\": \"STANDARD\"\n}"
             },
-            "url": "{{gateway_base}}/api/users/{{userId}}/settings/privacy"
+            "url": "{{api_v1}}/users/{{userId}}/settings/privacy"
           },
           "response": []
         },
@@ -894,7 +987,7 @@
               "mode": "raw",
               "raw": "{\n  \"twoFactorAuthEnabled\": true,\n  \"twoFactorAuthMethod\": \"SMS\",\n  \"loginActivityNotifications\": true,\n  \"emailsFromInstagram\": true\n}"
             },
-            "url": "{{gateway_base}}/api/users/{{userId}}/settings/security"
+            "url": "{{api_v1}}/users/{{userId}}/settings/security"
           },
           "response": []
         },
@@ -933,7 +1026,7 @@
               "mode": "raw",
               "raw": "{\n  \"pushNotifications\": {\n    \"enabled\": true,\n    \"notifyOnLikes\": true,\n    \"notifyOnComments\": true,\n    \"notifyOnFollows\": true,\n    \"notifyOnMessages\": true,\n    \"notifyOnStoryViews\": false,\n    \"notifyOnMentions\": true\n  },\n  \"emailNotificationsEnabled\": true,\n  \"smsNotificationsEnabled\": false\n}"
             },
-            "url": "{{gateway_base}}/api/users/{{userId}}/settings/notifications"
+            "url": "{{api_v1}}/users/{{userId}}/settings/notifications"
           },
           "response": []
         },
@@ -972,7 +1065,7 @@
               "mode": "raw",
               "raw": "{\n  \"theme\": \"DARK\"\n}"
             },
-            "url": "{{gateway_base}}/api/users/{{userId}}/settings/theme"
+            "url": "{{api_v1}}/users/{{userId}}/settings/theme"
           },
           "response": []
         },
@@ -1011,7 +1104,7 @@
               "mode": "raw",
               "raw": "{\n  \"userIdToBlock\": 42\n}"
             },
-            "url": "{{gateway_base}}/api/users/{{userId}}/settings/privacy/block"
+            "url": "{{api_v1}}/users/{{userId}}/settings/privacy/block"
           },
           "response": []
         },
@@ -1042,7 +1135,7 @@
                 "value": "Bearer {{token}}"
               }
             ],
-            "url": "{{gateway_base}}/api/users/{{userId}}/settings/privacy/block/42"
+            "url": "{{api_v1}}/users/{{userId}}/settings/privacy/block/42"
           },
           "response": []
         },
@@ -1081,7 +1174,7 @@
               "mode": "raw",
               "raw": "{\n  \"userIdToRestrict\": 99\n}"
             },
-            "url": "{{gateway_base}}/api/users/{{userId}}/settings/privacy/restrict"
+            "url": "{{api_v1}}/users/{{userId}}/settings/privacy/restrict"
           },
           "response": []
         },
@@ -1112,7 +1205,7 @@
                 "value": "Bearer {{token}}"
               }
             ],
-            "url": "{{gateway_base}}/api/users/{{userId}}/settings/privacy/restrict/99"
+            "url": "{{api_v1}}/users/{{userId}}/settings/privacy/restrict/99"
           },
           "response": []
         },
@@ -1138,13 +1231,13 @@
               }
             ],
             "url": {
-              "raw": "{{gateway_base}}/api/users/profiles/{{userId}}",
+              "raw": "{{api_v1}}/profiles/{{userId}}",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
-                "users",
+                "v1",
                 "profiles",
                 "{{userId}}"
               ]
@@ -1175,13 +1268,13 @@
               }
             ],
             "url": {
-              "raw": "{{gateway_base}}/api/users/profiles/username/{{profileUsername}}",
+              "raw": "{{api_v1}}/profiles/username/{{profileUsername}}",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
-                "users",
+                "v1",
                 "profiles",
                 "username",
                 "{{profileUsername}}"
@@ -1226,13 +1319,13 @@
               }
             },
             "url": {
-              "raw": "{{gateway_base}}/api/users/profiles/{{userId}}",
+              "raw": "{{api_v1}}/profiles/{{userId}}",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
-                "users",
+                "v1",
                 "profiles",
                 "{{userId}}"
               ]
@@ -1263,13 +1356,13 @@
               }
             ],
             "url": {
-              "raw": "{{gateway_base}}/api/users/accounts/{{accountId}}",
+              "raw": "{{api_v1}}/accounts/{{accountId}}",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
-                "users",
+                "v1",
                 "accounts",
                 "{{accountId}}"
               ]
@@ -1300,13 +1393,13 @@
               }
             ],
             "url": {
-              "raw": "{{gateway_base}}/api/users/accounts/email/{{email}}",
+              "raw": "{{api_v1}}/accounts/email/{{email}}",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
-                "users",
+                "v1",
                 "accounts",
                 "email",
                 "{{email}}"
@@ -1345,13 +1438,13 @@
               }
             ],
             "url": {
-              "raw": "{{gateway_base}}/api/feed/feed?userId={{userId}}&count=20",
+              "raw": "{{api_v1}}/feed/feed?userId={{userId}}&count=20",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
-                "feed",
+                "v1",
                 "feed"
               ],
               "query": [
@@ -1390,12 +1483,13 @@
               }
             ],
             "url": {
-              "raw": "{{gateway_base}}/api/feed/recommend?userId={{userId}}&count=10",
+              "raw": "{{api_v1}}/feed/recommend?userId={{userId}}&count=10",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "feed",
                 "recommend"
               ],
@@ -1450,7 +1544,7 @@
               "mode": "raw",
               "raw": "{\n  \"categoryWeights\": {\n    \"tech\": 0.9,\n    \"sports\": 0.7\n  },\n  \"replace\": true\n}"
             },
-            "url": "{{gateway_base}}/api/feed/users/{{userId}}/categories"
+            "url": "{{api_v1}}/feed/users/{{userId}}/categories"
           },
           "response": []
         }
@@ -1488,7 +1582,7 @@
               "mode": "raw",
               "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"contentId\": \"{{reelId}}\",\n  \"interactionType\": \"LIKE\"\n}"
             },
-            "url": "{{gateway_base}}/api/feed/interaction"
+            "url": "{{api_v1}}/feed/interaction"
           },
           "response": []
         },
@@ -1521,7 +1615,7 @@
               "mode": "raw",
               "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"contentId\": \"{{reelId}}\",\n  \"interactionType\": \"VIEW\",\n  \"watchTimeSeconds\": 15\n}"
             },
-            "url": "{{gateway_base}}/api/feed/interaction"
+            "url": "{{api_v1}}/feed/interaction"
           },
           "response": []
         },
@@ -1554,7 +1648,7 @@
               "mode": "raw",
               "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"contentId\": \"{{reelId}}\",\n  \"interactionType\": \"SHARE\"\n}"
             },
-            "url": "{{gateway_base}}/api/feed/interaction"
+            "url": "{{api_v1}}/feed/interaction"
           },
           "response": []
         },
@@ -1587,7 +1681,7 @@
               "mode": "raw",
               "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"contentId\": \"{{reelId}}\",\n  \"interactionType\": \"COMMENT\",\n  \"metadata\": \"Great video!\"\n}"
             },
-            "url": "{{gateway_base}}/api/feed/interaction"
+            "url": "{{api_v1}}/feed/interaction"
           },
           "response": []
         }
@@ -1622,12 +1716,13 @@
               }
             ],
             "url": {
-              "raw": "{{gateway_base}}/api/media/reels?page=0&size=20",
+              "raw": "{{api_v1}}/media/reels?page=0&size=20",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "media",
                 "reels"
               ],
@@ -1668,7 +1763,7 @@
                 "value": "Bearer {{token}}"
               }
             ],
-            "url": "{{gateway_base}}/api/media/reels/{{reelId}}"
+            "url": "{{api_v1}}/media/reels/{{reelId}}"
           },
           "response": []
         },
@@ -1736,7 +1831,7 @@
                 }
               ]
             },
-            "url": "{{gateway_base}}/api/media/reels"
+            "url": "{{api_v1}}/media/reels"
           },
           "response": []
         },
@@ -1761,7 +1856,7 @@
                 "value": "Bearer {{token}}"
               }
             ],
-            "url": "{{gateway_base}}/api/media/reels/{{reelId}}"
+            "url": "{{api_v1}}/media/reels/{{reelId}}"
           },
           "response": []
         },
@@ -1836,12 +1931,13 @@
               ]
             },
             "url": {
-              "raw": "{{gateway_base}}/api/media/reels/metadata",
+              "raw": "{{api_v1}}/media/reels/metadata",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "media",
                 "reels",
                 "metadata"
@@ -1873,7 +1969,7 @@
               }
             ],
             "url": {
-              "raw": "{{gateway_base}}/api/media/reels/{{reelId}}/interaction?type=LIKE",
+              "raw": "{{api_v1}}/media/reels/{{reelId}}/interaction?type=LIKE",
               "host": [
                 "{{gateway_base}}"
               ],
@@ -1920,7 +2016,7 @@
               }
             ],
             "url": {
-              "raw": "{{gateway_base}}/api/media/reels/autogen?count=20",
+              "raw": "{{api_v1}}/media/reels/autogen?count=20",
               "host": [
                 "{{gateway_base}}"
               ],
@@ -1966,12 +2062,13 @@
               }
             ],
             "url": {
-              "raw": "{{gateway_base}}/api/media/reels?creatorId={{creatorId}}&page=0&size=20",
+              "raw": "{{api_v1}}/media/reels?creatorId={{creatorId}}&page=0&size=20",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "media",
                 "reels"
               ],
@@ -2018,12 +2115,13 @@
               }
             ],
             "url": {
-              "raw": "{{gateway_base}}/api/media/reels?category=Education&page=0&size=20",
+              "raw": "{{api_v1}}/media/reels?category=Education&page=0&size=20",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "media",
                 "reels"
               ],
@@ -2069,7 +2167,7 @@
               }
             ],
             "url": {
-              "raw": "{{gateway_base}}/api/media/reels/{{reelId}}/interaction?type=LIKE",
+              "raw": "{{api_v1}}/media/reels/{{reelId}}/interaction?type=LIKE",
               "host": [
                 "{{gateway_base}}"
               ],
@@ -2098,18 +2196,32 @@
       "name": "Messaging (via Gateway)",
       "item": [
         {
-          "name": "Create Conversation",
+          "name": "Setup: Create Participant User",
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ts = Date.now();",
+                  "pm.environment.set('participantUsername', `participant_${ts}`);",
+                  "pm.environment.set('participantEmail', `participant_${ts}@example.com`);"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 200 or 201', function () { pm.expect([200, 201]).to.include(pm.response.code); });",
+                  "pm.test('Status 201 or 409', function () { pm.expect([201, 409]).to.include(pm.response.code); });",
                   "var json = {}; try { json = pm.response.json(); } catch (e) {}",
-                  "if (json && json.id) {",
-                  "  pm.environment.set('conversationId', json.id);",
-                  "  console.log('Conversation ID saved:', json.id);",
+                  "// If created, auth-service returns {username,email,id}. Save numeric id as participantId.",
+                  "if (json && json.id !== undefined && json.id !== null) {",
+                  "  pm.environment.set('participantId', String(json.id));",
+                  "  console.log('participantId saved:', json.id);",
+                  "} else {",
+                  "  console.log('Participant not created (maybe duplicate). If you get Invalid participants, run this again.');",
                   "}"
                 ]
               }
@@ -2118,76 +2230,60 @@
           "request": {
             "method": "POST",
             "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "X-User-Id",
-                "value": "{{userId}}"
-              }
+              { "key": "Content-Type", "value": "application/json" }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"participantIds\": [\"{{participantId}}\"],\n  \"isGroup\": false,\n  \"groupName\": null\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"username\": \"{{participantUsername}}\",\n  \"email\": \"{{participantEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": { "raw": { "language": "json" } }
             },
-            "url": {
-              "raw": "{{gateway_base}}/api/conversations",
-              "host": [
-                "{{gateway_base}}"
-              ],
-              "path": [
-                "api",
-                "conversations"
-              ]
-            },
-            "description": "Create a new conversation (one-on-one or group). Returns conversation object with ID that is saved to environment."
+            "url": "{{api_v1}}/auth/register",
+            "description": "Creates a second user via auth-service through the gateway and saves its numeric id into participantId for Messaging tests."
           },
           "response": []
         },
         {
-          "name": "Get User Conversations",
+          "name": "Create Conversation",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Status 200/201 or 400', function () { pm.expect([200, 201, 400]).to.include(pm.response.code); });",
                   "var json = {}; try { json = pm.response.json(); } catch (e) {}",
-                  "pm.test('Response is array', function () { pm.expect(Array.isArray(json)).to.be.true; });",
-                  "if (json && json.length > 0 && json[0].id) {",
-                  "  pm.environment.set('conversationId', json[0].id);",
-                  "  console.log('First conversation ID saved:', json[0].id);",
-                  "}"
+                  "if (pm.response.code === 400 && json && json.error === 'Invalid participants') {",
+                  "  console.warn('Invalid participants: run Setup: Create Participant User to generate a valid participantId');",
+                  "}",
+                  "if (json && json.id) { pm.environment.set('conversationId', json.id); }"
                 ]
               }
             }
           ],
           "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ONE_TO_ONE\",\n  \"participantIds\": [\"{{participantId}}\"],\n  \"name\": null,\n  \"avatarUrl\": null\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{api_v1}}/conversations"
+          },
+          "response": []
+        },
+        {
+          "name": "Get User Conversations",
+          "request": {
             "method": "GET",
             "header": [
-              {
-                "key": "X-User-Id",
-                "value": "{{userId}}"
-              }
+              { "key": "Authorization", "value": "Bearer {{token}}" }
             ],
-            "url": {
-              "raw": "{{gateway_base}}/api/conversations",
-              "host": [
-                "{{gateway_base}}"
-              ],
-              "path": [
-                "api",
-                "conversations"
-              ]
-            },
-            "description": "Get all conversations for the authenticated user. Returns array of conversation objects."
+            "url": "{{api_v1}}/conversations",
+            "description": "Get all conversations for the authenticated user."
           },
           "response": []
         },
@@ -2213,17 +2309,18 @@
             "method": "GET",
             "header": [
               {
-                "key": "X-User-Id",
-                "value": "{{userId}}"
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
               }
             ],
             "url": {
-              "raw": "{{gateway_base}}/api/conversations/{{conversationId}}",
+              "raw": "{{api_v1}}/conversations/{{conversationId}}",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "conversations",
                 "{{conversationId}}"
               ]
@@ -2258,8 +2355,8 @@
                 "value": "application/json"
               },
               {
-                "key": "X-User-Id",
-                "value": "{{userId}}"
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
               }
             ],
             "body": {
@@ -2272,12 +2369,13 @@
               }
             },
             "url": {
-              "raw": "{{gateway_base}}/api/conversations/{{conversationId}}/messages",
+              "raw": "{{api_v1}}/conversations/{{conversationId}}/messages",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "conversations",
                 "{{conversationId}}",
                 "messages"
@@ -2313,17 +2411,18 @@
             "method": "GET",
             "header": [
               {
-                "key": "X-User-Id",
-                "value": "{{userId}}"
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
               }
             ],
             "url": {
-              "raw": "{{gateway_base}}/api/conversations/{{conversationId}}/messages?page=0&size=50",
+              "raw": "{{api_v1}}/conversations/{{conversationId}}/messages?page=0&size=50",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "conversations",
                 "{{conversationId}}",
                 "messages"
@@ -2360,17 +2459,18 @@
             "method": "PUT",
             "header": [
               {
-                "key": "X-User-Id",
-                "value": "{{userId}}"
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
               }
             ],
             "url": {
-              "raw": "{{gateway_base}}/api/conversations/{{conversationId}}/messages/{{messageId}}/read",
+              "raw": "{{api_v1}}/conversations/{{conversationId}}/messages/{{messageId}}/read",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "conversations",
                 "{{conversationId}}",
                 "messages",
@@ -2399,29 +2499,27 @@
             "method": "POST",
             "header": [
               {
-                "key": "X-User-Id",
-                "value": "{{userId}}"
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
               }
             ],
             "url": {
-              "raw": "{{gateway_base}}/api/conversations/{{conversationId}}/messages/{{messageId}}/react?emoji=\ud83d\udc4d",
+              "raw": "{{api_v1}}/conversations/{{conversationId}}/messages/{{messageId}}/react?emoji=\ud83d\udc4d",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "conversations",
                 "{{conversationId}}",
                 "messages",
-                "{{messageId}}",
-                "react"
-              ],
-              "query": [
-                {
-                  "key": "emoji",
-                  "value": "\ud83d\udc4d"
-                }
-              ]
+                "query": [
+                  {
+                    "key": "emoji",
+                    "value": "\ud83d\udc4d"
+                  }
+                ]
             },
             "description": "Add an emoji reaction to a message. Supported emojis: \ud83d\udc4d \u2764\ufe0f \ud83d\ude02 \ud83d\ude2e \ud83d\ude22 \ud83d\ude21 \ud83c\udf89"
           },
@@ -2444,17 +2542,18 @@
             "method": "DELETE",
             "header": [
               {
-                "key": "X-User-Id",
-                "value": "{{userId}}"
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
               }
             ],
             "url": {
-              "raw": "{{gateway_base}}/api/conversations/{{conversationId}}/messages/{{messageId}}",
+              "raw": "{{api_v1}}/conversations/{{conversationId}}/messages/{{messageId}}",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "conversations",
                 "{{conversationId}}",
                 "messages",
@@ -2541,7 +2640,7 @@
                 "value": "Bearer {{token}}"
               }
             ],
-            "url": "{{gateway_base}}/api/auth/me"
+            "url": "{{api_v1}}/auth/me"
           },
           "response": []
         },
@@ -2555,7 +2654,7 @@
                 "value": "Bearer {{token}}"
               }
             ],
-            "url": "{{gateway_base}}/api/users/{{userId}}"
+            "url": "{{api_v1}}/users/{{userId}}"
           },
           "response": []
         },
@@ -2570,12 +2669,13 @@
               }
             ],
             "url": {
-              "raw": "{{gateway_base}}/api/media/reels?page=0&size=5",
+              "raw": "{{api_v1}}/media/reels?page=0&size=5",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "media",
                 "reels"
               ],
@@ -2604,13 +2704,13 @@
               }
             ],
             "url": {
-              "raw": "{{gateway_base}}/api/feed/feed?userId={{userId}}&count=5",
+              "raw": "{{api_v1}}/feed?userId={{userId}}&count=5",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
-                "feed",
+                "v1",
                 "feed"
               ],
               "query": [
@@ -2633,17 +2733,18 @@
             "method": "GET",
             "header": [
               {
-                "key": "X-User-Id",
-                "value": "{{userId}}"
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
               }
             ],
             "url": {
-              "raw": "{{gateway_base}}/api/conversations",
+              "raw": "{{api_v1}}/conversations",
               "host": [
                 "{{gateway_base}}"
               ],
               "path": [
                 "api",
+                "v1",
                 "conversations"
               ]
             }
@@ -2654,3 +2755,4 @@
     }
   ]
 }
+

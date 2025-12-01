@@ -3,9 +3,13 @@ package com.pm.mediaservice.infrastructure.webhook;
 import com.pm.mediaservice.infrastructure.persistence.ReelJpaRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Handles auth events received from auth-service
@@ -16,9 +20,13 @@ public class AuthEventHandler {
     private static final Logger log = LoggerFactory.getLogger(AuthEventHandler.class);
 
     private final ReelJpaRepository reelRepository;
+    private final UserSyncReceiverController userCache;
 
-    public AuthEventHandler(ReelJpaRepository reelRepository) {
+    public AuthEventHandler(
+            ReelJpaRepository reelRepository,
+            @Autowired(required = false) UserSyncReceiverController userCache) {
         this.reelRepository = reelRepository;
+        this.userCache = userCache;
     }
 
     /**
@@ -39,16 +47,15 @@ public class AuthEventHandler {
                 case ACCOUNT_ENABLED:
                     handleAccountEnabled(event);
                     break;
+                case USER_REGISTERED:
+                    handleUserRegistered(event);
+                    break;
                 case PASSWORD_CHANGED:
                 case EMAIL_VERIFIED:
                 case TOKEN_REVOKED:
                 case SESSION_TERMINATED:
                     // No action needed for media service
                     log.debug("ℹ️ Event {} received but no action needed", event.getEventType());
-                    break;
-                case USER_REGISTERED:
-                    // No action needed - we don't store user entities
-                    log.debug("ℹ️ User {} registered - no action needed in media service", event.getUserId());
                     break;
                 default:
                     log.debug("No specific handler for event type: {}", event.getEventType());
@@ -57,6 +64,44 @@ public class AuthEventHandler {
             log.error("❌ Failed to handle auth event {}: {}", event.getEventType(), e.getMessage(), e);
             throw e;
         }
+    }
+
+    /**
+     * Handle user registration - cache user data for validation
+     */
+    private void handleUserRegistered(AuthEventPayload event) {
+        if (userCache == null) {
+            log.warn("⚠️ UserCache not available, skipping user registration caching");
+            return;
+        }
+
+        String userId = event.getUserId();
+        Map<String, Object> metadata = event.getMetadata();
+
+        if (metadata == null) {
+            log.warn("⚠️ No metadata in USER_REGISTERED event for user: {}", userId);
+            return;
+        }
+
+        // Create user data map for cache
+        Map<String, Object> userData = new HashMap<>();
+        userData.put("username", metadata.get("username"));
+        userData.put("name", metadata.get("name"));
+        userData.put("email", metadata.get("email"));
+        userData.put("active", true); // Newly registered users are active
+
+        // Manually cache the user data using the UserSyncEventPayload structure
+        UserSyncEventPayload syncEvent = new UserSyncEventPayload();
+        syncEvent.setEventId(event.getEventId());
+        syncEvent.setEventType(UserSyncEventType.USER_CREATED);
+        syncEvent.setUserId(userId);
+        syncEvent.setTimestamp(event.getTimestamp());
+        syncEvent.setUserData(userData);
+
+        // Process the sync event to cache the user
+        userCache.handleUserSyncEventDirectly(syncEvent);
+
+        log.info("✅ User {} registered and cached from auth event", userId);
     }
 
     /**

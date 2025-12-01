@@ -1,0 +1,20 @@
+[Unit]
+Description=Social Backend - Postgres (auth)
+Wants=social-network.network
+After=social-network.network
+
+[Container]
+ContainerName=postgres-auth
+Image=postgres:16-alpine
+Network=social-network
+PublishPort=5432:5432
+Environment=POSTGRES_DB=authdb
+Environment=POSTGRES_USER=postgres
+Environment=POSTGRES_PASSWORD=postgres
+Volume=postgres-auth-data:/var/lib/postgresql/data
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=social-backend.target

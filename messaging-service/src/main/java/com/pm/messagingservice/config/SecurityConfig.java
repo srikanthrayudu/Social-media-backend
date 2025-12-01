@@ -33,9 +33,25 @@ public class SecurityConfig {
         http.csrf(AbstractHttpConfigurer::disable)
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(registry -> registry
-                .requestMatchers("/actuator/**", "/actuator/health/**").permitAll()
+                // Public endpoints
+                .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                .requestMatchers("/actuator/info").permitAll()
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                .requestMatchers("/ws/**").permitAll() // WebSocket endpoint - uses token in handshake
+
+                // WebSocket endpoint - permitAll here because:
+                // 1. STOMP uses token in connect handshake
+                // 2. Message-level security is enforced by WebSocketController
+                // 3. Spring Security WebSocket handles authentication separately
+                .requestMatchers("/ws/**").permitAll()
+
+                // Internal webhook endpoints - protected by webhook secrets in controllers
+                // Additional layer: restrict to Docker network IP range
+                .requestMatchers("/internal/**").permitAll() // Webhook secret verification in controllers
+
+                // All conversation/message endpoints require authentication
+                .requestMatchers("/v1/conversations/**").authenticated()
+
+                // All other requests require authentication
                 .anyRequest().authenticated())
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
