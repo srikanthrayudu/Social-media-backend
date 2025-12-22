@@ -17,7 +17,7 @@
     <properties>
         <java.version>25</java.version>
         <spring-cloud.version>2025.0.0</spring-cloud.version>
-        <aws.sdk.version>2.25.67</aws.sdk.version>
+        <aws.sdk.version>2.40.13</aws.sdk.version>
         <springdoc.version>2.6.0</springdoc.version>
     </properties>
 
