@@ -31,7 +31,7 @@
         <spring-cloud.version>2025.0.0</spring-cloud.version>
         <grpc.version>1.74.0</grpc.version>
         <protobuf-java.version>4.31.1</protobuf-java.version>
-        <spring-grpc.version>0.11.0</spring-grpc.version>
+        <spring-grpc.version>1.0.0</spring-grpc.version>
         <springdoc.version>2.6.0</springdoc.version>
     </properties>
     <dependencies>
