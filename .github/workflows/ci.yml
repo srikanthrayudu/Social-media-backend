@@ -32,7 +32,7 @@ jobs:
 
       - name: Upload Surefire test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: surefire-reports-${{ matrix.module }}
           path: |
@@ -42,7 +42,7 @@ jobs:
 
       - name: Upload JaCoCo coverage reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: jacoco-reports-${{ matrix.module }}
           path: |
@@ -97,7 +97,7 @@ jobs:
           pkill -f "spring-boot:run" || true
 
       - name: Upload current OpenAPI spec
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: api-gateway-openapi-current
           path: api-gateway-openapi.json
@@ -216,7 +216,7 @@ jobs:
 
       - name: Upload logs on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: podman-logs
           path: podman-logs.txt
@@ -268,7 +268,7 @@ jobs:
 
       - name: Upload analysis reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: sonarqube-reports
           path: |
