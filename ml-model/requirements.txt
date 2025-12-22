@@ -1,7 +1,7 @@
 fastapi
 uvicorn[standard]
 # CPU-only PyTorch wheels (avoid huge CUDA downloads)
-torch==2.5.1+cpu
+torch==2.9.1
 numpy
 pydantic
 python-multipart==0.0.6
