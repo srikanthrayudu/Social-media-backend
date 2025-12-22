@@ -4,4 +4,4 @@ uvicorn[standard]
 torch==2.5.1+cpu
 numpy
 pydantic
-python-multipart==0.0.6
+python-multipart==0.0.21
