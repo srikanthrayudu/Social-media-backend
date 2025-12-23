@@ -136,7 +136,7 @@ services:
   auth-service:
     build:
       context: ./auth-service
-      dockerfile: Containerfile2
+      dockerfile: Containerfile
     container_name: auth-service
     environment:
       SPRING_PROFILES_ACTIVE: container
@@ -173,7 +173,7 @@ services:
   user-service:
     build:
       context: ./user-service
-      dockerfile: Containerfile2
+      dockerfile: Containerfile
     container_name: user-service
     environment:
       SPRING_PROFILES_ACTIVE: container
@@ -212,7 +212,7 @@ services:
   media-service:
     build:
       context: ./media-service
-      dockerfile: Containerfile2
+      dockerfile: Containerfile
     container_name: media-service
     environment:
       SPRING_PROFILES_ACTIVE: container
@@ -260,7 +260,7 @@ services:
   feed-service:
     build:
       context: ./feed-service
-      dockerfile: Containerfile2
+      dockerfile: Containerfile
     container_name: feed-service
     environment:
       SPRING_PROFILES_ACTIVE: container
