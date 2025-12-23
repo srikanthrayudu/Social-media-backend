@@ -116,10 +116,10 @@ pytest --cov=. --cov-report=html
 
 ```bash
 # Build
-docker build -t ml-model .
+podman build -t ml-model .
 
 # Run
-docker run -p 5000:5000 ml-model
+podman run -p 5000:5000 ml-model
 ```
 
 ## 📝 Key Features

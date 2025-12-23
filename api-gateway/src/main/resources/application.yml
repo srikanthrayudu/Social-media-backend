@@ -187,10 +187,46 @@ spring:
             # ============================================
             # Messaging Service Routes (API v1 ONLY)
             # ============================================
-            - id: messaging-service-api-v1
+            - id: messaging-service-conversations-v1
               uri: http://messaging-service:8087
               predicates:
                 - Path=/api/v1/conversations/**
+              filters:
+                - StripPrefix=1
+              metadata:
+                response-timeout: 10000
+                connect-timeout: 5000
+
+            - id: messaging-service-messages-v1
+              uri: http://messaging-service:8087
+              predicates:
+                - Path=/api/v1/messages/**
+              filters:
+                - StripPrefix=1
+              metadata:
+                response-timeout: 10000
+                connect-timeout: 5000
+
+            # ============================================
+            # Social Graph Service Routes (API v1 ONLY)
+            # ============================================
+            - id: social-graph-service-v1
+              uri: http://social-graph-service:8086
+              predicates:
+                - Path=/api/v1/social/**
+              filters:
+                - StripPrefix=1
+              metadata:
+                response-timeout: 10000
+                connect-timeout: 5000
+
+            # ============================================
+            # Comment Service Routes (API v1 ONLY)
+            # ============================================
+            - id: comment-service-v1
+              uri: http://comment-service:8085
+              predicates:
+                - Path=/api/v1/comments/**
               filters:
                 - StripPrefix=1
               metadata:
@@ -221,7 +257,7 @@ spring:
 # ============================================
 security:
   jwt:
-    secret: ${JWT_SECRET:a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ}
+    secret: ${JWT_SECRET:MySecureJwtKey2025-ChangeMeInProduction-64CharSecret12345}
   testing:
     enabled: ${TESTING_MODE_ENABLED:false}
     api-key: ${TESTING_API_KEY:}

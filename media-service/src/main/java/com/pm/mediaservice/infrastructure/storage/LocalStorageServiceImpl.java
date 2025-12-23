@@ -89,5 +89,17 @@ public class LocalStorageServiceImpl implements IStorageService {
     public String getPostsBucketName() {
         return "post-files";
     }
+
+    @Override
+    public String generatePresignedUrl(String objectUrl, int expirationMinutes) {
+        // For local storage, just return the same URL (no presigning needed for file paths)
+        return objectUrl;
+    }
+
+    @Override
+    public String generatePresignedUrl(String bucketName, String objectKey, int expirationMinutes) {
+        // For local storage, construct a simple path
+        return baseDir.resolve(objectKey).toAbsolutePath().toString();
+    }
 }
 

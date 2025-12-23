@@ -11,3 +11,42 @@ datasources:
       timeInterval: 15s
       queryTimeout: 60s
 
+  - name: Jaeger
+    type: jaeger
+    access: proxy
+    url: http://jaeger:16686
+    editable: true
+    jsonData:
+      tracesToLogs:
+        datasourceUid: 'opensearch'
+        tags: ['job', 'instance', 'pod', 'namespace']
+        mappedTags: [{ key: 'service.name', value: 'service' }]
+        mapTagNamesEnabled: true
+        spanStartTimeShift: '-1h'
+        spanEndTimeShift: '1h'
+      tracesToMetrics:
+        datasourceUid: 'prometheus'
+        tags: [{ key: 'service.name', value: 'service' }, { key: 'job' }]
+        spanStartTimeShift: '-1h'
+        spanEndTimeShift: '1h'
+      nodeGraph:
+        enabled: true
+
+  - name: OpenSearch
+    type: opensearch
+    access: proxy
+    url: https://opensearch:9200
+    editable: true
+    database: '[fluent-bit-]YYYY.MM.DD'
+    basicAuth: true
+    basicAuthUser: admin
+    jsonData:
+      timeField: '@timestamp'
+      esVersion: '2.11.0'
+      logMessageField: 'message'
+      logLevelField: 'level'
+      tlsSkipVerify: true
+      timeInterval: '10s'
+      maxConcurrentShardRequests: 5
+    secureJsonData:
+      basicAuthPassword: 'Admin@123'

@@ -1,0 +1,166 @@
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: api-gateway
+  namespace: social-backend
+spec:
+  hosts:
+  - "api.socialbackend.example.com"
+  gateways:
+  - social-backend-gateway
+  http:
+  - match:
+    - uri:
+        prefix: "/api/"
+    route:
+    - destination:
+        host: api-gateway
+        port:
+          number: 8080
+    timeout: 30s
+    retries:
+      attempts: 3
+      perTryTimeout: 10s
+      retryOn: 5xx,reset,connect-failure,refused-stream
+
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: auth-service
+  namespace: social-backend
+spec:
+  hosts:
+  - auth-service
+  http:
+  - route:
+    - destination:
+        host: auth-service
+        port:
+          number: 8081
+        subset: v1
+      weight: 90
+    - destination:
+        host: auth-service
+        port:
+          number: 8081
+        subset: canary
+      weight: 10
+    timeout: 10s
+    retries:
+      attempts: 2
+      perTryTimeout: 3s
+
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: user-service
+  namespace: social-backend
+spec:
+  hosts:
+  - user-service
+  http:
+  - route:
+    - destination:
+        host: user-service
+        port:
+          number: 8082
+    timeout: 10s
+
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: media-service
+  namespace: social-backend
+spec:
+  hosts:
+  - media-service
+  http:
+  - match:
+    - uri:
+        prefix: "/upload"
+    timeout: 300s  # 5 minutes for large uploads
+    route:
+    - destination:
+        host: media-service
+        port:
+          number: 8083
+  - route:
+    - destination:
+        host: media-service
+        port:
+          number: 8083
+    timeout: 30s
+
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: feed-service
+  namespace: social-backend
+spec:
+  hosts:
+  - feed-service
+  http:
+  - route:
+    - destination:
+        host: feed-service
+        port:
+          number: 8084
+    timeout: 15s
+    retries:
+      attempts: 2
+
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: messaging-service
+  namespace: social-backend
+spec:
+  hosts:
+  - messaging-service
+  http:
+  - route:
+    - destination:
+        host: messaging-service
+        port:
+          number: 8085
+    timeout: 10s
+
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: social-graph-service
+  namespace: social-backend
+spec:
+  hosts:
+  - social-graph-service
+  http:
+  - route:
+    - destination:
+        host: social-graph-service
+        port:
+          number: 8086
+    timeout: 10s
+
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: comment-service
+  namespace: social-backend
+spec:
+  hosts:
+  - comment-service
+  http:
+  - route:
+    - destination:
+        host: comment-service
+        port:
+          number: 8087
+    timeout: 10s
+

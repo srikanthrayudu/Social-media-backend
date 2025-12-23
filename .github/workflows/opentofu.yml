@@ -1,0 +1,100 @@
+name: OpenTofu
+          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+          tofu output >> $GITHUB_STEP_SUMMARY
+          echo "\`\`\`" >> $GITHUB_STEP_SUMMARY
+          echo "## Infrastructure Outputs" >> $GITHUB_STEP_SUMMARY
+          cd tofu
+        run: |
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+      - name: Output Infrastructure Details
+
+          tofu apply -auto-approve -var-file="environments/dev/terraform.tfvars"
+          cd tofu
+        run: |
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+      - name: OpenTofu Apply (Dev)
+
+            });
+              body: `## OpenTofu Plan\n\`\`\`terraform\n${truncatedPlan}\n\`\`\``
+              repo: context.repo.repo,
+              owner: context.repo.owner,
+              issue_number: context.issue.number,
+            github.rest.issues.createComment({
+
+            const truncatedPlan = plan.length > 65000 ? plan.substring(0, 65000) + '\n... (truncated)' : plan;
+            const plan = fs.readFileSync('tofu/plan-output.txt', 'utf8');
+            const fs = require('fs');
+          script: |
+        with:
+        uses: actions/github-script@v7
+        if: github.event_name == 'pull_request'
+      - name: Comment PR with Plan
+
+        continue-on-error: true
+          tofu show -no-color tfplan > plan-output.txt
+          tofu plan -var-file="environments/dev/terraform.tfvars" -out=tfplan
+          cd tofu
+        run: |
+        id: plan
+      - name: OpenTofu Plan (Dev)
+
+          tofu validate
+          cd tofu
+        run: |
+      - name: OpenTofu Validate
+
+          tofu init
+          cd tofu
+        run: |
+      - name: OpenTofu Init
+
+        continue-on-error: true
+          tofu fmt -check -recursive
+          cd tofu
+        run: |
+      - name: OpenTofu Format Check
+
+          aws-region: us-east-1
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        with:
+        uses: aws-actions/configure-aws-credentials@v4
+      - name: Configure AWS credentials
+
+          tofu_version: 1.6.0
+        with:
+        uses: opentofu/setup-opentofu@v1
+      - name: Setup OpenTofu
+
+        uses: actions/checkout@v4
+      - name: Checkout repository
+    steps:
+      pull-requests: write
+      contents: read
+    permissions:
+    runs-on: ubuntu-latest
+    name: OpenTofu Plan & Apply
+  opentofu:
+jobs:
+
+          - prod
+          - staging
+          - dev
+        options:
+        type: choice
+        default: 'dev'
+        required: true
+        description: 'Environment to deploy'
+      environment:
+    inputs:
+  workflow_dispatch:
+      - 'tofu/**'
+    paths:
+  pull_request:
+      - 'tofu/**'
+    paths:
+    branches: [main, master]
+  push:
+on:
+
+

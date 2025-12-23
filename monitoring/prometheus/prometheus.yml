@@ -155,3 +155,50 @@ scrape_configs:
         labels:
           type: 'container-metrics'
 
+  # OpenTelemetry Collector
+  - job_name: 'otel-collector'
+    static_configs:
+      - targets: ['otel-collector:8888']
+        labels:
+          service: 'otel-collector'
+          type: 'observability'
+
+  # OpenTelemetry Collector Prometheus Exporter
+  - job_name: 'otel-prometheus-exporter'
+    static_configs:
+      - targets: ['otel-collector:8889']
+        labels:
+          service: 'otel-exporter'
+          type: 'observability'
+
+  # Jaeger
+  - job_name: 'jaeger'
+    static_configs:
+      - targets: ['jaeger:14269']
+        labels:
+          service: 'jaeger'
+          type: 'tracing'
+
+  # OpenSearch
+  - job_name: 'opensearch'
+    metrics_path: '/_prometheus/metrics'
+    static_configs:
+      - targets: ['opensearch:9200']
+        labels:
+          service: 'opensearch'
+          type: 'search-engine'
+    basic_auth:
+      username: 'admin'
+      password: 'Admin@123'
+    scheme: https
+    tls_config:
+      insecure_skip_verify: true
+
+  # Fluent Bit
+  - job_name: 'fluent-bit'
+    metrics_path: '/api/v1/metrics/prometheus'
+    static_configs:
+      - targets: ['fluent-bit:2020']
+        labels:
+          service: 'fluent-bit'
+          type: 'log-forwarder'

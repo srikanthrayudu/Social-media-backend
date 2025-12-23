@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: social-graph-service
+
+server:
+  port: 8086
+
+# Service Integration URLs
+services:
+  user-service:
+    url: ${USER_SERVICE_URL:http://localhost:8081}
+  feed-service:
+    url: ${FEED_SERVICE_URL:http://localhost:8083}
+
+# Webhook Configuration
+webhook:
+  auth-secret: ${AUTH_WEBHOOK_SECRET:production-auth-webhook-secret-2025}
+  user-sync-secret: ${USER_SYNC_WEBHOOK_SECRET:production-user-sync-webhook-secret-2025}
+
+# Security Configuration
+app:
+  security:
+    enabled: ${APP_SECURITY_ENABLED:false}
+
+# JWT Configuration
+auth:
+  jwt:
+    secret: ${AUTH_JWT_SECRET:default-secret-key-change-me-please}
+
+# Logging configuration
+logging:
+  level:
+    root: INFO
+    com.example.socialgraphservice: DEBUG
+    com.example.socialgraphservice.infrastructure.integration: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+
+# Management endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+

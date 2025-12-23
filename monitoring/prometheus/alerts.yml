@@ -148,3 +148,85 @@ groups:
           summary: "High failed upload rate for {{ $labels.service }}"
           description: "Failed upload rate is above 10% for more than 5 minutes."
 
+  - name: observability_alerts
+    interval: 30s
+    rules:
+      # Prometheus Down
+      - alert: PrometheusDown
+        expr: up{job="prometheus"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Prometheus is down"
+          description: "Prometheus monitoring system is not responding."
+
+      # Jaeger Down
+      - alert: JaegerDown
+        expr: up{job="jaeger"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Jaeger tracing system is down"
+          description: "Jaeger has been down for more than 2 minutes. Traces will not be collected."
+
+      # OpenTelemetry Collector Down
+      - alert: OtelCollectorDown
+        expr: up{job="otel-collector"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "OpenTelemetry Collector is down"
+          description: "OTel Collector is down. Telemetry data is not being processed."
+
+      # OpenSearch Down
+      - alert: OpenSearchDown
+        expr: up{job="opensearch"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "OpenSearch is down"
+          description: "OpenSearch is down. Logs are not being stored."
+
+      # Fluent Bit Down
+      - alert: FluentBitDown
+        expr: up{job="fluent-bit"} == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Fluent Bit is down"
+          description: "Fluent Bit log forwarder is down. Logs are not being collected."
+
+      # High Prometheus Storage Usage
+      - alert: PrometheusStorageHigh
+        expr: (prometheus_tsdb_storage_blocks_bytes / prometheus_tsdb_storage_blocks_bytes) > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Prometheus storage usage is high"
+          description: "Prometheus storage is above 85% capacity."
+
+      # OpenSearch Cluster Health
+      - alert: OpenSearchClusterUnhealthy
+        expr: elasticsearch_cluster_health_status{color="red"} == 1
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "OpenSearch cluster health is red"
+          description: "OpenSearch cluster is in red state. Some data may be unavailable."
+
+      # High log ingestion rate
+      - alert: HighLogIngestionRate
+        expr: rate(fluentbit_output_records_total[5m]) > 10000
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High log ingestion rate"
+          description: "Fluent Bit is processing more than 10k logs/sec for 10 minutes."

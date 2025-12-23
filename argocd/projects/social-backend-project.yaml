@@ -1,0 +1,59 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: social-backend
+  namespace: argocd
+spec:
+  description: Social Media Backend Platform
+
+  # Allow manifests from this repository
+  sourceRepos:
+    - '*'  # Allow all repos (restrict in production)
+
+  # Allow deployment to these namespaces
+  destinations:
+    - namespace: social-backend-dev
+      server: https://kubernetes.default.svc
+    - namespace: social-backend-staging
+      server: https://kubernetes.default.svc
+    - namespace: social-backend-prod
+      server: https://kubernetes.default.svc
+    - namespace: 'social-backend-*'
+      server: https://kubernetes.default.svc
+
+  # Cluster resource whitelist
+  clusterResourceWhitelist:
+    - group: ''
+      kind: Namespace
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+
+  # Namespace resource whitelist (allow all in namespace)
+  namespaceResourceWhitelist:
+    - group: '*'
+      kind: '*'
+
+  # Orphaned resources
+  orphanedResources:
+    warn: true
+
+  # Roles for RBAC
+  roles:
+    - name: admin
+      description: Admin privileges for social-backend project
+      policies:
+        - p, proj:social-backend:admin, applications, *, social-backend/*, allow
+      groups:
+        - social-backend-admins
+
+    - name: developer
+      description: Developer access (read-only prod, full dev/staging)
+      policies:
+        - p, proj:social-backend:developer, applications, get, social-backend/*, allow
+        - p, proj:social-backend:developer, applications, sync, social-backend/*-dev, allow
+        - p, proj:social-backend:developer, applications, sync, social-backend/*-staging, allow
+      groups:
+        - social-backend-developers
+

@@ -1,0 +1,91 @@
+{{- if .Values.postgresqlAuth.enabled }}
+{{- end }}
+    app.kubernetes.io/component: database-auth
+    {{- include "social-backend.selectorLabels" . | nindent 4 }}
+  selector:
+    name: postgresql
+    protocol: TCP
+    targetPort: 5432
+  - port: 5432
+  ports:
+  type: ClusterIP
+spec:
+    app.kubernetes.io/component: database-auth
+    {{- include "social-backend.labels" . | nindent 4 }}
+  labels:
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  name: {{ include "social-backend.fullname" . }}-postgres-auth
+metadata:
+kind: Service
+apiVersion: v1
+---
+          storage: {{ .Values.postgresqlAuth.persistence.size }}
+        requests:
+      resources:
+      storageClassName: {{ .Values.global.storageClass | default "standard" }}
+      accessModes: [ "ReadWriteOnce" ]
+    spec:
+      name: data
+  - metadata:
+  volumeClaimTemplates:
+          {{- toYaml .Values.postgresqlAuth.resources | nindent 10 }}
+        resources:
+          periodSeconds: 5
+          initialDelaySeconds: 5
+            - pg_isready -U {{ .Values.postgresqlAuth.auth.username }}
+            - -c
+            - /bin/sh
+            command:
+          exec:
+        readinessProbe:
+          periodSeconds: 10
+          initialDelaySeconds: 30
+            - pg_isready -U {{ .Values.postgresqlAuth.auth.username }}
+            - -c
+            - /bin/sh
+            command:
+          exec:
+        livenessProbe:
+          mountPath: /var/lib/postgresql/data
+        - name: data
+        volumeMounts:
+          value: /var/lib/postgresql/data/pgdata
+        - name: PGDATA
+              key: POSTGRES_PASSWORD
+              name: {{ include "social-backend.fullname" . }}-secrets
+            secretKeyRef:
+          valueFrom:
+        - name: POSTGRES_PASSWORD
+          value: {{ .Values.postgresqlAuth.auth.username }}
+        - name: POSTGRES_USER
+          value: {{ .Values.postgresqlAuth.auth.database }}
+        - name: POSTGRES_DB
+        env:
+          name: postgresql
+        - containerPort: 5432
+        ports:
+        image: {{ .Values.postgresqlAuth.image.repository }}:{{ .Values.postgresqlAuth.image.tag }}
+      - name: postgres
+      containers:
+    spec:
+        app.kubernetes.io/component: database-auth
+        {{- include "social-backend.selectorLabels" . | nindent 8 }}
+      labels:
+    metadata:
+  template:
+      app.kubernetes.io/component: database-auth
+      {{- include "social-backend.selectorLabels" . | nindent 6 }}
+    matchLabels:
+  selector:
+  replicas: 1
+  serviceName: {{ include "social-backend.fullname" . }}-postgres-auth
+spec:
+    app.kubernetes.io/component: database-auth
+    {{- include "social-backend.labels" . | nindent 4 }}
+  labels:
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  name: {{ include "social-backend.fullname" . }}-postgres-auth
+metadata:
+kind: StatefulSet
+apiVersion: apps/v1
+

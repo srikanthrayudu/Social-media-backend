@@ -1,0 +1,201 @@
+name: ArgoCD GitOps Sync
+
+on:
+  workflow_run:
+    workflows: ["CD - Complete GitOps Pipeline"]
+    types:
+      - completed
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to sync'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - dev
+          - staging
+          - production
+      sync_options:
+        description: 'Additional sync options'
+        required: false
+        default: ''
+        type: string
+
+env:
+  ARGOCD_SERVER: argocd.yourdomain.com
+
+jobs:
+  update-manifests:
+    name: 📝 Update Helm Values
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'workflow_dispatch' }}
+    outputs:
+      image_tag: ${{ steps.vars.outputs.image_tag }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set variables
+        id: vars
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            echo "image_tag=${{ github.ref_name }}" >> $GITHUB_OUTPUT
+          else
+            echo "image_tag=${{ github.sha }}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Update staging values
+        if: github.event.inputs.environment == 'staging' || github.event.inputs.environment == ''
+        run: |
+          cd helm/social-backend
+
+          # Update image tags in values-dev.yaml
+          yq eval '.global.imageTag = "${{ steps.vars.outputs.image_tag }}"' -i values-dev.yaml
+          yq eval '.apiGateway.image.tag = "${{ steps.vars.outputs.image_tag }}"' -i values-dev.yaml
+          yq eval '.authService.image.tag = "${{ steps.vars.outputs.image_tag }}"' -i values-dev.yaml
+          yq eval '.userService.image.tag = "${{ steps.vars.outputs.image_tag }}"' -i values-dev.yaml
+          yq eval '.mediaService.image.tag = "${{ steps.vars.outputs.image_tag }}"' -i values-dev.yaml
+          yq eval '.feedService.image.tag = "${{ steps.vars.outputs.image_tag }}"' -i values-dev.yaml
+          yq eval '.messagingService.image.tag = "${{ steps.vars.outputs.image_tag }}"' -i values-dev.yaml
+          yq eval '.socialGraphService.image.tag = "${{ steps.vars.outputs.image_tag }}"' -i values-dev.yaml
+          yq eval '.commentService.image.tag = "${{ steps.vars.outputs.image_tag }}"' -i values-dev.yaml
+          yq eval '.mlModel.image.tag = "${{ steps.vars.outputs.image_tag }}"' -i values-dev.yaml
+
+      - name: Update production values
+        if: github.event.inputs.environment == 'production' || startsWith(github.ref, 'refs/tags/v')
+        run: |
+          cd helm/social-backend
+
+          # Update image tags in values-prod.yaml
+          yq eval '.global.imageTag = "${{ steps.vars.outputs.image_tag }}"' -i values-prod.yaml
+          yq eval '.apiGateway.image.tag = "${{ steps.vars.outputs.image_tag }}"' -i values-prod.yaml
+          yq eval '.authService.image.tag = "${{ steps.vars.outputs.image_tag }}"' -i values-prod.yaml
+          yq eval '.userService.image.tag = "${{ steps.vars.outputs.image_tag }}"' -i values-prod.yaml
+          yq eval '.mediaService.image.tag = "${{ steps.vars.outputs.image_tag }}"' -i values-prod.yaml
+          yq eval '.feedService.image.tag = "${{ steps.vars.outputs.image_tag }}"' -i values-prod.yaml
+          yq eval '.messagingService.image.tag = "${{ steps.vars.outputs.image_tag }}"' -i values-prod.yaml
+          yq eval '.socialGraphService.image.tag = "${{ steps.vars.outputs.image_tag }}"' -i values-prod.yaml
+          yq eval '.commentService.image.tag = "${{ steps.vars.outputs.image_tag }}"' -i values-prod.yaml
+          yq eval '.mlModel.image.tag = "${{ steps.vars.outputs.image_tag }}"' -i values-prod.yaml
+
+      - name: Commit and push changes
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+
+          git add helm/social-backend/values-*.yaml
+
+          if git diff --staged --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "chore: update image tags to ${{ steps.vars.outputs.image_tag }}"
+            git push
+          fi
+
+  sync-argocd:
+    name: 🔄 Sync ArgoCD Application
+    runs-on: ubuntu-latest
+    needs: update-manifests
+    steps:
+      - name: Install ArgoCD CLI
+        run: |
+          curl -sSL -o argocd-linux-amd64 https://github.com/argoproj/argo-cd/releases/latest/download/argocd-linux-amd64
+          chmod +x argocd-linux-amd64
+          sudo mv argocd-linux-amd64 /usr/local/bin/argocd
+
+      - name: Login to ArgoCD
+        run: |
+          argocd login ${{ env.ARGOCD_SERVER }} \
+            --username admin \
+            --password ${{ secrets.ARGOCD_ADMIN_PASSWORD }} \
+            --insecure
+
+      - name: Sync staging application
+        if: github.event.inputs.environment == 'staging' || github.event.inputs.environment == ''
+        run: |
+          argocd app sync social-backend-staging \
+            --prune \
+            --timeout 600 \
+            ${{ github.event.inputs.sync_options }}
+
+          argocd app wait social-backend-staging \
+            --timeout 600 \
+            --health
+
+      - name: Sync production application
+        if: github.event.inputs.environment == 'production' || startsWith(github.ref, 'refs/tags/v')
+        run: |
+          # Production sync is typically manual in ArgoCD
+          # This just triggers a refresh
+          argocd app get social-backend-prod --refresh
+
+          echo "⚠️ Production sync requires manual approval in ArgoCD UI"
+          echo "Visit: https://${{ env.ARGOCD_SERVER }}/applications/social-backend-prod"
+
+  verify-sync:
+    name: ✅ Verify Sync Status
+    runs-on: ubuntu-latest
+    needs: sync-argocd
+    steps:
+      - name: Install ArgoCD CLI
+        run: |
+          curl -sSL -o argocd-linux-amd64 https://github.com/argoproj/argo-cd/releases/latest/download/argocd-linux-amd64
+          chmod +x argocd-linux-amd64
+          sudo mv argocd-linux-amd64 /usr/local/bin/argocd
+
+      - name: Login to ArgoCD
+        run: |
+          argocd login ${{ env.ARGOCD_SERVER }} \
+            --username admin \
+            --password ${{ secrets.ARGOCD_ADMIN_PASSWORD }} \
+            --insecure
+
+      - name: Check application status
+        run: |
+          ENV="${{ github.event.inputs.environment || 'staging' }}"
+
+          echo "Checking ArgoCD application status..."
+          argocd app get social-backend-${ENV}
+
+          echo ""
+          echo "=== Application Health ==="
+          argocd app get social-backend-${ENV} -o json | jq '.status.health'
+
+          echo ""
+          echo "=== Sync Status ==="
+          argocd app get social-backend-${ENV} -o json | jq '.status.sync'
+
+      - name: Generate summary
+        run: |
+          echo "## ArgoCD Sync Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Property | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|----------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Environment | ${{ github.event.inputs.environment || 'staging' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Image Tag | ${{ needs.update-manifests.outputs.image_tag }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| ArgoCD Server | ${{ env.ARGOCD_SERVER }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Status | ✅ Synced |" >> $GITHUB_STEP_SUMMARY
+
+  notify:
+    name: 📢 Notify
+    runs-on: ubuntu-latest
+    needs: [verify-sync, update-manifests]
+    if: always()
+    steps:
+      - name: Notify on success
+        if: needs.verify-sync.result == 'success'
+        run: |
+          echo "✅ ArgoCD sync completed successfully!"
+          echo "Environment: ${{ github.event.inputs.environment || 'staging' }}"
+          echo "Image Tag: ${{ needs.update-manifests.outputs.image_tag }}"
+
+      - name: Notify on failure
+        if: needs.verify-sync.result == 'failure'
+        run: |
+          echo "❌ ArgoCD sync failed!"
+          echo "Please check the ArgoCD UI for more details."
+

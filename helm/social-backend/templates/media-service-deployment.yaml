@@ -1,0 +1,129 @@
+{{- if .Values.mediaService.enabled }}
+{{- end }}
+    app.kubernetes.io/component: media-service
+    {{- include "social-backend.selectorLabels" . | nindent 4 }}
+  selector:
+    name: http
+    protocol: TCP
+    targetPort: http
+  - port: {{ .Values.mediaService.service.port }}
+  ports:
+  type: {{ .Values.mediaService.service.type }}
+spec:
+    app.kubernetes.io/component: media-service
+    {{- include "social-backend.labels" . | nindent 4 }}
+  labels:
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  name: {{ include "social-backend.fullname" . }}-media-service
+metadata:
+kind: Service
+apiVersion: v1
+---
+          {{- toYaml .Values.mediaService.resources | nindent 10 }}
+        resources:
+          failureThreshold: 3
+          timeoutSeconds: 5
+          periodSeconds: 10
+          initialDelaySeconds: 30
+            port: http
+            path: /actuator/health/readiness
+          httpGet:
+        readinessProbe:
+          failureThreshold: 3
+          timeoutSeconds: 5
+          periodSeconds: 30
+          initialDelaySeconds: 60
+            port: http
+            path: /actuator/health/liveness
+          httpGet:
+        livenessProbe:
+            name: {{ include "social-backend.fullname" . }}-config
+        - configMapRef:
+        envFrom:
+              key: SPRING_RABBITMQ_PASSWORD
+              name: {{ include "social-backend.fullname" . }}-secrets
+            secretKeyRef:
+          valueFrom:
+        - name: SPRING_RABBITMQ_PASSWORD
+              key: MEDIA_S3_SECRET_KEY
+              name: {{ include "social-backend.fullname" . }}-secrets
+            secretKeyRef:
+          valueFrom:
+        - name: MEDIA_S3_SECRET_KEY
+              key: MEDIA_S3_ACCESS_KEY
+              name: {{ include "social-backend.fullname" . }}-secrets
+            secretKeyRef:
+          valueFrom:
+        - name: MEDIA_S3_ACCESS_KEY
+              key: USER_SYNC_WEBHOOK_SECRET
+              name: {{ include "social-backend.fullname" . }}-secrets
+            secretKeyRef:
+          valueFrom:
+        - name: USER_SYNC_WEBHOOK_SECRET
+              key: AUTH_WEBHOOK_SECRET
+              name: {{ include "social-backend.fullname" . }}-secrets
+            secretKeyRef:
+          valueFrom:
+        - name: AUTH_WEBHOOK_SECRET
+              key: AUTH_JWT_SECRET
+              name: {{ include "social-backend.fullname" . }}-secrets
+            secretKeyRef:
+          valueFrom:
+        - name: AUTH_JWT_SECRET
+              key: POSTGRES_PASSWORD
+              name: {{ include "social-backend.fullname" . }}-secrets
+            secretKeyRef:
+          valueFrom:
+        - name: SPRING_DATASOURCE_PASSWORD
+          value: {{ .Values.postgresqlMedia.auth.username }}
+        - name: SPRING_DATASOURCE_USERNAME
+          value: "jdbc:postgresql://{{ include "social-backend.fullname" . }}-postgres-media:5432/{{ .Values.postgresqlMedia.auth.database }}"
+        - name: SPRING_DATASOURCE_URL
+          value: "8082"
+        - name: SERVER_PORT
+          value: "kubernetes"
+        - name: SPRING_PROFILES_ACTIVE
+        env:
+          protocol: TCP
+          containerPort: 8082
+        - name: http
+        ports:
+        imagePullPolicy: {{ .Values.mediaService.image.pullPolicy }}
+        image: "{{ .Values.global.registry }}/{{ .Values.mediaService.image.repository }}:{{ .Values.mediaService.image.tag | default .Chart.AppVersion }}"
+      - name: media-service
+      containers:
+        fsGroup: 1000
+        runAsUser: 1000
+        runAsNonRoot: true
+      securityContext:
+      serviceAccountName: {{ include "social-backend.serviceAccountName" . }}
+      {{- end }}
+        {{- toYaml . | nindent 8 }}
+      imagePullSecrets:
+      {{- with .Values.global.imagePullSecrets }}
+    spec:
+        app.kubernetes.io/component: media-service
+        {{- include "social-backend.selectorLabels" . | nindent 8 }}
+      labels:
+        checksum/secret: {{ include (print $.Template.BasePath "/secrets.yaml") . | sha256sum }}
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+      annotations:
+    metadata:
+  template:
+      app.kubernetes.io/component: media-service
+      {{- include "social-backend.selectorLabels" . | nindent 6 }}
+    matchLabels:
+  selector:
+  {{- end }}
+  replicas: {{ .Values.mediaService.replicaCount }}
+  {{- if not .Values.mediaService.autoscaling.enabled }}
+spec:
+    app.kubernetes.io/component: media-service
+    {{- include "social-backend.labels" . | nindent 4 }}
+  labels:
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  name: {{ include "social-backend.fullname" . }}-media-service
+metadata:
+kind: Deployment
+apiVersion: apps/v1
+

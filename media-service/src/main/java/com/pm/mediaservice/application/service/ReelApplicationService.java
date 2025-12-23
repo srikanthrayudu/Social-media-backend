@@ -149,7 +149,8 @@ public class ReelApplicationService {
         reel = reelRepository.save(reel);
 
         log.info("✅ Metadata-only reel created: id={}, title={}", reel.getId(), reel.getTitle());
-        return ReelApplicationMapper.toResponse(reel);
+        // Return with signed URLs valid for 60 minutes
+        return ReelApplicationMapper.toResponseWithSignedUrls(reel, storageService, 60);
     }
 
     /**
@@ -159,7 +160,8 @@ public class ReelApplicationService {
     public ReelResponse getReelById(Long id) {
         ReelAggregate reel = reelRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Reel not found: " + id));
-        return ReelApplicationMapper.toResponse(reel);
+        // Generate signed URLs valid for 60 minutes
+        return ReelApplicationMapper.toResponseWithSignedUrls(reel, storageService, 60);
     }
 
     /**
@@ -169,8 +171,9 @@ public class ReelApplicationService {
     public List<ReelResponse> listReels(int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(100, Math.max(1, size)));
         var reels = reelRepository.findAll(pageable);
+        // Generate signed URLs valid for 60 minutes
         return reels.stream()
-                .map(ReelApplicationMapper::toResponse)
+                .map(reel -> ReelApplicationMapper.toResponseWithSignedUrls(reel, storageService, 60))
                 .collect(Collectors.toList());
     }
 
@@ -181,8 +184,9 @@ public class ReelApplicationService {
     public List<ReelResponse> listReelsByCategory(String category, int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(100, Math.max(1, size)));
         var reels = reelRepository.findByCategory(category, pageable);
+        // Generate signed URLs valid for 60 minutes
         return reels.stream()
-                .map(ReelApplicationMapper::toResponse)
+                .map(reel -> ReelApplicationMapper.toResponseWithSignedUrls(reel, storageService, 60))
                 .collect(Collectors.toList());
     }
 
@@ -193,8 +197,9 @@ public class ReelApplicationService {
     public List<ReelResponse> listReelsByCreator(String creatorId, int page, int size) {
         Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(100, Math.max(1, size)));
         var reels = reelRepository.findByCreator(creatorId, pageable);
+        // Generate signed URLs valid for 60 minutes
         return reels.stream()
-                .map(ReelApplicationMapper::toResponse)
+                .map(reel -> ReelApplicationMapper.toResponseWithSignedUrls(reel, storageService, 60))
                 .collect(Collectors.toList());
     }
 

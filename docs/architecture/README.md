@@ -1,39 +1,53 @@
 # Architecture Documentation
 
-System architecture, design patterns, and service communication documentation.
+Core system architecture documentation for the Social Media Backend platform.
 
-## 📁 Contents
+## 📁 Overview
 
-### System Architecture
-- **ARCHITECTURE.md** - Complete system architecture overview
-- **HYBRID_ARCHITECTURE_GUIDE.md** - Hybrid architecture patterns
-- **DDD_ARCHITECTURE_INDEX.md** - Domain-Driven Design patterns
+This folder contains high-level architecture documentation. For detailed architecture diagrams, see the parent [docs/](../README.md) directory.
 
-### Service Communication
-- **SERVICE_COMMUNICATION_ARCHITECTURE.md** - Inter-service communication patterns
-- **MESSAGING_ARCHITECTURE_DIAGRAM.md** - Messaging architecture
+## 🏗️ Architecture Layers
 
-### Security Architecture
-- **JWT_SECURITY_ARCHITECTURE_DIAGRAM.md** - JWT and security architecture
+### API Gateway Layer
+- **Port:** 8080
+- **Purpose:** Unified entry point for all client requests
+- **Features:** JWT authentication, rate limiting, load balancing, circuit breaker
 
-## 🔗 Related Documentation
+### Microservices Layer
+- **auth-service** (8084) - Authentication & JWT management
+- **user-service** (8081) - User profiles & preferences
+- **media-service** (8082) - Media upload & storage (MinIO/S3)
+- **feed-service** (8083) - Feed orchestration & ML ranking
+- **messaging-service** (8087) - Real-time chat (WebSocket)
+- **comment-service** (8085) - Threaded comments & reactions
+- **social-graph-service** (8086) - Follow/unfollow relationships
+- **ml-model** (5000) - Python-based AI recommendations
 
-- [Deployment Guides](../deployment/) - Setup and deployment
-- [Services Documentation](../services/) - Service-specific details
-- [Implementation Details](../implementation/) - Technical implementation
+### Infrastructure Layer
+- **PostgreSQL** - Service databases (authdb, userdb, mediadb, feeddb, messagingdb)
+- **Redis** - Caching & session management
+- **RabbitMQ** - Message queue
+- **MinIO** - S3-compatible object storage
 
-## 📚 Key Topics
+## 📐 Design Patterns
 
-### System Design
-Understanding the overall system architecture, microservices patterns, and how components interact.
+### Domain-Driven Design (DDD)
+Services implementing DDD architecture:
+- comment-service
+- messaging-service
+- ml-model
 
 ### Communication Patterns
-How services communicate with each other using REST APIs, message queues, and webhooks.
+- **Synchronous:** REST APIs via Spring WebClient
+- **Asynchronous:** RabbitMQ message queues
+- **Real-time:** WebSocket for messaging
 
-### Security Design
-JWT-based authentication, API Gateway security, and service-to-service security.
+### Data Patterns
+- Database per service
+- Event-driven updates
+- CQRS (where applicable)
 
 ---
 
-[← Back to Documentation Index](../README.md)
+[← Back to Documentation](../README.md)
 

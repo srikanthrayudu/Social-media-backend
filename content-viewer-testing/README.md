@@ -17,7 +17,7 @@ A comprehensive dashboard for analyzing and demonstrating the social media feed 
 Make sure all backend services are running:
 ```bash
 # Start docker containers (databases, etc.)
-docker-compose up -d
+podman-compose up -d
 
 # Start services (in separate terminals)
 cd auth-service && mvn spring-boot:run

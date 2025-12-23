@@ -1,0 +1,109 @@
+{{- if .Values.authService.enabled }}
+{{- end }}
+    app.kubernetes.io/component: auth-service
+    {{- include "social-backend.selectorLabels" . | nindent 4 }}
+  selector:
+    name: http
+    protocol: TCP
+    targetPort: http
+  - port: {{ .Values.authService.service.port }}
+  ports:
+  type: {{ .Values.authService.service.type }}
+spec:
+    app.kubernetes.io/component: auth-service
+    {{- include "social-backend.labels" . | nindent 4 }}
+  labels:
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  name: {{ include "social-backend.fullname" . }}-auth-service
+metadata:
+kind: Service
+apiVersion: v1
+---
+          {{- toYaml .Values.authService.resources | nindent 10 }}
+        resources:
+          failureThreshold: 3
+          timeoutSeconds: 5
+          periodSeconds: 10
+          initialDelaySeconds: 30
+            port: http
+            path: /actuator/health/readiness
+          httpGet:
+        readinessProbe:
+          failureThreshold: 3
+          timeoutSeconds: 5
+          periodSeconds: 30
+          initialDelaySeconds: 60
+            port: http
+            path: /actuator/health/liveness
+          httpGet:
+        livenessProbe:
+            name: {{ include "social-backend.fullname" . }}-config
+        - configMapRef:
+        envFrom:
+              key: AUTH_WEBHOOK_SECRET
+              name: {{ include "social-backend.fullname" . }}-secrets
+            secretKeyRef:
+          valueFrom:
+        - name: AUTH_WEBHOOK_SECRET
+              key: AUTH_JWT_SECRET
+              name: {{ include "social-backend.fullname" . }}-secrets
+            secretKeyRef:
+          valueFrom:
+        - name: AUTH_JWT_SECRET
+              key: POSTGRES_PASSWORD
+              name: {{ include "social-backend.fullname" . }}-secrets
+            secretKeyRef:
+          valueFrom:
+        - name: SPRING_DATASOURCE_PASSWORD
+          value: {{ .Values.postgresqlAuth.auth.username }}
+        - name: SPRING_DATASOURCE_USERNAME
+          value: "jdbc:postgresql://{{ include "social-backend.fullname" . }}-postgres-auth:5432/{{ .Values.postgresqlAuth.auth.database }}"
+        - name: SPRING_DATASOURCE_URL
+          value: "8084"
+        - name: SERVER_PORT
+          value: "kubernetes"
+        - name: SPRING_PROFILES_ACTIVE
+        env:
+          protocol: TCP
+          containerPort: 8084
+        - name: http
+        ports:
+        imagePullPolicy: {{ .Values.authService.image.pullPolicy }}
+        image: "{{ .Values.global.registry }}/{{ .Values.authService.image.repository }}:{{ .Values.authService.image.tag | default .Chart.AppVersion }}"
+      - name: auth-service
+      containers:
+        fsGroup: 1000
+        runAsUser: 1000
+        runAsNonRoot: true
+      securityContext:
+      serviceAccountName: {{ include "social-backend.serviceAccountName" . }}
+      {{- end }}
+        {{- toYaml . | nindent 8 }}
+      imagePullSecrets:
+      {{- with .Values.global.imagePullSecrets }}
+    spec:
+        app.kubernetes.io/component: auth-service
+        {{- include "social-backend.selectorLabels" . | nindent 8 }}
+      labels:
+        checksum/secret: {{ include (print $.Template.BasePath "/secrets.yaml") . | sha256sum }}
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+      annotations:
+    metadata:
+  template:
+      app.kubernetes.io/component: auth-service
+      {{- include "social-backend.selectorLabels" . | nindent 6 }}
+    matchLabels:
+  selector:
+  {{- end }}
+  replicas: {{ .Values.authService.replicaCount }}
+  {{- if not .Values.authService.autoscaling.enabled }}
+spec:
+    app.kubernetes.io/component: auth-service
+    {{- include "social-backend.labels" . | nindent 4 }}
+  labels:
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  name: {{ include "social-backend.fullname" . }}-auth-service
+metadata:
+kind: Deployment
+apiVersion: apps/v1
+

@@ -1,0 +1,67 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: social-backend-prod
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  annotations:
+    notifications.argoproj.io/subscribe.on-sync-succeeded.slack: social-backend-notifications
+    notifications.argoproj.io/subscribe.on-sync-failed.slack: social-backend-alerts
+spec:
+  project: social-backend
+
+  # Source repository
+  source:
+    repoURL: https://github.com/your-org/social-media-backend.git  # UPDATE THIS
+    targetRevision: main  # Or use tags: v1.0.0
+    path: helm/social-backend
+    helm:
+      valueFiles:
+        - values-prod.yaml
+      parameters:
+        - name: global.registry
+          value: "ghcr.io/your-org/social-media-backend"  # UPDATE THIS
+        - name: global.namespace
+          value: "social-backend-prod"
+
+  # Destination cluster and namespace
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: social-backend-prod
+
+  # Sync policy - MANUAL for production
+  syncPolicy:
+    automated:
+      prune: false       # Don't auto-delete in prod
+      selfHeal: false    # Don't auto-sync in prod
+      allowEmpty: false
+    syncOptions:
+      - CreateNamespace=true
+      - PruneLast=true
+    retry:
+      limit: 3
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 5m
+
+  # Ignore differences
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas  # HPA manages replicas
+    - group: apps
+      kind: StatefulSet
+      jsonPointers:
+        - /spec/replicas
+
+  # Health assessment - more conservative for prod
+  healthAssessment:
+    unhealthyPeriod: 600s
+    failedPeriod: 1200s
+
+  # Rollout strategy
+  revisionHistoryLimit: 10
+

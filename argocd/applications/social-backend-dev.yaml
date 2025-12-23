@@ -1,0 +1,50 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: social-backend-dev
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: social-backend
+
+  # Source repository
+  source:
+    repoURL: https://github.com/your-org/social-media-backend.git  # UPDATE THIS
+    targetRevision: develop  # or main
+    path: helm/social-backend
+    helm:
+      valueFiles:
+        - values-dev.yaml
+      parameters:
+        - name: global.registry
+          value: "ghcr.io/your-org/social-media-backend"  # UPDATE THIS
+
+  # Destination cluster and namespace
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: social-backend-dev
+
+  # Sync policy
+  syncPolicy:
+    automated:
+      prune: true        # Remove resources not in Git
+      selfHeal: true     # Auto-sync when drift detected
+      allowEmpty: false
+    syncOptions:
+      - CreateNamespace=true
+      - PruneLast=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+
+  # Ignore differences
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas  # Ignore replica count (HPA manages this)
+

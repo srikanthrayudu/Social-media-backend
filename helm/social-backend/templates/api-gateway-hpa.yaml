@@ -3,6 +3,7 @@ apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
   name: {{ include "social-backend.fullname" . }}-api-gateway
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
   labels:
     {{- include "social-backend.labels" . | nindent 4 }}
     app.kubernetes.io/component: api-gateway

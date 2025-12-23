@@ -19,6 +19,8 @@
         <module>media-service</module>
         <module>feed-service</module>
         <module>messaging-service</module>
+        <module>social-graph-service</module>
+        <module>comment-service</module>
         <module>content-viewer-testing</module>
         <module>content-generator-testing</module>
         <!-- <module>ml-model-v2</module> Temporarily disabled due to Java 25 compilation issue -->

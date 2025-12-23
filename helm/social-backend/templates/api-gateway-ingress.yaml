@@ -3,6 +3,7 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: {{ include "social-backend.fullname" . }}-api-gateway
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
   labels:
     {{- include "social-backend.labels" . | nindent 4 }}
     app.kubernetes.io/component: api-gateway

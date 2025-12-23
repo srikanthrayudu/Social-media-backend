@@ -1,0 +1,91 @@
+{{- if .Values.postgresqlUser.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "social-backend.fullname" . }}-postgres-user
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  labels:
+    {{- include "social-backend.labels" . | nindent 4 }}
+    app.kubernetes.io/component: database-user
+spec:
+  serviceName: {{ include "social-backend.fullname" . }}-postgres-user
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "social-backend.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: database-user
+  template:
+    metadata:
+      labels:
+        {{- include "social-backend.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: database-user
+    spec:
+      containers:
+      - name: postgres
+        image: {{ .Values.postgresqlUser.image.repository }}:{{ .Values.postgresqlUser.image.tag }}
+        ports:
+        - containerPort: 5432
+          name: postgresql
+        env:
+        - name: POSTGRES_DB
+          value: {{ .Values.postgresqlUser.auth.database }}
+        - name: POSTGRES_USER
+          value: {{ .Values.postgresqlUser.auth.username }}
+        - name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "social-backend.fullname" . }}-secrets
+              key: POSTGRES_PASSWORD
+        - name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/postgresql/data
+        livenessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - pg_isready -U {{ .Values.postgresqlUser.auth.username }}
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          exec:
+            command:
+            - /bin/sh
+            - -c
+            - pg_isready -U {{ .Values.postgresqlUser.auth.username }}
+          initialDelaySeconds: 5
+          periodSeconds: 5
+        resources:
+          {{- toYaml .Values.postgresqlUser.resources | nindent 10 }}
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      storageClassName: {{ .Values.global.storageClass | default "standard" }}
+      resources:
+        requests:
+          storage: {{ .Values.postgresqlUser.persistence.size }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "social-backend.fullname" . }}-postgres-user
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  labels:
+    {{- include "social-backend.labels" . | nindent 4 }}
+    app.kubernetes.io/component: database-user
+spec:
+  type: ClusterIP
+  ports:
+  - port: 5432
+    targetPort: 5432
+    protocol: TCP
+    name: postgresql
+  selector:
+    {{- include "social-backend.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: database-user
+{{- end }}
+

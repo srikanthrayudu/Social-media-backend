@@ -1,0 +1,210 @@
+name: Canary Deployment
+
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: 'Service to deploy'
+        required: true
+        type: choice
+        options:
+          - api-gateway
+          - auth-service
+          - user-service
+          - media-service
+          - feed-service
+      canary_percentage:
+        description: 'Canary traffic percentage'
+        required: true
+        default: '10'
+        type: choice
+        options:
+          - '10'
+          - '25'
+          - '50'
+          - '75'
+          - '100'
+      image_tag:
+        description: 'Image tag to deploy'
+        required: true
+        default: 'latest'
+
+jobs:
+  deploy-canary:
+    name: Deploy Canary
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v3
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v3
+
+      - name: Configure Kubernetes
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBECONFIG_PRODUCTION }}" | base64 -d > $HOME/.kube/config
+
+      - name: Deploy Canary
+        env:
+          SERVICE: ${{ github.event.inputs.service }}
+          CANARY_PCT: ${{ github.event.inputs.canary_percentage }}
+          IMAGE_TAG: ${{ github.event.inputs.image_tag }}
+        run: |
+          NAMESPACE="social-backend-prod"
+
+          # Create canary deployment
+          kubectl get deployment social-backend-${SERVICE} -n ${NAMESPACE} -o yaml | \
+          sed "s/name: social-backend-${SERVICE}/name: social-backend-${SERVICE}-canary/" | \
+          sed "s/app.kubernetes.io\/version: .*/app.kubernetes.io\/version: ${IMAGE_TAG}/" | \
+          sed "s/image: .*/image: ghcr.io\/your-org\/social-media-backend\/${SERVICE}:${IMAGE_TAG}/" | \
+          kubectl apply -f -
+
+          # Scale canary based on percentage
+          STABLE_REPLICAS=$(kubectl get deployment social-backend-${SERVICE} -n ${NAMESPACE} -o jsonpath='{.spec.replicas}')
+          CANARY_REPLICAS=$(echo "scale=0; ${STABLE_REPLICAS} * ${CANARY_PCT} / 100" | bc)
+          CANARY_REPLICAS=$([ ${CANARY_REPLICAS} -lt 1 ] && echo 1 || echo ${CANARY_REPLICAS})
+
+          kubectl scale deployment social-backend-${SERVICE}-canary --replicas=${CANARY_REPLICAS} -n ${NAMESPACE}
+
+          echo "Canary deployed: ${CANARY_REPLICAS} replicas (${CANARY_PCT}% of ${STABLE_REPLICAS})"
+
+      - name: Wait for Canary Readiness
+        env:
+          SERVICE: ${{ github.event.inputs.service }}
+        run: |
+          kubectl wait --for=condition=ready pod \
+            -l app.kubernetes.io/name=social-backend,app.kubernetes.io/component=${SERVICE}-canary \
+            -n social-backend-prod \
+            --timeout=300s
+
+      - name: Run Canary Tests
+        env:
+          SERVICE: ${{ github.event.inputs.service }}
+        run: |
+          echo "Running canary tests..."
+
+          # Port forward canary service
+          kubectl port-forward deployment/social-backend-${SERVICE}-canary 8080:8080 -n social-backend-prod &
+          PF_PID=$!
+          sleep 5
+
+          # Health check
+          curl -f http://localhost:8080/actuator/health || exit 1
+
+          # Metrics check
+          curl -f http://localhost:8080/actuator/prometheus || exit 1
+
+          kill $PF_PID
+
+      - name: Monitor Canary Metrics
+        env:
+          SERVICE: ${{ github.event.inputs.service }}
+          CANARY_PCT: ${{ github.event.inputs.canary_percentage }}
+        run: |
+          echo "Monitoring canary for 5 minutes..."
+
+          for i in {1..10}; do
+            echo "Check $i/10..."
+
+            # Get error rate
+            ERROR_RATE=$(kubectl exec -n monitoring deployment/prometheus-kube-prometheus-operator -- \
+              promtool query instant \
+              'rate(http_server_requests_seconds_count{status=~"5..",service="${SERVICE}-canary"}[2m]) / rate(http_server_requests_seconds_count{service="${SERVICE}-canary"}[2m])' 2>/dev/null || echo "0")
+
+            # Check if error rate is acceptable
+            if (( $(echo "$ERROR_RATE > 0.05" | bc -l) )); then
+              echo "❌ High error rate detected: $ERROR_RATE"
+              exit 1
+            fi
+
+            echo "✓ Error rate: $ERROR_RATE"
+            sleep 30
+          done
+
+          echo "✅ Canary metrics look good!"
+
+      - name: Output Canary Status
+        if: success()
+        env:
+          SERVICE: ${{ github.event.inputs.service }}
+          CANARY_PCT: ${{ github.event.inputs.canary_percentage }}
+        run: |
+          echo "🎉 Canary deployment successful!"
+          echo ""
+          echo "Service: ${SERVICE}"
+          echo "Canary: ${CANARY_PCT}%"
+          echo ""
+          echo "Next steps:"
+          echo "1. Monitor canary metrics in Grafana"
+          echo "2. If metrics are good, promote canary:"
+          echo "   - Increase percentage to 25%, 50%, 75%"
+          echo "   - Or rollout to all pods"
+          echo "3. If issues detected, rollback canary"
+
+  promote-canary:
+    name: Promote Canary
+    runs-on: ubuntu-latest
+    needs: deploy-canary
+    if: github.event.inputs.canary_percentage == '100'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v3
+
+      - name: Configure Kubernetes
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBECONFIG_PRODUCTION }}" | base64 -d > $HOME/.kube/config
+
+      - name: Promote Canary to Stable
+        env:
+          SERVICE: ${{ github.event.inputs.service }}
+          IMAGE_TAG: ${{ github.event.inputs.image_tag }}
+        run: |
+          NAMESPACE="social-backend-prod"
+
+          # Update stable deployment with canary image
+          kubectl set image deployment/social-backend-${SERVICE} \
+            ${SERVICE}=ghcr.io/your-org/social-media-backend/${SERVICE}:${IMAGE_TAG} \
+            -n ${NAMESPACE}
+
+          # Wait for rollout
+          kubectl rollout status deployment/social-backend-${SERVICE} -n ${NAMESPACE}
+
+          # Delete canary deployment
+          kubectl delete deployment social-backend-${SERVICE}-canary -n ${NAMESPACE} || true
+
+          echo "✅ Canary promoted to stable!"
+
+  rollback-canary:
+    name: Rollback Canary
+    runs-on: ubuntu-latest
+    if: failure()
+    steps:
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v3
+
+      - name: Configure Kubernetes
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBECONFIG_PRODUCTION }}" | base64 -d > $HOME/.kube/config
+
+      - name: Rollback Canary
+        env:
+          SERVICE: ${{ github.event.inputs.service }}
+        run: |
+          NAMESPACE="social-backend-prod"
+
+          echo "❌ Rolling back canary deployment..."
+
+          # Delete canary deployment
+          kubectl delete deployment social-backend-${SERVICE}-canary -n ${NAMESPACE} || true
+
+          echo "✅ Canary rollback complete. Stable deployment unaffected."
+

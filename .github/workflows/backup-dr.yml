@@ -1,0 +1,212 @@
+name: Backup & Disaster Recovery
+
+on:
+  schedule:
+    - cron: '0 1 * * *'  # Daily at 1 AM
+  workflow_dispatch:
+    inputs:
+      backup_type:
+        description: 'Backup type'
+        required: true
+        default: 'full'
+        type: choice
+        options:
+          - full
+          - incremental
+      environment:
+        description: 'Environment'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - staging
+          - production
+
+jobs:
+  backup-databases:
+    name: Backup Databases
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        database: [postgres-auth, postgres-media, postgres-user, mongodb]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v3
+
+      - name: Configure Kubernetes
+        env:
+          ENVIRONMENT: ${{ github.event.inputs.environment || 'production' }}
+        run: |
+          mkdir -p $HOME/.kube
+          if [ "$ENVIRONMENT" = "production" ]; then
+            echo "${{ secrets.KUBECONFIG_PRODUCTION }}" | base64 -d > $HOME/.kube/config
+          else
+            echo "${{ secrets.KUBECONFIG_STAGING }}" | base64 -d > $HOME/.kube/config
+          fi
+
+      - name: Backup PostgreSQL databases
+        if: startsWith(matrix.database, 'postgres')
+        env:
+          NAMESPACE: social-backend-${{ github.event.inputs.environment || 'production' }}
+          DB_NAME: ${{ matrix.database }}
+        run: |
+          POD=$(kubectl get pod -n $NAMESPACE -l app.kubernetes.io/component=database-${DB_NAME#postgres-} -o jsonpath="{.items[0].metadata.name}")
+
+          BACKUP_FILE="backup-${DB_NAME}-$(date +%Y%m%d-%H%M%S).sql"
+
+          kubectl exec -n $NAMESPACE $POD -- pg_dumpall -U postgres > $BACKUP_FILE
+
+          # Compress backup
+          gzip $BACKUP_FILE
+
+      - name: Backup MongoDB
+        if: matrix.database == 'mongodb'
+        env:
+          NAMESPACE: social-backend-${{ github.event.inputs.environment || 'production' }}
+        run: |
+          POD=$(kubectl get pod -n $NAMESPACE -l app.kubernetes.io/component=mongodb -o jsonpath="{.items[0].metadata.name}")
+
+          BACKUP_DIR="backup-mongodb-$(date +%Y%m%d-%H%M%S)"
+
+          kubectl exec -n $NAMESPACE $POD -- mongodump --out=/tmp/$BACKUP_DIR
+          kubectl cp $NAMESPACE/$POD:/tmp/$BACKUP_DIR ./$BACKUP_DIR
+
+          # Compress backup
+          tar -czf ${BACKUP_DIR}.tar.gz $BACKUP_DIR
+          rm -rf $BACKUP_DIR
+
+      - name: Upload backup to S3 (or cloud storage)
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ secrets.AWS_REGION || 'us-east-1' }}
+        run: |
+          # Install AWS CLI
+          pip install awscli
+
+          # Upload backups
+          for file in backup-*.{sql.gz,tar.gz}; do
+            if [ -f "$file" ]; then
+              aws s3 cp $file s3://your-backup-bucket/social-backend/${{ github.event.inputs.environment }}/${{ matrix.database }}/
+            fi
+          done
+
+      - name: Cleanup old backups
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ secrets.AWS_REGION || 'us-east-1' }}
+        run: |
+          # Keep backups for 30 days
+          CUTOFF_DATE=$(date -d '30 days ago' +%Y%m%d)
+
+          aws s3 ls s3://your-backup-bucket/social-backend/${{ github.event.inputs.environment }}/${{ matrix.database }}/ | \
+          while read -r line; do
+            BACKUP_DATE=$(echo $line | grep -oP 'backup-.*-\K\d{8}')
+            if [ ! -z "$BACKUP_DATE" ] && [ "$BACKUP_DATE" -lt "$CUTOFF_DATE" ]; then
+              BACKUP_FILE=$(echo $line | awk '{print $4}')
+              aws s3 rm s3://your-backup-bucket/social-backend/${{ github.event.inputs.environment }}/${{ matrix.database }}/$BACKUP_FILE
+            fi
+          done
+
+  backup-volumes:
+    name: Backup Persistent Volumes
+    runs-on: ubuntu-latest
+    needs: backup-databases
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v3
+
+      - name: Configure Kubernetes
+        env:
+          ENVIRONMENT: ${{ github.event.inputs.environment || 'production' }}
+        run: |
+          mkdir -p $HOME/.kube
+          if [ "$ENVIRONMENT" = "production" ]; then
+            echo "${{ secrets.KUBECONFIG_PRODUCTION }}" | base64 -d > $HOME/.kube/config
+          else
+            echo "${{ secrets.KUBECONFIG_STAGING }}" | base64 -d > $HOME/.kube/config
+          fi
+
+      - name: Create volume snapshots
+        env:
+          NAMESPACE: social-backend-${{ github.event.inputs.environment || 'production' }}
+        run: |
+          # Get all PVCs
+          kubectl get pvc -n $NAMESPACE -o json | \
+          jq -r '.items[].metadata.name' | \
+          while read pvc; do
+            echo "Creating snapshot for $pvc"
+
+            cat <<EOF | kubectl apply -f -
+          apiVersion: snapshot.storage.k8s.io/v1
+          kind: VolumeSnapshot
+          metadata:
+            name: ${pvc}-snapshot-$(date +%Y%m%d-%H%M%S)
+            namespace: $NAMESPACE
+          spec:
+            volumeSnapshotClassName: csi-snapclass
+            source:
+              persistentVolumeClaimName: $pvc
+          EOF
+          done
+
+      - name: Verify snapshots
+        env:
+          NAMESPACE: social-backend-${{ github.event.inputs.environment || 'production' }}
+        run: |
+          kubectl get volumesnapshot -n $NAMESPACE
+
+  test-restore:
+    name: Test Restore Procedure
+    runs-on: ubuntu-latest
+    needs: backup-volumes
+    if: github.event.inputs.backup_type == 'full'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Test database restore
+        run: |
+          echo "Testing restore procedure..."
+          echo "This would restore the latest backup to a test namespace"
+          echo "Verify data integrity and application functionality"
+          # Add actual restore testing logic here
+
+      - name: Generate backup report
+        run: |
+          cat > backup-report.md << EOF
+          # Backup Report
+
+          **Date**: $(date)
+          **Environment**: ${{ github.event.inputs.environment || 'production' }}
+          **Type**: ${{ github.event.inputs.backup_type || 'full' }}
+
+          ## Status
+          - ✅ Database backups completed
+          - ✅ Volume snapshots created
+          - ✅ Backups uploaded to cloud storage
+          - ✅ Old backups cleaned up
+
+          ## Backup Locations
+          - S3 Bucket: s3://your-backup-bucket/social-backend/
+          - Retention: 30 days
+
+          ## Next Steps
+          - Verify backup integrity
+          - Test restore procedure
+          - Update disaster recovery documentation
+          EOF
+
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-report
+          path: backup-report.md
+

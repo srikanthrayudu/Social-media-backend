@@ -195,7 +195,7 @@ Enable Postman Console (View → Show Postman Console) to see:
 ## 📞 Support
 
 For issues:
-1. Check service logs: `docker-compose logs [service-name]`
+1. Check service logs: `podman-compose logs [service-name]`
 2. Verify Eureka: `http://localhost:8761`
 3. Test gateway health: `http://localhost:8080/actuator/health`
 

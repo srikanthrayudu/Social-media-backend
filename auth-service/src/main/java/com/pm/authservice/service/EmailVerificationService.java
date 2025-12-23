@@ -83,8 +83,14 @@ public class EmailVerificationService {
 
     @Scheduled(cron = "0 0 * * * *") // every hour
     public void cleanupExpired() {
-        long n = tokenRepo.deleteByExpiresAtBefore(Instant.now());
-        if (n > 0) log.info("Cleaned up {} expired email verification tokens", n);
+        try {
+            Long n = tokenRepo.deleteByExpiresAtBefore(Instant.now());
+            if (n != null && n > 0) {
+                log.info("Cleaned up {} expired email verification tokens", n);
+            }
+        } catch (Exception e) {
+            log.error("Failed to cleanup expired tokens: {}", e.getMessage());
+        }
     }
 
     private String generateToken() {

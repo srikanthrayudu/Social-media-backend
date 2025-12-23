@@ -1,0 +1,78 @@
+{{- if .Values.mlModel.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "social-backend.fullname" . }}-ml-model
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  labels:
+    {{- include "social-backend.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ml-model
+spec:
+  {{- if not .Values.mlModel.autoscaling.enabled }}
+  replicas: {{ .Values.mlModel.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "social-backend.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: ml-model
+  template:
+    metadata:
+      labels:
+        {{- include "social-backend.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: ml-model
+    spec:
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "social-backend.serviceAccountName" . }}
+      containers:
+      - name: ml-model
+        image: "{{ .Values.global.registry }}/{{ .Values.mlModel.image.repository }}:{{ .Values.mlModel.image.tag | default .Chart.AppVersion }}"
+        imagePullPolicy: {{ .Values.mlModel.image.pullPolicy }}
+        ports:
+        - name: http
+          containerPort: 5000
+          protocol: TCP
+        env:
+        - name: PORT
+          value: "5000"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 40
+          periodSeconds: 30
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 20
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        resources:
+          {{- toYaml .Values.mlModel.resources | nindent 10 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "social-backend.fullname" . }}-ml-model
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  labels:
+    {{- include "social-backend.labels" . | nindent 4 }}
+    app.kubernetes.io/component: ml-model
+spec:
+  type: {{ .Values.mlModel.service.type }}
+  ports:
+  - port: {{ .Values.mlModel.service.port }}
+    targetPort: http
+    protocol: TCP
+    name: http
+  selector:
+    {{- include "social-backend.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: ml-model
+{{- end }}
+

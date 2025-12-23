@@ -19,7 +19,7 @@ A Spring Boot utility for bulk-uploading test reels to the **media-service** thr
 
 ```bash
 # Build image
-./build-docker.sh
+./build-podman.sh
 
 # Run (5 videos, 60 seconds each)
 ./run-docker.sh 5 60

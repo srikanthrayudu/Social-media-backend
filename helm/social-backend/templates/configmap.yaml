@@ -1,0 +1,101 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "social-backend.fullname" . }}-config
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  labels:
+    {{- include "social-backend.labels" . | nindent 4 }}
+data:
+  # ============================================
+  # Service-to-Service Communication URLs
+  # ============================================
+
+  # User Service URLs
+  USER_SERVICE_URL: "http://{{ include "social-backend.fullname" . }}-user-service:8081"
+  SERVICES_USER_SERVICE_URL: "http://{{ include "social-backend.fullname" . }}-user-service:8081"
+  FEED_USER_BASE_URL: "http://{{ include "social-backend.fullname" . }}-user-service:8081"
+
+  # Feed Service URLs
+  FEED_SERVICE_URL: "http://{{ include "social-backend.fullname" . }}-feed-service:8083"
+
+  # Media Service URLs
+  MEDIA_SERVICE_URL: "http://{{ include "social-backend.fullname" . }}-media-service:8082"
+  FEED_MEDIA_BASE_URL: "http://{{ include "social-backend.fullname" . }}-media-service:8082"
+
+  # ML Model Service URLs
+  FEED_ML_BASE_URL: "http://{{ include "social-backend.fullname" . }}-ml-model:5000"
+  ML_MODEL_URL: "http://{{ include "social-backend.fullname" . }}-ml-model:5000"
+
+  # Messaging Service URLs
+  MESSAGING_SERVICE_URL: "http://{{ include "social-backend.fullname" . }}-messaging-service:8087"
+
+  # Auth Service URLs
+  AUTH_SERVICE_URL: "http://{{ include "social-backend.fullname" . }}-auth-service:8084"
+
+  # Comment Service URLs
+  COMMENT_SERVICE_URL: "http://{{ include "social-backend.fullname" . }}-comment-service:8085"
+
+  # Social Graph Service URLs
+  SOCIAL_GRAPH_SERVICE_URL: "http://{{ include "social-backend.fullname" . }}-social-graph-service:8086"
+
+  # ============================================
+  # Infrastructure Service URLs
+  # ============================================
+
+  # Redis
+  REDIS_HOST: "{{ include "social-backend.fullname" . }}-redis-master"
+  REDIS_PORT: "6379"
+  SPRING_REDIS_HOST: "{{ include "social-backend.fullname" . }}-redis-master"
+  SPRING_REDIS_PORT: "6379"
+  SPRING_DATA_REDIS_HOST: "{{ include "social-backend.fullname" . }}-redis-master"
+  SPRING_DATA_REDIS_PORT: "6379"
+
+  # RabbitMQ
+  RABBITMQ_HOST: "{{ include "social-backend.fullname" . }}-rabbitmq"
+  SPRING_RABBITMQ_HOST: "{{ include "social-backend.fullname" . }}-rabbitmq"
+  SPRING_RABBITMQ_PORT: "5672"
+  SPRING_RABBITMQ_USERNAME: "guest"
+
+  # PostgreSQL - Auth
+  POSTGRES_AUTH_HOST: "{{ include "social-backend.fullname" . }}-postgres-auth"
+  POSTGRES_AUTH_PORT: "5432"
+  POSTGRES_AUTH_DB: "authdb"
+
+  # PostgreSQL - Media
+  POSTGRES_MEDIA_HOST: "{{ include "social-backend.fullname" . }}-postgres-media"
+  POSTGRES_MEDIA_PORT: "5432"
+  POSTGRES_MEDIA_DB: "mediadb"
+
+  # PostgreSQL - User
+  POSTGRES_USER_HOST: "{{ include "social-backend.fullname" . }}-postgres-user"
+  POSTGRES_USER_PORT: "5432"
+  POSTGRES_USER_DB: "userdb"
+
+  # MongoDB
+  MONGODB_HOST: "{{ include "social-backend.fullname" . }}-mongodb"
+  MONGODB_PORT: "27017"
+  MONGODB_DATABASE: "messaging"
+
+  # MinIO (S3-compatible storage)
+  MINIO_ENDPOINT: "http://{{ include "social-backend.fullname" . }}-minio:9000"
+  MEDIA_S3_ENDPOINT: "http://{{ include "social-backend.fullname" . }}-minio:9000"
+  MEDIA_S3_BUCKET_NAME: "media-files"
+  MEDIA_S3_POSTS_BUCKET_NAME: "post-files"
+  MEDIA_S3_REGION: "us-east-1"
+  MEDIA_S3_SIMULATE: "false"
+
+  # ============================================
+  # Application Configuration
+  # ============================================
+
+  SPRING_PROFILES_ACTIVE: "kubernetes"
+  H2_CONSOLE_ENABLED: "false"
+  APP_SECURITY_ENABLED: "true"
+  WEBHOOK_ENABLED: "true"
+  WEBHOOK_VALIDATION_ENABLED: "true"
+  SERVICES_USER_SERVICE_SYNC_ENABLED: "true"
+  AUTH_DEV_ENABLED: "false"
+
+  # WebSocket Configuration
+  WEBSOCKET_ALLOWED_ORIGINS: "https://{{ .Values.apiGateway.ingress.hosts | first }}"
+

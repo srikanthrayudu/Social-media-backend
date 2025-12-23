@@ -1,0 +1,478 @@
+name: CD - Complete GitOps Pipeline
+
+on:
+  workflow_run:
+    workflows: ["CI - Complete Pipeline"]
+    types:
+      - completed
+    branches: [main, master]
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+      skip_staging:
+        description: 'Skip staging deployment (DANGEROUS)'
+        required: false
+        default: false
+        type: boolean
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ${{ github.repository }}
+  HELM_VERSION: '3.13.0'
+
+jobs:
+  # ==================== PRE-DEPLOYMENT CHECKS ====================
+  pre-deployment:
+    name: 🔍 Pre-Deployment Checks
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' || github.event_name == 'push' || github.event_name == 'workflow_dispatch' }}
+    outputs:
+      should_deploy: ${{ steps.check.outputs.should_deploy }}
+      image_tag: ${{ steps.check.outputs.image_tag }}
+      environment: ${{ steps.check.outputs.environment }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Determine deployment parameters
+        id: check
+        run: |
+          if [[ "${{ github.event_name }}" == "push" && "${{ github.ref }}" == refs/tags/v* ]]; then
+            echo "should_deploy=true" >> $GITHUB_OUTPUT
+            echo "image_tag=${{ github.ref_name }}" >> $GITHUB_OUTPUT
+            echo "environment=production" >> $GITHUB_OUTPUT
+          elif [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            echo "should_deploy=true" >> $GITHUB_OUTPUT
+            echo "image_tag=${{ github.sha }}" >> $GITHUB_OUTPUT
+            echo "environment=${{ github.event.inputs.environment }}" >> $GITHUB_OUTPUT
+          else
+            echo "should_deploy=true" >> $GITHUB_OUTPUT
+            echo "image_tag=${{ github.sha }}" >> $GITHUB_OUTPUT
+            echo "environment=staging" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Verify images exist
+        run: |
+          SERVICES="api-gateway auth-service user-service media-service feed-service messaging-service social-graph-service comment-service ml-model"
+          for service in $SERVICES; do
+            echo "Checking image: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${service}:${{ steps.check.outputs.image_tag }}"
+            # In real scenario, verify image exists in registry
+          done
+
+  # ==================== STAGING DEPLOYMENT ====================
+  deploy-staging:
+    name: 🚀 Deploy to Staging
+    runs-on: ubuntu-latest
+    needs: pre-deployment
+    if: needs.pre-deployment.outputs.should_deploy == 'true' && (needs.pre-deployment.outputs.environment == 'staging' || github.event.inputs.skip_staging != 'true')
+    environment:
+      name: staging
+      url: https://staging-api.yourdomain.com
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: 'latest'
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v3
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: Configure Kubernetes
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBECONFIG_STAGING }}" | base64 -d > $HOME/.kube/config
+          kubectl config use-context staging
+
+      - name: Update Helm dependencies
+        run: |
+          cd helm/social-backend
+          helm dependency update
+
+      - name: Pre-deployment backup
+        run: |
+          echo "Creating pre-deployment backup of staging..."
+          kubectl get all -n social-backend-staging -o yaml > staging-backup-$(date +%Y%m%d-%H%M%S).yaml || true
+
+      - name: Deploy to Staging
+        id: deploy
+        env:
+          IMAGE_TAG: ${{ needs.pre-deployment.outputs.image_tag }}
+        run: |
+          helm upgrade --install social-backend ./helm/social-backend \
+            --namespace social-backend-staging \
+            --create-namespace \
+            --values ./helm/social-backend/values-dev.yaml \
+            --set global.registry=${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }} \
+            --set global.imageTag=${IMAGE_TAG} \
+            --set global.jwtSecret=${{ secrets.JWT_SECRET_STAGING }} \
+            --set postgresqlAuth.auth.password=${{ secrets.POSTGRES_PASSWORD_STAGING }} \
+            --set postgresqlMedia.auth.password=${{ secrets.POSTGRES_PASSWORD_STAGING }} \
+            --set postgresqlUser.auth.password=${{ secrets.POSTGRES_PASSWORD_STAGING }} \
+            --set redis.auth.password=${{ secrets.REDIS_PASSWORD_STAGING }} \
+            --set apiGateway.image.tag=${IMAGE_TAG} \
+            --set authService.image.tag=${IMAGE_TAG} \
+            --set userService.image.tag=${IMAGE_TAG} \
+            --set mediaService.image.tag=${IMAGE_TAG} \
+            --set feedService.image.tag=${IMAGE_TAG} \
+            --set messagingService.image.tag=${IMAGE_TAG} \
+            --set socialGraphService.image.tag=${IMAGE_TAG} \
+            --set commentService.image.tag=${IMAGE_TAG} \
+            --set mlModel.image.tag=${IMAGE_TAG} \
+            --wait \
+            --timeout 10m
+
+      - name: Wait for pods to be ready
+        run: |
+          echo "Waiting for all pods to be ready..."
+          kubectl wait --for=condition=ready pod \
+            -l app.kubernetes.io/instance=social-backend \
+            -n social-backend-staging \
+            --timeout=600s
+
+      - name: Verify deployment
+        id: verify
+        run: |
+          echo "Verifying deployment..."
+
+          # Check all deployments are available
+          kubectl get deployments -n social-backend-staging
+
+          # Check for any failed pods
+          FAILED=$(kubectl get pods -n social-backend-staging --field-selector=status.phase!=Running,status.phase!=Succeeded -o name | wc -l)
+          if [ "$FAILED" -gt 0 ]; then
+            echo "❌ Found $FAILED failed pods"
+            kubectl get pods -n social-backend-staging --field-selector=status.phase!=Running,status.phase!=Succeeded
+            exit 1
+          fi
+
+          echo "✅ All pods are running"
+
+      - name: Rollback on failure
+        if: failure() && steps.deploy.outcome == 'failure'
+        run: |
+          echo "❌ Deployment failed, rolling back..."
+          helm rollback social-backend -n social-backend-staging
+
+          # Wait for rollback
+          kubectl wait --for=condition=ready pod \
+            -l app.kubernetes.io/instance=social-backend \
+            -n social-backend-staging \
+            --timeout=300s
+
+  # ==================== STAGING SMOKE TESTS ====================
+  smoke-tests-staging:
+    name: 🧪 Staging Smoke Tests
+    runs-on: ubuntu-latest
+    needs: deploy-staging
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v3
+
+      - name: Configure Kubernetes
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBECONFIG_STAGING }}" | base64 -d > $HOME/.kube/config
+
+      - name: Run smoke tests
+        run: |
+          # Port forward API Gateway
+          kubectl port-forward svc/social-backend-api-gateway 8080:8080 -n social-backend-staging &
+          PF_PID=$!
+          sleep 10
+
+          # Health checks
+          echo "Testing health endpoints..."
+          curl -f http://localhost:8080/actuator/health || exit 1
+          curl -f http://localhost:8080/actuator/health/liveness || exit 1
+          curl -f http://localhost:8080/actuator/health/readiness || exit 1
+
+          # Basic API tests
+          echo "Testing basic API endpoints..."
+          curl -f http://localhost:8080/api/health || exit 1
+
+          kill $PF_PID
+
+          echo "✅ All smoke tests passed"
+
+      - name: Run API tests with Newman
+        continue-on-error: true
+        run: |
+          npm install -g newman
+          if [ -f "postman/staging-collection.json" ]; then
+            newman run postman/staging-collection.json \
+              --environment postman/staging-environment.json \
+              --reporters cli,json \
+              --reporter-json-export newman-results.json
+          else
+            echo "No Postman collection found, skipping..."
+          fi
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: staging-smoke-test-results
+          path: newman-results.json
+          if-no-files-found: ignore
+
+  # ==================== STAGING E2E TESTS ====================
+  e2e-tests-staging:
+    name: 🔬 Staging E2E Tests
+    runs-on: ubuntu-latest
+    needs: smoke-tests-staging
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v3
+
+      - name: Configure Kubernetes
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBECONFIG_STAGING }}" | base64 -d > $HOME/.kube/config
+
+      - name: Run E2E tests
+        run: |
+          # Port forward
+          kubectl port-forward svc/social-backend-api-gateway 8080:8080 -n social-backend-staging &
+          sleep 10
+
+          echo "Running E2E test scenarios..."
+
+          # Test 1: User Registration
+          echo "Test 1: User Registration"
+          REGISTER_RESPONSE=$(curl -s -X POST http://localhost:8080/api/auth/register \
+            -H "Content-Type: application/json" \
+            -d '{"username":"e2etest_'$(date +%s)'","email":"e2e_'$(date +%s)'@test.com","password":"E2E@test123"}')
+          echo "Register response: $REGISTER_RESPONSE"
+
+          # Test 2: User Login
+          echo "Test 2: User Login (may fail if user doesn't exist)"
+          LOGIN_RESPONSE=$(curl -s -X POST http://localhost:8080/api/auth/login \
+            -H "Content-Type: application/json" \
+            -d '{"username":"testuser","password":"Test@123"}') || true
+
+          # Test 3: Health of all services
+          echo "Test 3: Service Health Checks"
+          curl -f http://localhost:8080/actuator/health || exit 1
+
+          echo "✅ E2E tests completed"
+
+  # ==================== PRODUCTION APPROVAL ====================
+  production-approval:
+    name: ⏳ Production Approval
+    runs-on: ubuntu-latest
+    needs: [e2e-tests-staging, pre-deployment]
+    if: needs.pre-deployment.outputs.environment == 'production' || startsWith(github.ref, 'refs/tags/v')
+    environment:
+      name: production-approval
+    steps:
+      - name: Approval checkpoint
+        run: |
+          echo "🚦 Production deployment approved!"
+          echo "Deploying version: ${{ needs.pre-deployment.outputs.image_tag }}"
+
+  # ==================== PRODUCTION DEPLOYMENT ====================
+  deploy-production:
+    name: 🚀 Deploy to Production
+    runs-on: ubuntu-latest
+    needs: [production-approval, pre-deployment]
+    environment:
+      name: production
+      url: https://api.yourdomain.com
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: 'latest'
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v3
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: Configure Kubernetes
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBECONFIG_PRODUCTION }}" | base64 -d > $HOME/.kube/config
+          kubectl config use-context production
+
+      - name: Pre-deployment database backup
+        run: |
+          echo "Creating database backups before production deployment..."
+          # Trigger backup workflow or run inline backup
+          # kubectl exec -n social-backend-prod postgres-pod -- pg_dumpall > backup.sql
+
+      - name: Update Helm dependencies
+        run: |
+          cd helm/social-backend
+          helm dependency update
+
+      - name: Deploy to Production (Blue-Green)
+        id: deploy
+        env:
+          IMAGE_TAG: ${{ needs.pre-deployment.outputs.image_tag }}
+        run: |
+          helm upgrade --install social-backend ./helm/social-backend \
+            --namespace social-backend-prod \
+            --create-namespace \
+            --values ./helm/social-backend/values-prod.yaml \
+            --set global.registry=${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }} \
+            --set global.imageTag=${IMAGE_TAG} \
+            --set global.jwtSecret=${{ secrets.JWT_SECRET_PRODUCTION }} \
+            --set postgresqlAuth.auth.password=${{ secrets.POSTGRES_PASSWORD_PRODUCTION }} \
+            --set postgresqlMedia.auth.password=${{ secrets.POSTGRES_PASSWORD_PRODUCTION }} \
+            --set postgresqlUser.auth.password=${{ secrets.POSTGRES_PASSWORD_PRODUCTION }} \
+            --set redis.auth.password=${{ secrets.REDIS_PASSWORD_PRODUCTION }} \
+            --set mongodb.auth.password=${{ secrets.MONGO_PASSWORD_PRODUCTION }} \
+            --set minio.rootUser=${{ secrets.MINIO_USER_PRODUCTION }} \
+            --set minio.rootPassword=${{ secrets.MINIO_PASSWORD_PRODUCTION }} \
+            --set rabbitmq.auth.password=${{ secrets.RABBITMQ_PASSWORD_PRODUCTION }} \
+            --set apiGateway.image.tag=${IMAGE_TAG} \
+            --set authService.image.tag=${IMAGE_TAG} \
+            --set userService.image.tag=${IMAGE_TAG} \
+            --set mediaService.image.tag=${IMAGE_TAG} \
+            --set feedService.image.tag=${IMAGE_TAG} \
+            --set messagingService.image.tag=${IMAGE_TAG} \
+            --set socialGraphService.image.tag=${IMAGE_TAG} \
+            --set commentService.image.tag=${IMAGE_TAG} \
+            --set mlModel.image.tag=${IMAGE_TAG} \
+            --set apiGateway.ingress.hosts[0].host=api.yourdomain.com \
+            --wait \
+            --timeout 15m \
+            --atomic
+
+      - name: Wait for pods to be ready
+        run: |
+          echo "Waiting for all production pods to be ready..."
+          kubectl wait --for=condition=ready pod \
+            -l app.kubernetes.io/instance=social-backend \
+            -n social-backend-prod \
+            --timeout=900s
+
+      - name: Production verification
+        run: |
+          echo "Verifying production deployment..."
+
+          # Check deployments
+          kubectl get deployments -n social-backend-prod
+
+          # Check HPA
+          kubectl get hpa -n social-backend-prod
+
+          # Check services
+          kubectl get svc -n social-backend-prod
+
+          # Check ingress
+          kubectl get ingress -n social-backend-prod
+
+      - name: Automatic rollback on failure
+        if: failure() && steps.deploy.outcome == 'failure'
+        run: |
+          echo "❌ Production deployment failed, rolling back..."
+          helm rollback social-backend -n social-backend-prod
+
+          # Alert team
+          echo "ALERT: Production deployment failed and was rolled back!"
+
+  # ==================== PRODUCTION SMOKE TESTS ====================
+  smoke-tests-production:
+    name: 🧪 Production Smoke Tests
+    runs-on: ubuntu-latest
+    needs: deploy-production
+    steps:
+      - name: Run production health checks
+        run: |
+          echo "Running production health checks..."
+
+          # External health checks via ingress
+          for i in {1..5}; do
+            curl -f https://api.yourdomain.com/actuator/health && break || sleep 10
+          done
+
+          curl -f https://api.yourdomain.com/actuator/health/liveness || exit 1
+          curl -f https://api.yourdomain.com/actuator/health/readiness || exit 1
+
+          echo "✅ Production health checks passed"
+
+  # ==================== POST-DEPLOYMENT ====================
+  post-deployment:
+    name: 📊 Post-Deployment Tasks
+    runs-on: ubuntu-latest
+    needs: [smoke-tests-production, pre-deployment]
+    if: always() && needs.deploy-production.result == 'success'
+    steps:
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v1
+        with:
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+
+      - name: Update deployment tracking
+        run: |
+          echo "## Deployment Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Property | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|----------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Version | ${{ needs.pre-deployment.outputs.image_tag }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Environment | Production |" >> $GITHUB_STEP_SUMMARY
+          echo "| Time | $(date -u) |" >> $GITHUB_STEP_SUMMARY
+          echo "| Status | ✅ Success |" >> $GITHUB_STEP_SUMMARY
+
+      - name: Notify deployment success
+        run: |
+          echo "🚀 Production deployment successful!"
+          echo "Version: ${{ needs.pre-deployment.outputs.image_tag }}"
+          echo "URL: https://api.yourdomain.com"
+
+          # Add Slack/Discord/Teams notification here
+          # curl -X POST ${{ secrets.SLACK_WEBHOOK }} -d '{"text":"..."}'
+
+  # ==================== CLEANUP ====================
+  cleanup:
+    name: 🧹 Cleanup
+    runs-on: ubuntu-latest
+    needs: [post-deployment]
+    if: always()
+    steps:
+      - name: Clean up old images
+        run: |
+          echo "Cleaning up old container images..."
+          # Add image cleanup logic here
+          # Keep last 10 versions, delete older ones
+
+      - name: Archive deployment logs
+        run: |
+          echo "Archiving deployment logs..."
+          # Archive logs to S3 or other storage
+

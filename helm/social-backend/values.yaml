@@ -4,10 +4,27 @@
 
 # Global values shared across all services
 global:
-  registry: "your-registry.com"
+  registry: "localhost:5000"  # Update with your container registry
   imagePullSecrets: []
   storageClass: "standard"
   environment: "production"
+  namespace: "social-backend"
+
+  # Security Secrets (OVERRIDE IN PRODUCTION)
+  jwtSecret: "MySecureJwtKey2025-ChangeMeInProduction-64CharSecret12345"
+  webhookSecret: "production-webhook-secret-2025"
+  authWebhookSecret: "production-auth-webhook-secret-2025"
+  userSyncWebhookSecret: "production-user-sync-webhook-secret-2025"
+
+# Service Account Configuration
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+# RBAC Configuration
+rbac:
+  create: true
 
 
 # API Gateway Configuration
@@ -49,6 +66,8 @@ apiGateway:
     maxReplicas: 10
     targetCPUUtilizationPercentage: 70
     targetMemoryUtilizationPercentage: 80
+  podDisruptionBudget:
+    maxUnavailable: 1  # Allow max 1 pod to be unavailable during disruptions
 
 # Auth Service Configuration
 authService:
@@ -108,7 +127,7 @@ mediaService:
     pullPolicy: Always
   service:
     type: ClusterIP
-    port: 8083
+    port: 8082
   resources:
     requests:
       memory: "1Gi"
@@ -121,6 +140,7 @@ mediaService:
     minReplicas: 2
     maxReplicas: 10
     targetCPUUtilizationPercentage: 70
+    targetMemoryUtilizationPercentage: 80
 
 # Feed Service Configuration
 feedService:
@@ -132,7 +152,7 @@ feedService:
     pullPolicy: Always
   service:
     type: ClusterIP
-    port: 8084
+    port: 8083
   resources:
     requests:
       memory: "768Mi"
@@ -145,6 +165,231 @@ feedService:
     minReplicas: 2
     maxReplicas: 8
     targetCPUUtilizationPercentage: 70
+    targetMemoryUtilizationPercentage: 80
+
+# ML Model Service Configuration
+mlModel:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: ml-model
+    tag: "latest"
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+    port: 5000
+  resources:
+    requests:
+      memory: "1Gi"
+      cpu: "500m"
+    limits:
+      memory: "2Gi"
+      cpu: "1000m"
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
+
+# Messaging Service Configuration
+messagingService:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: messaging-service
+    tag: "latest"
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+    port: 8087
+  resources:
+    requests:
+      memory: "768Mi"
+      cpu: "500m"
+    limits:
+      memory: "1536Mi"
+      cpu: "1000m"
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 8
+    targetCPUUtilizationPercentage: 70
+
+# Social Graph Service Configuration
+socialGraphService:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: social-graph-service
+    tag: "latest"
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+    port: 8086
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
+
+# Comment Service Configuration
+commentService:
+  enabled: true
+  replicaCount: 2
+  image:
+    repository: comment-service
+    tag: "latest"
+    pullPolicy: Always
+  service:
+    type: ClusterIP
+    port: 8085
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
+
+# ============================================
+# Infrastructure Components
+# ============================================
+
+# PostgreSQL - Auth Service Database
+postgresqlAuth:
+  enabled: true
+  image:
+    repository: postgres
+    tag: "16-alpine"
+  auth:
+    username: postgres
+    password: ""  # Set via --set or external secrets
+    database: authdb
+  persistence:
+    enabled: true
+    size: 10Gi
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+
+# PostgreSQL - Media Service Database
+postgresqlMedia:
+  enabled: true
+  image:
+    repository: postgres
+    tag: "16-alpine"
+  auth:
+    username: postgres
+    password: ""  # Set via --set or external secrets
+    database: mediadb
+  persistence:
+    enabled: true
+    size: 20Gi
+  resources:
+    requests:
+      memory: "1Gi"
+      cpu: "500m"
+    limits:
+      memory: "2Gi"
+      cpu: "1000m"
+
+# PostgreSQL - User Service Database
+postgresqlUser:
+  enabled: true
+  image:
+    repository: postgres
+    tag: "16-alpine"
+  auth:
+    username: postgres
+    password: ""  # Set via --set or external secrets
+    database: userdb
+  persistence:
+    enabled: true
+    size: 10Gi
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+
+# MongoDB Configuration
+mongodb:
+  enabled: true
+  image:
+    repository: mongo
+    tag: "7"
+  auth:
+    enabled: false  # Set to true in production
+    username: admin
+    password: ""  # Set via --set or external secrets
+  database: messaging
+  persistence:
+    enabled: true
+    size: 10Gi
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+
+# MinIO (S3-compatible storage)
+minio:
+  enabled: true
+  image:
+    repository: quay.io/minio/minio
+    tag: "latest"
+  rootUser: minioadmin
+  rootPassword: minioadmin  # CHANGE IN PRODUCTION
+  persistence:
+    enabled: true
+    size: 50Gi
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+
+# RabbitMQ Configuration
+rabbitmq:
+  enabled: true
+  image:
+    repository: rabbitmq
+    tag: "3-management-alpine"
+  auth:
+    username: guest
+    password: guest  # CHANGE IN PRODUCTION
+  persistence:
+    enabled: true
+    size: 10Gi
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
 
 # PostgreSQL Configuration (using Bitnami chart)
 postgresql:
@@ -172,7 +417,7 @@ postgresql:
 redis:
   enabled: true
   auth:
-    enabled: true
+    enabled: false  # Set to true in production
     password: ""  # Set via --set or external secrets
   master:
     persistence:

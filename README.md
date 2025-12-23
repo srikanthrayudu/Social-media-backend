@@ -1,20 +1,32 @@
 # Social Media Backend - Microservices Architecture
 
+> **⚠️ IMPORTANT: This project uses Podman, NOT Docker**  
+> All Docker files have been removed. Use `podman` and `podman-compose` commands.  
+> See [docs/migration/PODMAN_MIGRATION_COMPLETE.md](docs/migration/PODMAN_MIGRATION_COMPLETE.md) for details.
+
 A scalable social media platform backend built with Spring Boot microservices, featuring AI-powered content recommendations, real-time messaging, and media management.
 
 [![Java](https://img.shields.io/badge/Java-25-orange.svg)](https://openjdk.org/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5.6-brightgreen.svg)](https://spring.io/projects/spring-boot)
-[![Docker](https://img.shields.io/badge/Docker-Enabled-blue.svg)](https://www.docker.com/)
+[![Podman](https://img.shields.io/badge/Podman-Only-blue.svg)](https://www.podman.io/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+## 📚 Documentation
+
+**📖 [Architecture Documentation](docs/README.md)** - System architecture and design patterns
+
+Quick Links:
+- 🏗️ [Architecture Overview](docs/README.md) - Current and future architecture
+- 📐 [System Diagrams](docs/) - Architecture diagrams (Mermaid)
+- 🔧 [Service READMEs](.) - Individual service documentation in each service folder
+- 🐳 [Podman Setup](podman-compose.yml) - Container orchestration
 
 ## 📋 Table of Contents
 
 - [Architecture](#-architecture)
 - [Quick Start](#-quick-start)
 - [Services](#-services)
-- [Documentation](#-documentation)
 - [Development](#-development)
-- [Deployment](#-deployment)
 - [Security](#-security)
 - [Monitoring](#-monitoring)
 
@@ -50,12 +62,12 @@ A scalable social media platform backend built with Spring Boot microservices, f
 
 ### Prerequisites
 
-- **Docker** & **Docker Compose** (required)
+- **Podman** & **Podman Compose** (required)
 - **Java 25** (for local development)
 - **Maven 3.9+** (for local development)
 - **Node.js 18+** (for frontend development)
 
-### Method 1: Docker Compose (Recommended)
+### Method 1: Podman Compose (Recommended)
 
 ```bash
 # 1. Clone the repository
@@ -63,10 +75,10 @@ git clone <repository-url>
 cd social-media-backend
 
 # 2. Start all services
-docker-compose up -d
+podman-compose up -d
 
 # 3. Wait for services to initialize (30-60 seconds)
-docker-compose logs -f
+podman-compose logs -f
 
 # 4. Verify services are healthy
 curl http://localhost:8761  # Eureka Dashboard
@@ -243,6 +255,12 @@ Located in `docs/active/`:
 - **Feed Flow:** `docs/architecture/feed-e2e.mmd`
 - **Future Architecture:** `docs/architecture/future-architecture.mmd`
 
+### Deployment & Configuration
+
+- **[Domain Configuration Guide](DOMAIN_CONFIGURATION_GUIDE.md)** - Setup custom domain for production
+- **[Kubernetes Deployment](KUBERNETES_DEPLOYMENT_GUIDE.md)** - Complete K8s deployment guide
+- **[Podman Quick Reference](PODMAN_QUICK_REFERENCE.md)** - Container management guide
+
 ---
 Password: Demo@test1
 ```
@@ -287,31 +305,31 @@ cd social-media-backend
 # Step 1: Build all services locally
 ./scripts/build-all-services.sh
 
-# Step 2: Build Docker images and start services
-./scripts/run-docker.sh
+# Step 2: Build Podman images and start services
+./scripts/run-podman.sh
 
 # Step 3: Stop all services when done
-./scripts/stop-docker.sh
+./scripts/stop-podman.sh
 
 # Optional: Clear all volumes and start fresh
 ./scripts/clear-volumes.sh
 
-# Nuclear option: Clean ALL Docker resources (affects all projects!)
-./scripts/clean-docker.sh
+# Nuclear option: Clean ALL Podman resources (affects all projects!)
+./scripts/clean-podman.sh
 ```
 
-### Manual Docker Setup
+### Manual Podman Setup
 
 ```bash
-# Build all services locally and run in Docker
-docker compose build
-docker compose up -d
+# Build all services locally and run in Podman
+podman-compose build
+podman-compose up -d
 
 # Check service status
-docker compose ps
+podman-compose ps
 
 # View logs
-docker compose logs -f
+podman-compose logs -f
 ```
 
 > 📖 For detailed script documentation, see [scripts/SCRIPTS_GUIDE.md](scripts/SCRIPTS_GUIDE.md)
@@ -331,7 +349,7 @@ All documentation is organized in the `docs/` directory by category. See [docs/R
 
 **Getting Started**
 - [Getting Started Guide](docs/deployment/GETTING_STARTED.md) - Setup and installation
-- [Docker Deployment](docs/deployment/DOCKER_DEPLOYMENT.md) - Docker configuration
+- [Podman Deployment](docs/deployment/DOCKER_DEPLOYMENT.md) - Podman configuration
 - [Quick Start](docs/deployment/QUICK_START.md) - Fast setup guide
 
 **Architecture & Design**
@@ -367,7 +385,7 @@ All documentation is organized in the `docs/` directory by category. See [docs/R
 Browse documentation by category in the `docs/` directory:
 
 - 📁 **architecture/** - System architecture and design patterns
-- 📁 **deployment/** - Setup, deployment, and Docker guides
+- 📁 **deployment/** - Setup, deployment, and Podman guides
 - 📁 **services/** - Service-specific documentation and APIs
 - 📁 **security/** - Security, authentication, and JWT
 - 📁 **frontend/** - Frontend integration and APIs
@@ -402,7 +420,7 @@ See [Complete Documentation Index →](docs/README.md)
 - Transformers
 
 ### Infrastructure
-- Docker & Docker Compose
+- Podman & Podman Compose
 - RabbitMQ (Message Queue)
 - Redis (Caching)
 - MinIO (Object Storage - S3 compatible)
@@ -413,13 +431,13 @@ See [Complete Documentation Index →](docs/README.md)
 
 ```bash
 # Build a specific service
-docker compose build <service-name>
+podman-compose build <service-name>
 
 # Example: Build auth-service
-docker compose build auth-service
+podman-compose build auth-service
 
 # Restart a service
-docker compose restart <service-name>
+podman-compose restart <service-name>
 ```
 
 ### Local Development
@@ -444,7 +462,7 @@ The system uses multiple databases:
 
 - **MongoDB** (Port 27017) - Messaging Service
 
-All databases are automatically created and initialized via Docker Compose.
+All databases are automatically created and initialized via Podman Compose.
 
 ## 🔐 Security
 
@@ -457,7 +475,7 @@ All databases are automatically created and initialized via Docker Compose.
 
 - **Eureka Dashboard** - Service health and registration
 - **Spring Actuator** - Health checks on all services
-- **Docker Health Checks** - Container health monitoring
+- **Podman Health Checks** - Container health monitoring
 
 Access health endpoints:
 ```bash
@@ -514,31 +532,31 @@ curl http://localhost:8080/api/users/profile \
 ### Services not starting
 ```bash
 # Check logs
-docker compose logs <service-name>
+podman-compose logs <service-name>
 
 # Check all containers
-docker compose ps
+podman-compose ps
 
 # Restart all services
-docker compose restart
+podman-compose restart
 ```
 
 ### Database connection issues
 ```bash
 # Restart databases
-docker compose restart postgres-auth postgres-user postgres-media mongodb
+podman-compose restart postgres-auth postgres-user postgres-media mongodb
 
 # Wait for databases to be ready, then restart services
-docker compose restart auth-service user-service media-service messaging-service
+podman-compose restart auth-service user-service media-service messaging-service
 ```
 
 ### Health check failures
 ```bash
 # Check individual service health
-docker inspect <container-name> --format='{{.State.Health.Status}}'
+podman inspect <container-name> --format='{{.State.Health.Status}}'
 
 # View health check logs
-docker logs <container-name> 2>&1 | grep health
+podman logs <container-name> 2>&1 | grep health
 ```
 
 ## 📦 Project Structure
@@ -554,7 +572,7 @@ social-media-backend/
 ├── user-service/          # User management
 ├── ml-model/              # ML recommendation service
 ├── docs/                  # Technical documentation
-├── docker-compose.yml     # Docker orchestration
+├── podman-compose.yml     # Podman orchestration
 └── README.md             # This file
 ```
 
@@ -574,7 +592,7 @@ social-media-backend/
 
 - [Full Architecture Documentation](ARCHITECTURE.md)
 - [API Documentation](API_REFERENCE.md)
-- [Docker Guide](DOCKER_DEPLOYMENT.md)
+- [Podman Guide](DOCKER_DEPLOYMENT.md)
 - [Technical Docs](docs/)
 
 ## 💡 Support
@@ -582,7 +600,7 @@ social-media-backend/
 For issues and questions:
 1. Check the documentation in `/docs`
 2. Review [GETTING_STARTED.md](GETTING_STARTED.md)
-3. Check Docker logs for errors
+3. Check Podman logs for errors
 4. Open an issue on the repository
 
 ---

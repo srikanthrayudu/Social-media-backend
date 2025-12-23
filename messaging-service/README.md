@@ -118,8 +118,8 @@ cd messaging-service
 
 ### Run with Docker
 ```bash
-docker build -t messaging-service .
-docker run -p 8087:8087 \
+podman build -t messaging-service .
+podman run -p 8087:8087 \
   -e SPRING_DATA_MONGODB_URI=mongodb://host.docker.internal:27017/messaging \
   -e SPRING_REDIS_HOST=host.docker.internal \
   -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://host.docker.internal:8761/eureka/ \

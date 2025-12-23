@@ -1,0 +1,92 @@
+{{- if .Values.mongodb.enabled }}
+{{- end }}
+    app.kubernetes.io/component: mongodb
+    {{- include "social-backend.selectorLabels" . | nindent 4 }}
+  selector:
+    name: mongodb
+    protocol: TCP
+    targetPort: 27017
+  - port: 27017
+  ports:
+  type: ClusterIP
+spec:
+    app.kubernetes.io/component: mongodb
+    {{- include "social-backend.labels" . | nindent 4 }}
+  labels:
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  name: {{ include "social-backend.fullname" . }}-mongodb
+metadata:
+kind: Service
+apiVersion: v1
+---
+          storage: {{ .Values.mongodb.persistence.size }}
+        requests:
+      resources:
+      storageClassName: {{ .Values.global.storageClass | default "standard" }}
+      accessModes: [ "ReadWriteOnce" ]
+    spec:
+      name: data
+  - metadata:
+  volumeClaimTemplates:
+          {{- toYaml .Values.mongodb.resources | nindent 10 }}
+        resources:
+          periodSeconds: 5
+          initialDelaySeconds: 5
+            - "db.adminCommand('ping')"
+            - --eval
+            - mongo
+            command:
+          exec:
+        readinessProbe:
+          periodSeconds: 10
+          initialDelaySeconds: 30
+            - "db.adminCommand('ping')"
+            - --eval
+            - mongo
+            command:
+          exec:
+        livenessProbe:
+          mountPath: /data/db
+        - name: data
+        volumeMounts:
+        {{- end }}
+              key: MONGODB_PASSWORD
+              name: {{ include "social-backend.fullname" . }}-secrets
+            secretKeyRef:
+          valueFrom:
+        - name: MONGO_INITDB_ROOT_PASSWORD
+              key: MONGODB_USERNAME
+              name: {{ include "social-backend.fullname" . }}-secrets
+            secretKeyRef:
+          valueFrom:
+        - name: MONGO_INITDB_ROOT_USERNAME
+        {{- if .Values.mongodb.auth.enabled }}
+        env:
+          name: mongodb
+        - containerPort: 27017
+        ports:
+        image: {{ .Values.mongodb.image.repository }}:{{ .Values.mongodb.image.tag }}
+      - name: mongodb
+      containers:
+    spec:
+        app.kubernetes.io/component: mongodb
+        {{- include "social-backend.selectorLabels" . | nindent 8 }}
+      labels:
+    metadata:
+  template:
+      app.kubernetes.io/component: mongodb
+      {{- include "social-backend.selectorLabels" . | nindent 6 }}
+    matchLabels:
+  selector:
+  replicas: 1
+  serviceName: {{ include "social-backend.fullname" . }}-mongodb
+spec:
+    app.kubernetes.io/component: mongodb
+    {{- include "social-backend.labels" . | nindent 4 }}
+  labels:
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  name: {{ include "social-backend.fullname" . }}-mongodb
+metadata:
+kind: StatefulSet
+apiVersion: apps/v1
+

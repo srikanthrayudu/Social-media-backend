@@ -58,47 +58,6 @@ Create the name of the service account to use
 {{- default "default" .Values.serviceAccount.name }}
 {{- end }}
 {{- end }}
-{{- if .Values.apiGateway.enabled }}
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: {{ include "social-backend.fullname" . }}-api-gateway
-  labels:
-    {{- include "social-backend.labels" . | nindent 4 }}
-    app.kubernetes.io/component: api-gateway
-spec:
-  {{- if not .Values.apiGateway.autoscaling.enabled }}
-  replicas: {{ .Values.apiGateway.replicaCount }}
-  {{- end }}
-  selector:
-    matchLabels:
-      {{- include "social-backend.selectorLabels" . | nindent 6 }}
-      app.kubernetes.io/component: api-gateway
-  template:
-    metadata:
-      annotations:
-        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
-      labels:
-        {{- include "social-backend.selectorLabels" . | nindent 8 }}
-        app.kubernetes.io/component: api-gateway
-    spec:
-      {{- with .Values.global.imagePullSecrets }}
-      imagePullSecrets:
-        {{- toYaml . | nindent 8 }}
-      {{- end }}
-      serviceAccountName: {{ include "social-backend.serviceAccountName" . }}
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 1000
-        fsGroup: 1000
-      containers:
-      - name: api-gateway
-        image: "{{ .Values.global.registry }}/{{ .Values.apiGateway.image.repository }}:{{ .Values.apiGateway.image.tag | default .Chart.AppVersion }}"
-        imagePullPolicy: {{ .Values.apiGateway.image.pullPolicy }}
-        ports:
-        - name: http
-          containerPort: 8080
-          protocol: TCP
         env:
         - name: SPRING_PROFILES_ACTIVE
           value: "kubernetes,{{ .Values.global.environment }}"

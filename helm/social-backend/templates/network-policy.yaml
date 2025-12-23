@@ -1,0 +1,176 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- end }}
+          port: 15672
+        - protocol: TCP
+          port: 5672
+        - protocol: TCP
+          port: 9001
+        - protocol: TCP
+          port: 9000
+        - protocol: TCP
+          port: 6379
+        - protocol: TCP
+          port: 27017
+        - protocol: TCP
+          port: 5432
+        - protocol: TCP
+      ports:
+              app.kubernetes.io/name: {{ include "social-backend.name" . }}
+            matchLabels:
+        - podSelector:
+    - from:
+  ingress:
+    - Ingress
+  policyTypes:
+          - rabbitmq
+          - minio
+          - mongodb
+          - database-user
+          - database-media
+          - database-auth
+        values:
+        operator: In
+      - key: app.kubernetes.io/component
+    matchExpressions:
+  podSelector:
+spec:
+    {{- include "social-backend.labels" . | nindent 4 }}
+  labels:
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  name: {{ include "social-backend.fullname" . }}-databases
+metadata:
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+# Network Policy for Databases
+---
+          port: 80
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+      ports:
+    - to: []  # Allow external traffic (for webhooks, etc)
+          port: 53
+        - protocol: UDP
+      ports:
+              k8s-app: kube-dns
+            matchLabels:
+          podSelector:
+        - namespaceSelector: {}
+    - to:  # DNS
+              app.kubernetes.io/name: {{ include "social-backend.name" . }}
+            matchLabels:
+        - podSelector:
+    - to:  # Allow to other services
+          port: 5672  # RabbitMQ
+        - protocol: TCP
+          port: 9000  # MinIO
+        - protocol: TCP
+          port: 6379  # Redis
+        - protocol: TCP
+          port: 27017  # MongoDB
+        - protocol: TCP
+          port: 5432  # PostgreSQL
+        - protocol: TCP
+      ports:
+              app.kubernetes.io/name: {{ include "social-backend.name" . }}
+            matchLabels:
+        - podSelector:
+    - to:  # Allow to databases
+  egress:
+          port: 5000
+        - protocol: TCP
+          port: 8087
+        - protocol: TCP
+          port: 8086
+        - protocol: TCP
+          port: 8085
+        - protocol: TCP
+          port: 8084
+        - protocol: TCP
+          port: 8083
+        - protocol: TCP
+          port: 8082
+        - protocol: TCP
+          port: 8081
+        - protocol: TCP
+      ports:
+              app.kubernetes.io/name: {{ include "social-backend.name" . }}
+            matchLabels:
+        - podSelector:
+    - from:
+              app.kubernetes.io/component: api-gateway
+            matchLabels:
+        - podSelector:
+    - from:
+  ingress:
+    - Egress
+    - Ingress
+  policyTypes:
+      app.kubernetes.io/name: {{ include "social-backend.name" . }}
+    matchLabels:
+  podSelector:
+spec:
+    {{- include "social-backend.labels" . | nindent 4 }}
+  labels:
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  name: {{ include "social-backend.fullname" . }}-microservices
+metadata:
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+# Network Policy for Microservices
+---
+          port: 53
+        - protocol: UDP
+      ports:
+              k8s-app: kube-dns
+            matchLabels:
+          podSelector:
+        - namespaceSelector: {}
+    - to:  # DNS
+          port: 5000  # ML Model
+        - protocol: TCP
+          port: 8087  # Messaging Service
+        - protocol: TCP
+          port: 8086  # Social Graph Service
+        - protocol: TCP
+          port: 8085  # Comment Service
+        - protocol: TCP
+          port: 8084  # Auth Service
+        - protocol: TCP
+          port: 8083  # Feed Service
+        - protocol: TCP
+          port: 8082  # Media Service
+        - protocol: TCP
+          port: 8081  # User Service
+        - protocol: TCP
+      ports:
+              app.kubernetes.io/name: {{ include "social-backend.name" . }}
+            matchLabels:
+        - podSelector:
+    - to:
+  egress:
+          port: 8080
+        - protocol: TCP
+      ports:
+              name: ingress-nginx
+            matchLabels:
+        - namespaceSelector:
+    - from:
+  ingress:
+    - Egress
+    - Ingress
+  policyTypes:
+      app.kubernetes.io/component: api-gateway
+    matchLabels:
+  podSelector:
+spec:
+    {{- include "social-backend.labels" . | nindent 4 }}
+  labels:
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  name: {{ include "social-backend.fullname" . }}-api-gateway
+metadata:
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+# Network Policy for API Gateway
+---
+

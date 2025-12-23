@@ -1,0 +1,27 @@
+apiVersion: networking.istio.io/v1beta1
+      credentialName: social-backend-tls
+      mode: SIMPLE
+    tls:
+    - "api.socialbackend.example.com"
+    hosts:
+      protocol: HTTPS
+      name: https
+      number: 443
+  - port:
+      httpsRedirect: true
+    tls:
+    - "api.socialbackend.example.com"
+    hosts:
+      protocol: HTTP
+      name: http
+      number: 80
+  - port:
+  servers:
+    istio: ingressgateway
+  selector:
+spec:
+  namespace: social-backend
+  name: social-backend-gateway
+metadata:
+kind: Gateway
+

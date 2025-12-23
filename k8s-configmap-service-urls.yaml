@@ -69,7 +69,7 @@ data:
   # ============================================
 
   # Spring Profiles
-  SPRING_PROFILES_ACTIVE: "docker"
+  SPRING_PROFILES_ACTIVE: "container"
 
   # WebSocket CORS
   WEBSOCKET_ALLOWED_ORIGINS: "https://yourdomain.com,https://www.yourdomain.com"

@@ -208,8 +208,8 @@ python main.py
 
 ### With Docker
 ```bash
-docker build -t ml-model .
-docker run -p 5000:5000 ml-model
+podman build -t ml-model .
+podman run -p 5000:5000 ml-model
 ```
 
 ### Environment Variables

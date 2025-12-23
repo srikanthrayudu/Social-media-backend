@@ -1,0 +1,100 @@
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: api-gateway-policy
+  namespace: social-backend
+spec:
+  selector:
+    matchLabels:
+      app: api-gateway
+  action: ALLOW
+  rules:
+  - from:
+    - source:
+        namespaces: ["social-backend", "istio-system"]
+
+---
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: auth-service-policy
+  namespace: social-backend
+spec:
+  selector:
+    matchLabels:
+      app: auth-service
+  action: ALLOW
+  rules:
+  - from:
+    - source:
+        principals: ["cluster.local/ns/social-backend/sa/api-gateway"]
+        namespaces: ["social-backend"]
+    to:
+    - operation:
+        methods: ["GET", "POST"]
+        paths: ["/api/auth/*"]
+
+---
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: user-service-policy
+  namespace: social-backend
+spec:
+  selector:
+    matchLabels:
+      app: user-service
+  action: ALLOW
+  rules:
+  - from:
+    - source:
+        namespaces: ["social-backend"]
+
+---
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: media-service-policy
+  namespace: social-backend
+spec:
+  selector:
+    matchLabels:
+      app: media-service
+  action: ALLOW
+  rules:
+  - from:
+    - source:
+        namespaces: ["social-backend"]
+
+---
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: database-access-policy
+  namespace: social-backend
+spec:
+  selector:
+    matchLabels:
+      app: postgres-auth
+  action: ALLOW
+  rules:
+  - from:
+    - source:
+        principals: ["cluster.local/ns/social-backend/sa/auth-service"]
+
+---
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: deny-external-to-db
+  namespace: social-backend
+spec:
+  selector:
+    matchLabels:
+      type: database
+  action: DENY
+  rules:
+  - from:
+    - source:
+        notNamespaces: ["social-backend"]
+

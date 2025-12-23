@@ -1,0 +1,103 @@
+{{- if .Values.podDisruptionBudget.enabled }}
+---
+# PodDisruptionBudget for API Gateway
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "social-backend.fullname" . }}-api-gateway
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  labels:
+    {{- include "social-backend.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api-gateway
+spec:
+  {{- if .Values.apiGateway.podDisruptionBudget.minAvailable }}
+  minAvailable: {{ .Values.apiGateway.podDisruptionBudget.minAvailable }}
+  {{- else }}
+  maxUnavailable: {{ .Values.apiGateway.podDisruptionBudget.maxUnavailable | default 1 }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "social-backend.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: api-gateway
+---
+# PodDisruptionBudget for Auth Service
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "social-backend.fullname" . }}-auth-service
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  labels:
+    {{- include "social-backend.labels" . | nindent 4 }}
+    app.kubernetes.io/component: auth-service
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- include "social-backend.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: auth-service
+---
+# PodDisruptionBudget for User Service
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "social-backend.fullname" . }}-user-service
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  labels:
+    {{- include "social-backend.labels" . | nindent 4 }}
+    app.kubernetes.io/component: user-service
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- include "social-backend.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: user-service
+---
+# PodDisruptionBudget for Media Service
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "social-backend.fullname" . }}-media-service
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  labels:
+    {{- include "social-backend.labels" . | nindent 4 }}
+    app.kubernetes.io/component: media-service
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- include "social-backend.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: media-service
+---
+# PodDisruptionBudget for Feed Service
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "social-backend.fullname" . }}-feed-service
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  labels:
+    {{- include "social-backend.labels" . | nindent 4 }}
+    app.kubernetes.io/component: feed-service
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- include "social-backend.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: feed-service
+---
+# PodDisruptionBudget for Messaging Service
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "social-backend.fullname" . }}-messaging-service
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  labels:
+    {{- include "social-backend.labels" . | nindent 4 }}
+    app.kubernetes.io/component: messaging-service
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- include "social-backend.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: messaging-service
+{{- end }}
+

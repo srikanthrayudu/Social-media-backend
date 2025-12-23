@@ -1,306 +1,175 @@
-# 📚 Media Service - Complete Documentation Index
+# 📚 Documentation Index
 
-**Date:** December 4, 2025  
-**Status:** ✅ ALL WORK COMPLETE
+## 🎯 Overview
+
+This is the central documentation hub for the social media backend microservices platform. All documentation is organized by category for easy navigation.
+
+---
+
+## 📁 Documentation Structure
+
+```
+social-media-backend/
+├── README.md                    # Main project documentation
+├── QUICK_REFERENCE.md           # Quick reference guide
+├── DOCUMENTATION_INDEX.md       # This file
+├── docs/
+│   ├── README.md                # Documentation overview
+│   ├── architecture/            # Architecture & design docs
+│   ├── deployment/              # Deployment guides (K8s, Podman)
+│   ├── development/             # Development guides & tooling
+│   ├── operations/              # Operations & maintenance
+│   └── archive/                 # Historical/completed tasks
+├── scripts/
+│   ├── build/                   # Build scripts
+│   ├── deploy/                  # Deployment scripts
+│   ├── test/                    # Testing scripts
+│   └── maintenance/             # Maintenance scripts
+└── [service-name]/
+    └── README.md                # Service-specific documentation
+```
 
 ---
 
 ## 🎯 Quick Start
 
-**Your media service is ready!** Follow these steps:
-
-1. **Build Docker image:**
-   ```bash
-   cd /home/srikanth-r/Desktop/social-media-backend
-   docker-compose build media-service
-   ```
-
-2. **Start services:**
-   ```bash
-   docker-compose up -d
-   ```
-
-3. **Test uploads:**
-   ```bash
-   cd content-generator-testing
-   mvn spring-boot:run -Dspring-boot.run.arguments="--contentgen.enabled=true --contentgen.count=5"
-   ```
+### Essential Guides
+- **[README.md](README.md)** - Main project overview and quick start
+- **[QUICK_REFERENCE.md](QUICK_REFERENCE.md)** - Quick reference for common tasks
 
 ---
 
-## 📖 Documentation Guide
+## 📖 Documentation Categories
 
-### 🚀 Getting Started (Read These First)
+### 🏗️ Architecture
+**Location:** `docs/architecture/`
+- System architecture and design patterns
+- Service communication diagrams
+- CI/CD architecture
+- Data flow documentation
 
-1. **QUICK_REFERENCE.md** (3 KB) ⭐ START HERE
-   - Quick answers to all your questions
-   - Status overview
-   - Bottom line summary
+### 🚀 Deployment
+**Location:** `docs/deployment/`
+- Kubernetes deployment guides
+- Kubernetes implementation and quick references
+- Deployment assessments
 
-2. **COMPLETE_READY_TO_BUILD.md** (12 KB) ⭐ BUILD GUIDE
-   - Pre-build verification
-   - Step-by-step deployment
-   - What's working
-   - Final checklist
+### 💻 Development
+**Location:** `docs/development/`
+- Podman setup and configuration guides
+- Container tooling strategies
+- Frontend integration guides
+- Quick start and reference documentation
+- Build standardization guides
+- Technical comparison documents (JRE vs Alpine, Python vs Java, etc.)
 
----
+### ⚙️ Operations
+**Location:** `docs/operations/`
+- Infrastructure as Code guides
+- Service mesh configuration
+- Domain configuration and DNS setup
+- Health check and monitoring guides
+- Disaster recovery planning
+- SLO/SLI definitions
 
-### 🔧 Problem Fixes (Issues Resolved)
-
-3. **MEDIA_SERVICE_DOCKER_BUILD_FIX.md** (9 KB)
-   - Docker build failure fixed
-   - ehcache dependency removed
-   - Redis-only caching explanation
-   - Why it works better
-
----
-
-### 🗄️ Database & Schema
-
-4. **MEDIA_SERVICE_SCHEMA_VERIFICATION.md** (11 KB)
-   - Complete database schema
-   - Creator ID tracking verification
-   - Upload timestamp tracking verification
-   - All table structures
-   - Index documentation
-   - Query examples
-
----
-
-### 🔗 Service Integration
-
-5. **CONTENT_GENERATOR_ALIGNMENT.md** (13 KB)
-   - content-generator-testing alignment
-   - Field mapping (all 21 fields)
-   - Upload flow documentation
-   - Authentication flow
-   - Security explanation
-   - Usage examples
+### 📦 Archive
+**Location:** `docs/archive/completed-tasks/`
+- Historical documentation
+- Completed migration and fix summaries
+- Legacy configuration guides
 
 ---
 
-### 📊 Complete Analysis
+## 🔧 Scripts
 
-6. **MEDIA_SERVICE_FINAL_REPORT.md** (16 KB)
-   - Executive summary
-   - All your questions answered
-   - Database schema details
-   - Security implementation
-   - Query examples
-   - Verification checklist
-   - Next steps
+### Build Scripts
+**Location:** `scripts/build/`
+- `build-all-services.sh` - Build all microservices
+- `rebuild-all-fixed.sh` - Rebuild all services with fixes
+- `quick-rebuild.sh` - Quick rebuild specific services
+- And more...
 
-7. **COMPREHENSIVE_ANALYSIS_SUMMARY.md** (15 KB)
-   - Detailed findings
-   - Key features verified
-   - Code quality check
-   - Deployment guide
-   - Status of all components
+### Deployment Scripts
+**Location:** `scripts/deploy/`
+- `deploy-compose2.sh` - Deploy using Podman Compose
+- `start-all-services-direct.sh` - Start all services directly
+- `stop-all-services.sh` - Stop all services
+- And more...
 
----
+### Test Scripts
+**Location:** `scripts/test/`
+- `test-backend.sh` - Backend API tests
+- `test-login-via-gateway.sh` - Login flow tests
+- `verify-podman.sh` - Verify Podman setup
+- And more...
 
-### 🔒 Security & Authentication
-
-8. **NO_403_ERRORS_GUIDE.md** (21 KB)
-   - Why you won't get 403 errors
-   - Security configuration explained
-   - How to disable security for testing
-   - JWT authentication flow
-   - Common 403 scenarios & solutions
-   - Troubleshooting guide
-
----
-
-## 🎯 Read This Based on Your Need
-
-### "I want to build the Docker image NOW"
-→ **COMPLETE_READY_TO_BUILD.md** - Step-by-step build guide
-
-### "Did you fix the Docker build error?"
-→ **MEDIA_SERVICE_DOCKER_BUILD_FIX.md** - Yes! ehcache removed, Redis-only now
-
-### "Is creator ID being tracked?"
-→ **QUICK_REFERENCE.md** or **MEDIA_SERVICE_SCHEMA_VERIFICATION.md** - Yes! Details included
-
-### "Will I get 403 errors?"
-→ **NO_403_ERRORS_GUIDE.md** - No! Here's why and how to prevent
-
-### "How do I test uploads?"
-→ **CONTENT_GENERATOR_ALIGNMENT.md** - content-generator-testing guide
-
-### "What's the complete database schema?"
-→ **MEDIA_SERVICE_SCHEMA_VERIFICATION.md** - All tables, columns, indexes
-
-### "What changed from before?"
-→ **COMPREHENSIVE_ANALYSIS_SUMMARY.md** - Complete before/after comparison
-
-### "Is everything working?"
-→ **MEDIA_SERVICE_FINAL_REPORT.md** - Complete verification report
+### Maintenance Scripts
+**Location:** `scripts/maintenance/`
+- `cleanup-podman.sh` - Clean up Podman resources
+- `fix-health-checks.sh` - Fix health check issues
+- `configure-podman-system.sh` - Configure Podman system-wide
+- And more...
 
 ---
 
-## ✅ What Was Done
+## 🎯 Service Documentation
 
-### Code Fixes
-1. ✅ Fixed CreatePostCommand.java (was corrupted)
-2. ✅ Removed problematic ehcache dependency
-3. ✅ Verified all files compile
-4. ✅ Tested dependency resolution
+Each microservice has its own README and documentation in its directory:
 
-### Verification
-1. ✅ Confirmed creator ID tracking (database + code)
-2. ✅ Confirmed upload timestamp tracking (database + code)
-3. ✅ Verified reel upload endpoints
-4. ✅ Verified post upload endpoints
-5. ✅ Checked security configuration
-6. ✅ Verified content-generator alignment
-
-### Documentation
-1. ✅ Created 8 comprehensive documentation files
-2. ✅ Explained all database schema
-3. ✅ Documented security & 403 prevention
-4. ✅ Provided deployment guides
-5. ✅ Added troubleshooting guides
-6. ✅ Created quick reference
+- **[api-gateway/](api-gateway/)** - API Gateway routing and configuration
+- **[auth-service/](auth-service/)** - Authentication and JWT
+- **[user-service/](user-service/)** - User management
+- **[media-service/](media-service/)** - Media upload and storage
+- **[feed-service/](feed-service/)** - Content feed and recommendations
+- **[messaging-service/](messaging-service/)** - Real-time messaging
+- **[comment-service/](comment-service/)** - Comment system with DDD
+- **[social-graph-service/](social-graph-service/)** - Social relationships
+- **[ml-model/](ml-model/)** - ML recommendation engine
 
 ---
 
-## 📁 All Documentation Files
+## 🔍 Find What You Need
 
-| File | Size | Purpose |
-|------|------|---------|
-| **QUICK_REFERENCE.md** | 3 KB | Quick overview & answers |
-| **COMPLETE_READY_TO_BUILD.md** | 12 KB | Build & deployment guide |
-| **MEDIA_SERVICE_DOCKER_BUILD_FIX.md** | 9 KB | Docker build fix details |
-| **MEDIA_SERVICE_SCHEMA_VERIFICATION.md** | 11 KB | Database schema verification |
-| **CONTENT_GENERATOR_ALIGNMENT.md** | 13 KB | Service integration details |
-| **MEDIA_SERVICE_FINAL_REPORT.md** | 16 KB | Complete analysis report |
-| **COMPREHENSIVE_ANALYSIS_SUMMARY.md** | 15 KB | Detailed findings summary |
-| **NO_403_ERRORS_GUIDE.md** | 21 KB | Authentication & security guide |
-| **DOCUMENTATION_INDEX.md** | This file | Documentation navigation |
-
-**Total:** 9 documentation files, ~100 KB of comprehensive guides
+### "I want to..."
+- **...get started quickly** → [README.md](README.md) + [QUICK_REFERENCE.md](QUICK_REFERENCE.md)
+- **...deploy to Kubernetes** → [docs/deployment/](docs/deployment/)
+- **...set up my development environment** → [docs/development/](docs/development/)
+- **...configure a custom domain** → [docs/operations/DOMAIN_CONFIGURATION_GUIDE.md](docs/operations/DOMAIN_CONFIGURATION_GUIDE.md)
+- **...understand the architecture** → [docs/architecture/](docs/architecture/)
+- **...build and deploy services** → [scripts/build/](scripts/build/) + [scripts/deploy/](scripts/deploy/)
+- **...troubleshoot issues** → [docs/operations/](docs/operations/) + service READMEs
 
 ---
 
-## 🎯 Your Questions - Quick Answers
+## 📊 Key Resources
 
-| Question | Answer | Details In |
-|----------|--------|-----------|
-| Does it track creator ID? | ✅ YES | MEDIA_SERVICE_SCHEMA_VERIFICATION.md |
-| Does it track upload timestamp? | ✅ YES | MEDIA_SERVICE_SCHEMA_VERIFICATION.md |
-| Can users upload reels? | ✅ YES | MEDIA_SERVICE_FINAL_REPORT.md |
-| Can users upload posts? | ✅ YES | MEDIA_SERVICE_FINAL_REPORT.md |
-| Will I get 403 errors? | ✅ NO | NO_403_ERRORS_GUIDE.md |
-| Is Docker build fixed? | ✅ YES | MEDIA_SERVICE_DOCKER_BUILD_FIX.md |
-| Is content-generator aligned? | ✅ YES | CONTENT_GENERATOR_ALIGNMENT.md |
-| Is schema complete? | ✅ YES | MEDIA_SERVICE_SCHEMA_VERIFICATION.md |
+### Architecture Documents
+- **[CICD Flow Diagram](docs/CICD_FLOW_DIAGRAM.md)** - CI/CD pipeline visualization
+- **[Comment & Social Graph Flows](docs/COMMENT_AND_SOCIAL_GRAPH_FLOWS.md)** - Service interaction diagrams
+- **[Comment & Social Graph Integration](docs/COMMENT_AND_SOCIAL_GRAPH_INTEGRATION.md)** - Integration patterns
 
----
+### Operational Guides
+- **[Infrastructure as Code](docs/operations/INFRASTRUCTURE_AS_CODE.md)** - IaC strategy
+- **[Service Mesh Guide](docs/operations/SERVICE_MESH_GUIDE.md)** - Service mesh setup
+- **[SLO/SLI Definitions](docs/SLO_SLI_DEFINITIONS.md)** - Service level objectives
+- **[Disaster Recovery Plan](docs/DISASTER_RECOVERY_PLAN.md)** - DR procedures
 
-## 🚀 Recommended Reading Order
-
-### For Quick Overview (5 minutes)
-1. QUICK_REFERENCE.md
-2. COMPLETE_READY_TO_BUILD.md (just the checklist)
-
-### For Building & Deploying (15 minutes)
-1. COMPLETE_READY_TO_BUILD.md
-2. MEDIA_SERVICE_DOCKER_BUILD_FIX.md
-3. NO_403_ERRORS_GUIDE.md (security section)
-
-### For Complete Understanding (30 minutes)
-1. MEDIA_SERVICE_FINAL_REPORT.md
-2. MEDIA_SERVICE_SCHEMA_VERIFICATION.md
-3. COMPREHENSIVE_ANALYSIS_SUMMARY.md
-
-### For Troubleshooting (as needed)
-1. NO_403_ERRORS_GUIDE.md
-2. MEDIA_SERVICE_DOCKER_BUILD_FIX.md
-3. CONTENT_GENERATOR_ALIGNMENT.md
+### Development Resources
+- **[Frontend API Quick Reference](docs/development/FRONTEND_API_QUICK_REFERENCE.md)** - API endpoints for frontend
+- **[Frontend Configuration Guide](docs/development/FRONTEND_CONFIGURATION_GUIDE.md)** - Frontend setup
+- **[Podman Quick Reference](docs/development/PODMAN_QUICK_REFERENCE.md)** - Podman commands
 
 ---
 
-## 💡 Key Highlights
+## 🆘 Support
 
-### ✅ What Works
-- Creator ID tracking in database
-- Upload timestamp tracking in database
-- Reel uploads via API
-- Post uploads via API
-- JWT authentication
-- Redis caching
-- content-generator-testing
-
-### ✅ What Was Fixed
-- CreatePostCommand.java corruption
-- Docker build ehcache dependency issue
-- Dependency resolution errors
-
-### ✅ What's Documented
-- Complete database schema
-- API endpoints
-- Security configuration
-- Authentication flow
-- Upload process
-- Troubleshooting guides
+If you can't find what you're looking for:
+1. Check the service-specific README in each service directory
+2. Look in the appropriate docs/ subdirectory
+3. Search the archive for historical context
+4. Check scripts/ directories for automation tools
 
 ---
 
-## 🎉 Status Summary
-
-**Code Quality:** ✅ EXCELLENT  
-**Build Status:** ✅ READY  
-**Documentation:** ✅ COMPLETE  
-**Security:** ✅ CONFIGURED  
-**Testing:** ✅ READY  
-**Deployment:** ✅ READY  
-
-**Overall Status:** ✅ PRODUCTION READY
-
----
-
-## 📞 Quick Help
-
-### Build fails?
-→ See **MEDIA_SERVICE_DOCKER_BUILD_FIX.md**
-
-### Getting 403 errors?
-→ See **NO_403_ERRORS_GUIDE.md**
-
-### Need schema details?
-→ See **MEDIA_SERVICE_SCHEMA_VERIFICATION.md**
-
-### Want to test uploads?
-→ See **CONTENT_GENERATOR_ALIGNMENT.md**
-
-### Need complete reference?
-→ See **MEDIA_SERVICE_FINAL_REPORT.md**
-
----
-
-**Last Updated:** December 4, 2025  
-**Status:** ✅ COMPLETE  
-**Next Action:** Build Docker image and deploy! 🚀
-
----
-
-## 🎯 TL;DR
-
-Your media service:
-- ✅ Tracks creator ID (database verified)
-- ✅ Tracks upload timestamps (database verified)
-- ✅ Supports reel & post uploads
-- ✅ Has proper authentication (no 403 errors)
-- ✅ Docker build fixed (ehcache removed)
-- ✅ Complete documentation (8 files)
-- ✅ Ready to build and deploy NOW!
-
-**Run this:**
-```bash
-docker-compose build media-service
-docker-compose up -d
-```
-
-**That's it!** 🎉
-
+**Last Updated:** December 2025
+**Project:** Social Media Backend - Microservices Platform

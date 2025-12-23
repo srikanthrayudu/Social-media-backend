@@ -71,7 +71,7 @@ jobs:
       - name: Start gateway for doc generation
         working-directory: api-gateway
         run: |
-          nohup mvn -q spring-boot:run -Dspring-boot.run.profiles=docker &
+          nohup mvn -q spring-boot:run -Dspring-boot.run.profiles=container &
           for i in {1..60}; do
             curl -fs http://localhost:8080/actuator/health && break || true
             sleep 2

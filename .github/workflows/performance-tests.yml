@@ -1,0 +1,205 @@
+name: Performance Tests
+          path: report.md
+          name: performance-report
+        with:
+        uses: actions/upload-artifact@v4
+        if: always()
+      - name: Upload report
+
+          echo "Check artifacts for detailed results" >> report.md
+          echo "## Test Results" >> report.md
+          echo "" >> report.md
+          echo "- Date: $(date)" >> report.md
+          echo "- Environment: ${{ github.event.inputs.target_env || 'staging' }}" >> report.md
+          echo "## Summary" >> report.md
+          echo "" >> report.md
+          echo "# Performance Test Report" > report.md
+        run: |
+        if: always()
+      - name: Generate report
+
+          k6 run spike-test.js
+
+          EOF
+          }
+            });
+              'survived spike': (r) => r.status === 200 || r.status === 429,
+            check(res, {
+            const res = http.get(`${BASE_URL}/actuator/health`);
+          export default function() {
+
+          };
+            ],
+              { duration: '10s', target: 0 },    // Quick ramp down
+              { duration: '3m', target: 1000 },  // Hold
+              { duration: '10s', target: 1000 }, // Extreme spike
+              { duration: '1m', target: 100 },   // Sustained spike
+              { duration: '10s', target: 100 },  // Quick ramp up
+            stages: [
+          export const options = {
+
+            : 'https://staging-api.yourdomain.com';
+            ? 'https://api.yourdomain.com'
+          const BASE_URL = __ENV.TARGET_ENV === 'production'
+
+          import { check } from 'k6';
+          import http from 'k6/http';
+          cat > spike-test.js << 'EOF'
+        run: |
+          TARGET_ENV: ${{ github.event.inputs.target_env || 'staging' }}
+        env:
+      - name: Run spike tests
+
+          sudo apt-get install k6
+          sudo apt-get update
+          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+          sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
+          sudo gpg -k
+        run: |
+      - name: Setup K6
+
+        uses: actions/checkout@v4
+      - name: Checkout repository
+    steps:
+    needs: stress-test
+    runs-on: ubuntu-latest
+    name: Spike Testing
+  spike-test:
+
+          k6 run stress-test.js
+
+          EOF
+          }
+            });
+              'status is 200': (r) => r.status === 200,
+            check(res, {
+            const res = http.get(`${BASE_URL}/actuator/health`);
+          export default function() {
+
+          };
+            ],
+              { duration: '2m', target: 0 },     // Ramp down
+              { duration: '5m', target: 200 },   // Sustained stress
+              { duration: '2m', target: 200 },   // Push beyond limits
+              { duration: '5m', target: 100 },   // Stay at peak
+              { duration: '2m', target: 100 },   // Ramp up
+            stages: [
+          export const options = {
+
+            : 'https://staging-api.yourdomain.com';
+            ? 'https://api.yourdomain.com'
+          const BASE_URL = __ENV.TARGET_ENV === 'production'
+
+          import { check } from 'k6';
+          import http from 'k6/http';
+          cat > stress-test.js << 'EOF'
+        run: |
+          TARGET_ENV: ${{ github.event.inputs.target_env || 'staging' }}
+        env:
+      - name: Run stress tests
+
+          sudo apt-get install k6
+          sudo apt-get update
+          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+          sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
+          sudo gpg -k
+        run: |
+      - name: Setup K6
+
+        uses: actions/checkout@v4
+      - name: Checkout repository
+    steps:
+    needs: load-test
+    runs-on: ubuntu-latest
+    name: Stress Testing
+  stress-test:
+
+          if-no-files-found: ignore
+          path: k6-results.json
+          name: k6-results
+        with:
+        uses: actions/upload-artifact@v4
+        if: always()
+      - name: Upload results
+
+          k6 run --duration ${DURATION} load-test.js
+
+          EOF
+          }
+            // Add more test scenarios here based on your API
+            // Test API endpoints (if available)
+
+            sleep(1);
+
+            }) || failureRate.add(1);
+              'health check response time < 200ms': (r) => r.timings.duration < 200,
+              'health check status is 200': (r) => r.status === 200,
+            check(healthRes, {
+            let healthRes = http.get(`${BASE_URL}/actuator/health`);
+            // Test health endpoint
+          export default function() {
+
+          };
+            },
+              failed_requests: ['rate<0.01'],
+              http_req_failed: ['rate<0.01'],
+              http_req_duration: ['p(95)<500', 'p(99)<1000'],
+            thresholds: {
+            ],
+              { duration: '1m', target: 0 },    // Ramp down
+              { duration: '2m', target: 100 },  // Ramp up to 100 users
+              { duration: '5m', target: 50 },   // Stay at 50 users
+              { duration: '2m', target: 10 },   // Ramp up to 10 users
+            stages: [
+          export const options = {
+
+            : 'https://staging-api.yourdomain.com';
+            ? 'https://api.yourdomain.com'
+          const BASE_URL = __ENV.TARGET_ENV === 'production'
+          const failureRate = new Rate('failed_requests');
+
+          import { Rate } from 'k6/metrics';
+          import { check, sleep } from 'k6';
+          import http from 'k6/http';
+          cat > load-test.js << 'EOF'
+        run: |
+          DURATION: ${{ github.event.inputs.test_duration || '10' }}m
+          TARGET_ENV: ${{ github.event.inputs.target_env || 'staging' }}
+        env:
+      - name: Run load tests
+
+          sudo apt-get install k6
+          sudo apt-get update
+          echo "deb [signed-by=/usr/share/keyrings/k6-archive-keyring.gpg] https://dl.k6.io/deb stable main" | sudo tee /etc/apt/sources.list.d/k6.list
+          sudo gpg --no-default-keyring --keyring /usr/share/keyrings/k6-archive-keyring.gpg --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys C5AD17C747E3415A3642D57D77C6C491D6AC1D69
+          sudo gpg -k
+        run: |
+      - name: Setup K6
+
+        uses: actions/checkout@v4
+      - name: Checkout repository
+    steps:
+    runs-on: ubuntu-latest
+    name: Load Testing with K6
+  load-test:
+jobs:
+
+        default: '10'
+        required: true
+        description: 'Test duration in minutes'
+      test_duration:
+          - production
+          - staging
+        options:
+        type: choice
+        default: 'staging'
+        required: true
+        description: 'Target environment'
+      target_env:
+    inputs:
+  workflow_dispatch:
+    - cron: '0 2 * * 1'  # Weekly on Monday at 2 AM
+  schedule:
+on:
+
+

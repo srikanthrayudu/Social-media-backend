@@ -1,0 +1,86 @@
+# Git files
+.git
+.gitignore
+.gitattributes
+.github
+
+# IDE files
+.idea
+.vscode
+.eclipse
+*.iml
+*.ipr
+*.iws
+
+# Build outputs
+target/
+build/
+out/
+*.class
+*.jar
+*.war
+*.ear
+
+# Documentation (not needed in Docker image)
+*.md
+docs/
+postman/
+
+# Logs
+*.log
+logs/
+
+# Test files
+**/src/test/
+*.test.js
+*.spec.js
+
+# Node modules (if any)
+node_modules/
+npm-debug.log
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Maven wrapper (include the jar but not the downloaded files)
+.mvn/wrapper/maven-wrapper.jar
+
+# Helm charts (not needed in service images)
+helm/
+
+# Scripts (not needed in runtime)
+scripts/
+*.sh
+
+# Frontend build artifacts
+dist/
+.cache/
+
+# Database dumps
+*.sql
+*.dump
+
+# Other
+cleanup.py
+qodana.yaml
+

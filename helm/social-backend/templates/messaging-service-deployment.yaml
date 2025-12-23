@@ -1,0 +1,107 @@
+{{- if .Values.messagingService.enabled }}
+{{- end }}
+    app.kubernetes.io/component: messaging-service
+    {{- include "social-backend.selectorLabels" . | nindent 4 }}
+  selector:
+    name: http
+    protocol: TCP
+    targetPort: http
+  - port: {{ .Values.messagingService.service.port }}
+  ports:
+  type: {{ .Values.messagingService.service.type }}
+spec:
+    app.kubernetes.io/component: messaging-service
+    {{- include "social-backend.labels" . | nindent 4 }}
+  labels:
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  name: {{ include "social-backend.fullname" . }}-messaging-service
+metadata:
+kind: Service
+apiVersion: v1
+---
+          {{- toYaml .Values.messagingService.resources | nindent 10 }}
+        resources:
+          failureThreshold: 3
+          timeoutSeconds: 5
+          periodSeconds: 10
+          initialDelaySeconds: 30
+            port: http
+            path: /actuator/health/readiness
+          httpGet:
+        readinessProbe:
+          failureThreshold: 3
+          timeoutSeconds: 5
+          periodSeconds: 30
+          initialDelaySeconds: 60
+            port: http
+            path: /actuator/health/liveness
+          httpGet:
+        livenessProbe:
+            name: {{ include "social-backend.fullname" . }}-config
+        - configMapRef:
+        envFrom:
+              key: USER_SYNC_WEBHOOK_SECRET
+              name: {{ include "social-backend.fullname" . }}-secrets
+            secretKeyRef:
+          valueFrom:
+        - name: USER_SYNC_WEBHOOK_SECRET
+              key: AUTH_WEBHOOK_SECRET
+              name: {{ include "social-backend.fullname" . }}-secrets
+            secretKeyRef:
+          valueFrom:
+        - name: AUTH_WEBHOOK_SECRET
+              key: AUTH_JWT_SECRET
+              name: {{ include "social-backend.fullname" . }}-secrets
+            secretKeyRef:
+          valueFrom:
+        - name: AUTH_JWT_SECRET
+          value: "mongodb://{{ include "social-backend.fullname" . }}-mongodb:27017/{{ .Values.mongodb.database }}"
+        - name: SPRING_DATA_MONGODB_URI
+          value: "8087"
+        - name: SERVER_PORT
+          value: "kubernetes"
+        - name: SPRING_PROFILES_ACTIVE
+        env:
+          protocol: TCP
+          containerPort: 8087
+        - name: http
+        ports:
+        imagePullPolicy: {{ .Values.messagingService.image.pullPolicy }}
+        image: "{{ .Values.global.registry }}/{{ .Values.messagingService.image.repository }}:{{ .Values.messagingService.image.tag | default .Chart.AppVersion }}"
+      - name: messaging-service
+      containers:
+        fsGroup: 1000
+        runAsUser: 1000
+        runAsNonRoot: true
+      securityContext:
+      serviceAccountName: {{ include "social-backend.serviceAccountName" . }}
+      {{- end }}
+        {{- toYaml . | nindent 8 }}
+      imagePullSecrets:
+      {{- with .Values.global.imagePullSecrets }}
+    spec:
+        app.kubernetes.io/component: messaging-service
+        {{- include "social-backend.selectorLabels" . | nindent 8 }}
+      labels:
+        checksum/secret: {{ include (print $.Template.BasePath "/secrets.yaml") . | sha256sum }}
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+      annotations:
+    metadata:
+  template:
+      app.kubernetes.io/component: messaging-service
+      {{- include "social-backend.selectorLabels" . | nindent 6 }}
+    matchLabels:
+  selector:
+  {{- end }}
+  replicas: {{ .Values.messagingService.replicaCount }}
+  {{- if not .Values.messagingService.autoscaling.enabled }}
+spec:
+    app.kubernetes.io/component: messaging-service
+    {{- include "social-backend.labels" . | nindent 4 }}
+  labels:
+  namespace: {{ .Values.global.namespace | default "social-backend" }}
+  name: {{ include "social-backend.fullname" . }}-messaging-service
+metadata:
+kind: Deployment
+apiVersion: apps/v1
+

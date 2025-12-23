@@ -1,105 +1,285 @@
-# Development environment values
+# Development Environment Values for social-backend
+# Override default values for development deployment
+
 global:
   registry: "localhost:5000"
   environment: "development"
+  namespace: "social-backend-dev"
   storageClass: "standard"
 
-# Reduced replicas for dev
-eurekaServer:
+  # Development secrets (NOT FOR PRODUCTION)
+  jwtSecret: "dev-jwt-secret-key-12345"
+  webhookSecret: "dev-webhook-secret"
+  authWebhookSecret: "dev-auth-webhook-secret"
+  userSyncWebhookSecret: "dev-user-sync-webhook-secret"
+
+# API Gateway - Development
+apiGateway:
+  enabled: true
   replicaCount: 1
+  image:
+    pullPolicy: IfNotPresent
+  ingress:
+    enabled: true
+    className: "nginx"
+    annotations:
+      nginx.ingress.kubernetes.io/rate-limit: "50"
+    hosts:
+      - host: api-dev.localhost
+        paths:
+          - path: /
+            pathType: Prefix
+    tls: []
+  autoscaling:
+    enabled: false
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+
+# Auth Service - Development
+authService:
+  enabled: true
+  replicaCount: 1
+  image:
+    pullPolicy: IfNotPresent
+  autoscaling:
+    enabled: false
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+
+# User Service - Development
+userService:
+  enabled: true
+  replicaCount: 1
+  image:
+    pullPolicy: IfNotPresent
+  autoscaling:
+    enabled: false
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+
+# Media Service - Development
+mediaService:
+  enabled: true
+  replicaCount: 1
+  image:
+    pullPolicy: IfNotPresent
+  autoscaling:
+    enabled: false
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+
+# Feed Service - Development
+feedService:
+  enabled: true
+  replicaCount: 1
+  image:
+    pullPolicy: IfNotPresent
+  autoscaling:
+    enabled: false
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+
+# ML Model - Development
+mlModel:
+  enabled: true
+  replicaCount: 1
+  image:
+    pullPolicy: IfNotPresent
+  autoscaling:
+    enabled: false
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+
+# Messaging Service - Development
+messagingService:
+  enabled: true
+  replicaCount: 1
+  image:
+    pullPolicy: IfNotPresent
+  autoscaling:
+    enabled: false
+  resources:
+    requests:
+      memory: "512Mi"
+      cpu: "250m"
+    limits:
+      memory: "1Gi"
+      cpu: "500m"
+
+# Social Graph Service - Development
+socialGraphService:
+  enabled: true
+  replicaCount: 1
+  image:
+    pullPolicy: IfNotPresent
+  autoscaling:
+    enabled: false
   resources:
     requests:
       memory: "256Mi"
-      cpu: "100m"
+      cpu: "125m"
     limits:
       memory: "512Mi"
       cpu: "250m"
 
-apiGateway:
+# Comment Service - Development
+commentService:
+  enabled: true
   replicaCount: 1
-  ingress:
-    enabled: false  # Use port-forward in dev
-  resources:
-    requests:
-      memory: "512Mi"
-      cpu: "250m"
-    limits:
-      memory: "1Gi"
-      cpu: "500m"
+  image:
+    pullPolicy: IfNotPresent
   autoscaling:
     enabled: false
-
-authService:
-  replicaCount: 1
   resources:
     requests:
+      memory: "256Mi"
+      cpu: "125m"
+    limits:
       memory: "512Mi"
       cpu: "250m"
+
+# PostgreSQL - Auth (Development)
+postgresqlAuth:
+  enabled: true
+  auth:
+    password: "devpassword"
+  persistence:
+    size: 5Gi
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "125m"
     limits:
-      memory: "1Gi"
-      cpu: "500m"
-  autoscaling:
+      memory: "512Mi"
+      cpu: "250m"
+
+# PostgreSQL - Media (Development)
+postgresqlMedia:
+  enabled: true
+  auth:
+    password: "devpassword"
+  persistence:
+    size: 5Gi
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "125m"
+    limits:
+      memory: "512Mi"
+      cpu: "250m"
+
+# PostgreSQL - User (Development)
+postgresqlUser:
+  enabled: true
+  auth:
+    password: "devpassword"
+  persistence:
+    size: 5Gi
+  resources:
+    requests:
+      memory: "256Mi"
+      cpu: "125m"
+    limits:
+      memory: "512Mi"
+      cpu: "250m"
+
+# MongoDB - Development
+mongodb:
+  enabled: true
+  auth:
     enabled: false
-
-userService:
-  replicaCount: 1
+  persistence:
+    size: 5Gi
   resources:
     requests:
+      memory: "256Mi"
+      cpu: "125m"
+    limits:
       memory: "512Mi"
       cpu: "250m"
-    limits:
-      memory: "1Gi"
-      cpu: "500m"
-  autoscaling:
-    enabled: false
 
-mediaService:
-  replicaCount: 1
+# MinIO - Development
+minio:
+  enabled: true
+  rootUser: "minioadmin"
+  rootPassword: "minioadmin"
+  persistence:
+    size: 10Gi
   resources:
     requests:
+      memory: "256Mi"
+      cpu: "125m"
+    limits:
       memory: "512Mi"
       cpu: "250m"
-    limits:
-      memory: "1Gi"
-      cpu: "500m"
-  autoscaling:
-    enabled: false
 
-feedService:
-  replicaCount: 1
+# RabbitMQ - Development
+rabbitmq:
+  enabled: true
+  auth:
+    username: "guest"
+    password: "guest"
+  persistence:
+    size: 5Gi
   resources:
     requests:
+      memory: "256Mi"
+      cpu: "125m"
+    limits:
       memory: "512Mi"
       cpu: "250m"
-    limits:
-      memory: "1Gi"
-      cpu: "500m"
-  autoscaling:
-    enabled: false
 
-postgresql:
-  primary:
-    persistence:
-      size: 5Gi
-  resources:
-    requests:
-      memory: "512Mi"
-      cpu: "250m"
-    limits:
-      memory: "1Gi"
-      cpu: "500m"
-
+# Redis - Development (using Bitnami chart)
 redis:
-  replica:
-    replicaCount: 0  # No replicas in dev
+  enabled: true
+  auth:
+    enabled: false
   master:
     persistence:
-      size: 2Gi
-  resources:
-    requests:
-      memory: "256Mi"
-      cpu: "100m"
-    limits:
-      memory: "512Mi"
-      cpu: "250m"
+      size: 5Gi
+    resources:
+      requests:
+        memory: "256Mi"
+        cpu: "125m"
+      limits:
+        memory: "512Mi"
+        cpu: "250m"
+  replica:
+    replicaCount: 0
+    persistence:
+      enabled: false
+
+# Disable PostgreSQL Bitnami chart in dev (using custom StatefulSets)
+postgresql:
+  enabled: false
 

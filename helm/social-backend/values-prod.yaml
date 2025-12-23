@@ -1,43 +1,64 @@
-# Production environment values
+# Production Environment Values for social-backend
+# Override default values for production deployment
+
 global:
-  registry: "your-registry.com"
+  registry: "your-production-registry.com"  # UPDATE THIS
   environment: "production"
-  storageClass: "fast-ssd"
+  namespace: "social-backend-prod"
+  storageClass: "fast-ssd"  # Use fast storage in production
 
-# Increased replicas and resources for production
-eurekaServer:
-  replicaCount: 3
-  resources:
-    requests:
-      memory: "1Gi"
-      cpu: "500m"
-    limits:
-      memory: "2Gi"
-      cpu: "1000m"
+  # IMPORTANT: Override these secrets via --set or external secret manager
+  # DO NOT commit actual production secrets to Git
+  jwtSecret: ""  # Set via: --set global.jwtSecret=$JWT_SECRET
+  webhookSecret: ""  # Set via: --set global.webhookSecret=$WEBHOOK_SECRET
+  authWebhookSecret: ""  # Set via: --set global.authWebhookSecret=$AUTH_WEBHOOK_SECRET
+  userSyncWebhookSecret: ""  # Set via: --set global.userSyncWebhookSecret=$USER_SYNC_WEBHOOK_SECRET
 
+# API Gateway - Production
 apiGateway:
-  replicaCount: 5
+  enabled: true
+  replicaCount: 3
   image:
-    pullPolicy: IfNotPresent  # Use cached images in prod
+    pullPolicy: Always
   ingress:
     enabled: true
+    className: "nginx"
     annotations:
-      nginx.ingress.kubernetes.io/rate-limit: "200"
+      cert-manager.io/cluster-issuer: "letsencrypt-prod"
+      nginx.ingress.kubernetes.io/rate-limit: "100"
       nginx.ingress.kubernetes.io/ssl-redirect: "true"
-  resources:
-    requests:
-      memory: "2Gi"
-      cpu: "1000m"
-    limits:
-      memory: "4Gi"
-      cpu: "2000m"
+      nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    hosts:
+      - host: api.yourdomain.com  # UPDATE THIS
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: api-gateway-tls
+        hosts:
+          - api.yourdomain.com  # UPDATE THIS
   autoscaling:
     enabled: true
-    minReplicas: 5
+    minReplicas: 3
     maxReplicas: 20
+  resources:
+    requests:
+      memory: "1Gi"
+      cpu: "500m"
+    limits:
+      memory: "2Gi"
+      cpu: "1000m"
 
+# Auth Service - Production
 authService:
+  enabled: true
   replicaCount: 3
+  image:
+    pullPolicy: Always
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 15
   resources:
     requests:
       memory: "1Gi"
@@ -45,13 +66,17 @@ authService:
     limits:
       memory: "2Gi"
       cpu: "1000m"
-  autoscaling:
-    enabled: true
-    minReplicas: 3
-    maxReplicas: 15
 
+# User Service - Production
 userService:
+  enabled: true
   replicaCount: 3
+  image:
+    pullPolicy: Always
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 15
   resources:
     requests:
       memory: "1Gi"
@@ -59,13 +84,17 @@ userService:
     limits:
       memory: "2Gi"
       cpu: "1000m"
+
+# Media Service - Production
+mediaService:
+  enabled: true
+  replicaCount: 3
+  image:
+    pullPolicy: Always
   autoscaling:
     enabled: true
     minReplicas: 3
-    maxReplicas: 15
-
-mediaService:
-  replicaCount: 3
+    maxReplicas: 20
   resources:
     requests:
       memory: "2Gi"
@@ -73,13 +102,17 @@ mediaService:
     limits:
       memory: "4Gi"
       cpu: "2000m"
+
+# Feed Service - Production
+feedService:
+  enabled: true
+  replicaCount: 3
+  image:
+    pullPolicy: Always
   autoscaling:
     enabled: true
     minReplicas: 3
-    maxReplicas: 20
-
-feedService:
-  replicaCount: 3
+    maxReplicas: 15
   resources:
     requests:
       memory: "1Gi"
@@ -87,17 +120,103 @@ feedService:
     limits:
       memory: "2Gi"
       cpu: "1000m"
+
+# ML Model - Production
+mlModel:
+  enabled: true
+  replicaCount: 3
+  image:
+    pullPolicy: Always
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 10
+  resources:
+    requests:
+      memory: "2Gi"
+      cpu: "1000m"
+    limits:
+      memory: "4Gi"
+      cpu: "2000m"
+
+# Messaging Service - Production
+messagingService:
+  enabled: true
+  replicaCount: 3
+  image:
+    pullPolicy: Always
   autoscaling:
     enabled: true
     minReplicas: 3
     maxReplicas: 15
+  resources:
+    requests:
+      memory: "1Gi"
+      cpu: "500m"
+    limits:
+      memory: "2Gi"
+      cpu: "1000m"
 
-postgresql:
-  primary:
-    persistence:
-      enabled: true
-      size: 100Gi
-      storageClass: "fast-ssd"
+# Social Graph Service - Production
+socialGraphService:
+  enabled: true
+  replicaCount: 3
+  image:
+    pullPolicy: Always
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 10
+  resources:
+    requests:
+      memory: "768Mi"
+      cpu: "500m"
+    limits:
+      memory: "1536Mi"
+      cpu: "1000m"
+
+# Comment Service - Production
+commentService:
+  enabled: true
+  replicaCount: 3
+  image:
+    pullPolicy: Always
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 10
+  resources:
+    requests:
+      memory: "768Mi"
+      cpu: "500m"
+    limits:
+      memory: "1536Mi"
+      cpu: "1000m"
+
+# PostgreSQL - Auth (Production)
+postgresqlAuth:
+  enabled: true
+  auth:
+    password: ""  # Set via: --set postgresqlAuth.auth.password=$POSTGRES_PASSWORD
+  persistence:
+    enabled: true
+    size: 50Gi
+  resources:
+    requests:
+      memory: "2Gi"
+      cpu: "1000m"
+    limits:
+      memory: "4Gi"
+      cpu: "2000m"
+
+# PostgreSQL - Media (Production)
+postgresqlMedia:
+  enabled: true
+  auth:
+    password: ""  # Set via: --set postgresqlMedia.auth.password=$POSTGRES_PASSWORD
+  persistence:
+    enabled: true
+    size: 100Gi
   resources:
     requests:
       memory: "4Gi"
@@ -105,15 +224,15 @@ postgresql:
     limits:
       memory: "8Gi"
       cpu: "4000m"
-  metrics:
-    enabled: true
 
-redis:
-  replica:
-    replicaCount: 3
-  master:
-    persistence:
-      size: 50Gi
+# PostgreSQL - User (Production)
+postgresqlUser:
+  enabled: true
+  auth:
+    password: ""  # Set via: --set postgresqlUser.auth.password=$POSTGRES_PASSWORD
+  persistence:
+    enabled: true
+    size: 50Gi
   resources:
     requests:
       memory: "2Gi"
@@ -121,36 +240,91 @@ redis:
     limits:
       memory: "4Gi"
       cpu: "2000m"
-apiVersion: v2
-name: social-backend
-description: A Helm chart for Social Media Backend Platform
-type: application
-version: 1.0.0
-appVersion: "1.0.0"
 
-keywords:
-  - social-media
-  - microservices
-  - spring-boot
-  - java
+# MongoDB - Production
+mongodb:
+  enabled: true
+  auth:
+    enabled: true
+    username: "admin"
+    password: ""  # Set via: --set mongodb.auth.password=$MONGO_PASSWORD
+  persistence:
+    enabled: true
+    size: 50Gi
+  resources:
+    requests:
+      memory: "2Gi"
+      cpu: "1000m"
+    limits:
+      memory: "4Gi"
+      cpu: "2000m"
 
-maintainers:
-  - name: Social Backend Team
-    email: team@example.com
+# MinIO - Production
+minio:
+  enabled: true
+  rootUser: ""  # Set via: --set minio.rootUser=$MINIO_USER
+  rootPassword: ""  # Set via: --set minio.rootPassword=$MINIO_PASSWORD
+  persistence:
+    enabled: true
+    size: 500Gi
+  resources:
+    requests:
+      memory: "2Gi"
+      cpu: "1000m"
+    limits:
+      memory: "4Gi"
+      cpu: "2000m"
 
-# External dependencies (optional - can use external charts)
-dependencies:
-  - name: postgresql
-    version: "12.x.x"
-    repository: "https://charts.bitnami.com/bitnami"
-    condition: postgresql.enabled
-    tags:
-      - database
+# RabbitMQ - Production
+rabbitmq:
+  enabled: true
+  auth:
+    username: "admin"
+    password: ""  # Set via: --set rabbitmq.auth.password=$RABBITMQ_PASSWORD
+  persistence:
+    enabled: true
+    size: 20Gi
+  resources:
+    requests:
+      memory: "1Gi"
+      cpu: "500m"
+    limits:
+      memory: "2Gi"
+      cpu: "1000m"
 
-  - name: redis
-    version: "17.x.x"
-    repository: "https://charts.bitnami.com/bitnami"
-    condition: redis.enabled
-    tags:
-      - cache
+# Redis - Production (using Bitnami chart)
+redis:
+  enabled: true
+  auth:
+    enabled: true
+    password: ""  # Set via: --set redis.auth.password=$REDIS_PASSWORD
+  master:
+    persistence:
+      enabled: true
+      size: 20Gi
+    resources:
+      requests:
+        memory: "1Gi"
+        cpu: "500m"
+      limits:
+        memory: "2Gi"
+        cpu: "1000m"
+  replica:
+    replicaCount: 3
+    persistence:
+      enabled: true
+      size: 20Gi
+    resources:
+      requests:
+        memory: "1Gi"
+        cpu: "500m"
+      limits:
+        memory: "2Gi"
+        cpu: "1000m"
+  metrics:
+    enabled: true
+
+# Disable PostgreSQL Bitnami chart in production (using custom StatefulSets)
+postgresql:
+  enabled: false
 

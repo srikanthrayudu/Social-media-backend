@@ -145,8 +145,8 @@ The service follows **Clean Architecture** and **Domain-Driven Design** principl
 ### Quick Start with Docker
 
 ```bash
-docker build -t media-service .
-docker run -p 8082:8082 media-service
+podman build -t media-service .
+podman run -p 8082:8082 media-service
 ```
 
 ## 📡 API Endpoints
@@ -246,12 +246,12 @@ curl http://localhost:8082/media/reels
 
 ### Docker Build
 ```bash
-docker build -t media-service:latest .
+podman build -t media-service:latest .
 ```
 
 ### Docker Compose
 ```bash
-docker-compose up -d
+podman-compose up -d
 ```
 
 ## 🔍 Monitoring

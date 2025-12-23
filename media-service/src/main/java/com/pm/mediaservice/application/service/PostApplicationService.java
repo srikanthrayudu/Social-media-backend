@@ -211,7 +211,8 @@ public class PostApplicationService {
         post.updateContent(newContent);
         post = postRepository.save(post);
 
-        return PostMapper.toResponse(post);
+        // Return with signed URLs valid for 60 minutes
+        return PostMapper.toResponseWithSignedUrls(post, storageService, 60);
     }
 
     /**

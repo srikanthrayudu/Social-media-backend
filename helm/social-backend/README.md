@@ -1,280 +1,335 @@
 # Social Backend Helm Chart
 
-This Helm chart deploys the complete Social Media Backend platform on Kubernetes.
+Production-ready Helm chart for deploying the complete Social Media Backend platform to Kubernetes.
 
-## Prerequisites
+## 📋 Overview
+
+This Helm chart deploys a complete microservices-based social media backend with:
+
+- **9 Microservices**: API Gateway, Auth, User, Media, Feed, ML Model, Messaging, Social Graph, Comment
+- **Multiple Databases**: PostgreSQL (3 instances), MongoDB
+- **Infrastructure**: Redis, MinIO, RabbitMQ
+- **Auto-scaling**: Horizontal Pod Autoscaling for all services
+- **Health Checks**: Liveness and readiness probes
+- **Persistence**: StatefulSets with PVCs for all stateful components
+
+## 🚀 Quick Start
+
+### Prerequisites
 
 - Kubernetes 1.24+
 - Helm 3.8+
-- PV provisioner support in the underlying infrastructure (for PostgreSQL and Redis persistence)
+- kubectl configured
+- Container registry for images
 
-## Installing the Chart
-
-### Add Required Repositories
-
-```bash
-helm repo add bitnami https://charts.bitnami.com/bitnami
-helm repo update
-```
-
-### Install with Default Values
+### Install Development
 
 ```bash
-helm install social-backend ./helm/social-backend \
-  --namespace social-backend \
-  --create-namespace
-```
-
-### Install for Development
-
-```bash
+# From project root
 helm install social-backend ./helm/social-backend \
   --namespace social-backend-dev \
   --create-namespace \
   --values ./helm/social-backend/values-dev.yaml \
-  --set postgresql.auth.password=devpassword \
-  --set redis.auth.password=devpassword
+  --set global.registry=localhost:5000
 ```
 
-### Install for Production
+### Install Production
 
 ```bash
+# Set required secrets
+export JWT_SECRET=$(openssl rand -base64 64)
+export POSTGRES_PASSWORD=$(openssl rand -base64 32)
+export REDIS_PASSWORD=$(openssl rand -base64 32)
+
+# Deploy
 helm install social-backend ./helm/social-backend \
   --namespace social-backend-prod \
   --create-namespace \
   --values ./helm/social-backend/values-prod.yaml \
-  --set postgresql.auth.password=$POSTGRES_PASSWORD \
-  --set redis.auth.password=$REDIS_PASSWORD \
-  --set apiGateway.ingress.hosts[0].host=api.yourdomain.com
-```
-
-## Uninstalling the Chart
-
-```bash
-helm uninstall social-backend --namespace social-backend
-```
-
-## Configuration
-
-The following table lists the configurable parameters of the Social Backend chart and their default values.
-
-### Global Parameters
-
-| Parameter | Description | Default |
-|-----------|-------------|---------|
-| `global.registry` | Container registry URL | `your-registry.com` |
-| `global.imagePullSecrets` | Image pull secrets | `[]` |
-| `global.storageClass` | Storage class for PVCs | `standard` |
-| `global.environment` | Environment name | `production` |
-
-### Eureka Server Parameters
-
-| Parameter | Description | Default |
-|-----------|-------------|---------|
-| `eurekaServer.enabled` | Enable Eureka Server | `true` |
-| `eurekaServer.replicaCount` | Number of replicas | `2` |
-| `eurekaServer.image.repository` | Image repository | `eureka-server` |
-| `eurekaServer.image.tag` | Image tag | `latest` |
-| `eurekaServer.resources.requests.memory` | Memory request | `512Mi` |
-| `eurekaServer.resources.limits.memory` | Memory limit | `1Gi` |
-
-### API Gateway Parameters
-
-| Parameter | Description | Default |
-|-----------|-------------|---------|
-| `apiGateway.enabled` | Enable API Gateway | `true` |
-| `apiGateway.replicaCount` | Number of replicas | `3` |
-| `apiGateway.image.repository` | Image repository | `api-gateway` |
-| `apiGateway.ingress.enabled` | Enable ingress | `true` |
-| `apiGateway.ingress.hosts[0].host` | Ingress hostname | `api.yourdomain.com` |
-| `apiGateway.autoscaling.enabled` | Enable HPA | `true` |
-| `apiGateway.autoscaling.minReplicas` | Minimum replicas | `3` |
-| `apiGateway.autoscaling.maxReplicas` | Maximum replicas | `10` |
-
-### PostgreSQL Parameters (Bitnami Chart)
-
-| Parameter | Description | Default |
-|-----------|-------------|---------|
-| `postgresql.enabled` | Enable PostgreSQL | `true` |
-| `postgresql.auth.username` | PostgreSQL username | `postgres` |
-| `postgresql.auth.password` | PostgreSQL password | `""` (set via --set) |
-| `postgresql.primary.persistence.size` | PVC size | `20Gi` |
-
-### Redis Parameters (Bitnami Chart)
-
-| Parameter | Description | Default |
-|-----------|-------------|---------|
-| `redis.enabled` | Enable Redis | `true` |
-| `redis.auth.enabled` | Enable authentication | `true` |
-| `redis.auth.password` | Redis password | `""` (set via --set) |
-| `redis.replica.replicaCount` | Number of replicas | `2` |
-
-## Upgrading
-
-### Upgrade with New Values
-
-```bash
-helm upgrade social-backend ./helm/social-backend \
-  --namespace social-backend \
-  --values ./helm/social-backend/values-prod.yaml \
-  --set postgresql.auth.password=$POSTGRES_PASSWORD \
+  --set global.registry=your-registry.com \
+  --set global.jwtSecret=$JWT_SECRET \
+  --set postgresqlAuth.auth.password=$POSTGRES_PASSWORD \
+  --set postgresqlMedia.auth.password=$POSTGRES_PASSWORD \
+  --set postgresqlUser.auth.password=$POSTGRES_PASSWORD \
   --set redis.auth.password=$REDIS_PASSWORD
 ```
 
-### Upgrade with New Image Tag
+## 📦 Components
 
-```bash
-helm upgrade social-backend ./helm/social-backend \
-  --namespace social-backend \
-  --reuse-values \
-  --set apiGateway.image.tag=v2.0.0
+### Microservices
+
+| Service | Port | Purpose |
+|---------|------|---------|
+| api-gateway | 8080 | API Gateway and routing |
+| auth-service | 8084 | Authentication & JWT management |
+| user-service | 8081 | User profiles and management |
+| media-service | 8082 | Media upload and storage |
+| feed-service | 8083 | Content feed generation |
+| ml-model | 5000 | ML predictions |
+| messaging-service | 8087 | Real-time messaging |
+| social-graph-service | 8086 | Social connections |
+| comment-service | 8085 | Comments management |
+
+### Infrastructure
+
+- **PostgreSQL**: 3 separate instances for Auth, Media, and User services
+- **MongoDB**: Document store for messaging
+- **Redis**: Cache and session storage
+- **MinIO**: S3-compatible object storage
+- **RabbitMQ**: Message queue
+
+## ⚙️ Configuration
+
+### Values Files
+
+- `values.yaml` - Default production values
+- `values-dev.yaml` - Development overrides
+- `values-prod.yaml` - Production overrides
+
+### Key Configuration Options
+
+#### Global Settings
+
+```yaml
+global:
+  registry: "your-registry.com"
+  namespace: "social-backend"
+  storageClass: "standard"
+  jwtSecret: ""  # Override via --set
 ```
 
-## Rollback
+#### Service Configuration
+
+```yaml
+apiGateway:
+  enabled: true
+  replicaCount: 3
+  image:
+    repository: api-gateway
+    tag: "latest"
+  resources:
+    requests:
+      memory: "1Gi"
+      cpu: "500m"
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 10
+```
+
+#### Database Configuration
+
+```yaml
+postgresqlAuth:
+  enabled: true
+  auth:
+    database: authdb
+    password: ""  # Override via --set
+  persistence:
+    size: 50Gi
+```
+
+### Ingress Configuration
+
+```yaml
+apiGateway:
+  ingress:
+    enabled: true
+    className: "nginx"
+    hosts:
+      - host: api.yourdomain.com
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - secretName: api-gateway-tls
+        hosts:
+          - api.yourdomain.com
+```
+
+## 🔐 Secrets Management
+
+### Method 1: Kubernetes Secrets
 
 ```bash
-# List revisions
-helm history social-backend --namespace social-backend
+kubectl create secret generic social-backend-secrets \
+  --namespace social-backend-prod \
+  --from-literal=JWT_SECRET=$(openssl rand -base64 64) \
+  --from-literal=POSTGRES_PASSWORD=$(openssl rand -base64 32)
+```
 
-# Rollback to previous revision
-helm rollback social-backend --namespace social-backend
+### Method 2: Helm --set
+
+```bash
+helm install social-backend ./helm/social-backend \
+  --set global.jwtSecret=$JWT_SECRET \
+  --set postgresqlAuth.auth.password=$POSTGRES_PASSWORD
+```
+
+### Method 3: External Secrets Operator
+
+See [KUBERNETES_DEPLOYMENT_GUIDE.md](../../KUBERNETES_DEPLOYMENT_GUIDE.md#using-external-secrets-operator)
+
+## 🔍 Monitoring & Health
+
+### Health Endpoints
+
+All Spring Boot services expose:
+- `/actuator/health/liveness` - Liveness probe
+- `/actuator/health/readiness` - Readiness probe
+
+### Prometheus Metrics
+
+All services expose metrics at `/actuator/prometheus`
+
+### Check Status
+
+```bash
+# Pod status
+kubectl get pods -n social-backend-prod
+
+# Service endpoints
+kubectl get svc -n social-backend-prod
+
+# Ingress
+kubectl get ingress -n social-backend-prod
+
+# HPA status
+kubectl get hpa -n social-backend-prod
+```
+
+## 🔄 Upgrade
+
+```bash
+# Upgrade to new version
+helm upgrade social-backend ./helm/social-backend \
+  --namespace social-backend-prod \
+  --values ./helm/social-backend/values-prod.yaml \
+  --set apiGateway.image.tag=v2.0.0
+
+# Check rollout status
+kubectl rollout status deployment/social-backend-api-gateway -n social-backend-prod
+```
+
+## 🔙 Rollback
+
+```bash
+# View history
+helm history social-backend -n social-backend-prod
+
+# Rollback to previous
+helm rollback social-backend -n social-backend-prod
 
 # Rollback to specific revision
-helm rollback social-backend 3 --namespace social-backend
+helm rollback social-backend 3 -n social-backend-prod
 ```
 
-## Examples
-
-### Scaling a Service
+## 🗑️ Uninstall
 
 ```bash
-# Scale via Helm values
-helm upgrade social-backend ./helm/social-backend \
-  --namespace social-backend \
-  --reuse-values \
-  --set apiGateway.replicaCount=5
+# Uninstall release
+helm uninstall social-backend -n social-backend-prod
 
-# Or scale directly with kubectl
-kubectl scale deployment social-backend-api-gateway --replicas=5 -n social-backend
+# Delete namespace (including PVCs)
+kubectl delete namespace social-backend-prod
 ```
 
-### Accessing Services
+## 📁 Chart Structure
 
-```bash
-# Port forward to API Gateway
-kubectl port-forward svc/social-backend-api-gateway 8080:8080 -n social-backend
-
-# Access in browser
-curl http://localhost:8080/actuator/health
+```
+social-backend/
+├── Chart.yaml                          # Chart metadata
+├── values.yaml                         # Default values
+├── values-dev.yaml                     # Development overrides
+├── values-prod.yaml                    # Production overrides
+├── templates/
+│   ├── _helpers.tpl                   # Helper templates
+│   ├── namespace.yaml                 # Namespace
+│   ├── configmap.yaml                 # Configuration
+│   ├── secrets.yaml                   # Secrets
+│   ├── serviceaccount.yaml            # Service account
+│   ├── rbac.yaml                      # RBAC rules
+│   │
+│   ├── api-gateway-deployment.yaml    # API Gateway
+│   ├── api-gateway-service.yaml
+│   ├── api-gateway-hpa.yaml
+│   ├── api-gateway-ingress.yaml
+│   │
+│   ├── auth-service-deployment.yaml   # Auth Service
+│   ├── user-service-deployment.yaml   # User Service
+│   ├── media-service-deployment.yaml  # Media Service
+│   ├── feed-service-deployment.yaml   # Feed Service
+│   ├── ml-model-deployment.yaml       # ML Model
+│   ├── messaging-service-deployment.yaml
+│   ├── social-graph-service-deployment.yaml
+│   ├── comment-service-deployment.yaml
+│   ├── services-hpa.yaml              # HPAs for all services
+│   │
+│   ├── postgres-auth-statefulset.yaml # PostgreSQL instances
+│   ├── postgres-media-statefulset.yaml
+│   ├── postgres-user-statefulset.yaml
+│   ├── mongodb-statefulset.yaml       # MongoDB
+│   ├── minio-statefulset.yaml         # MinIO
+│   └── rabbitmq-statefulset.yaml      # RabbitMQ
 ```
 
-### Viewing Logs
+## 🛠️ Development
+
+### Lint Chart
 
 ```bash
-# View API Gateway logs
-kubectl logs -f deployment/social-backend-api-gateway -n social-backend
-
-# View all logs with label
-kubectl logs -l app.kubernetes.io/component=api-gateway -n social-backend
-```
-
-## Monitoring
-
-### Check Pod Status
-
-```bash
-kubectl get pods -n social-backend
-kubectl get deployments -n social-backend
-kubectl get services -n social-backend
-```
-
-### Check HPA Status
-
-```bash
-kubectl get hpa -n social-backend
-kubectl describe hpa social-backend-api-gateway -n social-backend
-```
-
-### Check Resource Usage
-
-```bash
-kubectl top pods -n social-backend
-kubectl top nodes
-```
-
-## Troubleshooting
-
-### Pods Not Starting
-
-```bash
-# Check pod status
-kubectl describe pod <pod-name> -n social-backend
-
-# Check events
-kubectl get events -n social-backend --sort-by='.lastTimestamp'
-
-# Check logs
-kubectl logs <pod-name> -n social-backend
-```
-
-### Database Connection Issues
-
-```bash
-# Check PostgreSQL pod
-kubectl get pods -l app.kubernetes.io/name=postgresql -n social-backend
-
-# Test connection from a service pod
-kubectl exec -it deployment/social-backend-auth-service -n social-backend -- \
-  curl postgres:5432
-```
-
-### Ingress Not Working
-
-```bash
-# Check ingress
-kubectl get ingress -n social-backend
-kubectl describe ingress social-backend-api-gateway -n social-backend
-
-# Check ingress controller
-kubectl get pods -n ingress-nginx
-kubectl logs -n ingress-nginx -l app.kubernetes.io/component=controller
-```
-
-## Dependencies
-
-This chart depends on the following Bitnami charts:
-- postgresql (12.x.x)
-- redis (17.x.x)
-
-To update dependencies:
-
-```bash
-cd helm/social-backend
-helm dependency update
-```
-
-## Contributing
-
-To modify templates:
-1. Edit files in `templates/` directory
-2. Update `values.yaml` for new parameters
-3. Test with `helm lint` and `helm template`
-
-```bash
-# Lint chart
 helm lint ./helm/social-backend
+```
 
-# Test rendering (dry-run)
+### Test Rendering
+
+```bash
 helm template social-backend ./helm/social-backend \
   --values ./helm/social-backend/values-dev.yaml
+```
 
-# Test installation (dry-run)
+### Dry Run
+
+```bash
 helm install social-backend ./helm/social-backend \
   --dry-run --debug \
   --values ./helm/social-backend/values-dev.yaml
 ```
 
-## License
+## 📚 Additional Resources
 
-Copyright © 2025 Social Backend Team
+- [Main Deployment Guide](../../KUBERNETES_DEPLOYMENT_GUIDE.md)
+- [Container Orchestration Index](../../CONTAINER_ORCHESTRATION_INDEX.md)
+- [Helm Documentation](https://helm.sh/docs/)
+
+## 🆘 Troubleshooting
+
+### Pods Not Starting
+
+```bash
+kubectl describe pod <pod-name> -n social-backend-prod
+kubectl logs <pod-name> -n social-backend-prod
+```
+
+### Service Discovery Issues
+
+```bash
+kubectl get endpoints -n social-backend-prod
+```
+
+### Storage Issues
+
+```bash
+kubectl get pvc -n social-backend-prod
+kubectl describe pvc <pvc-name> -n social-backend-prod
+```
+
+## 📝 Version History
+
+- **1.0.0** - Initial release with all services
+
+---
+
+**Maintainer**: Social Backend Team  
+**Last Updated**: December 23, 2025
 

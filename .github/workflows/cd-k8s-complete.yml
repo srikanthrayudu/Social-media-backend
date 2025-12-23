@@ -1,0 +1,296 @@
+name: CD - Complete Kubernetes Deployment
+
+on:
+  push:
+    branches: [ "main", "master" ]
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to deploy to'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ${{ github.repository }}
+
+jobs:
+  build-and-push:
+    name: Build and Push Images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - api-gateway
+          - auth-service
+          - user-service
+          - media-service
+          - feed-service
+          - messaging-service
+          - social-graph-service
+          - comment-service
+          - ml-model
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${{ matrix.service }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix={{branch}}-
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v5
+        with:
+          context: ./${{ matrix.service }}
+          file: ./${{ matrix.service }}/Containerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy-staging:
+    name: Deploy to Staging (Kubernetes)
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.event.inputs.environment == 'staging'
+    environment:
+      name: staging
+      url: https://staging-api.yourdomain.com
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: 'latest'
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v3
+        with:
+          version: '3.13.0'
+
+      - name: Configure Kubernetes
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBECONFIG_STAGING }}" | base64 -d > $HOME/.kube/config
+          kubectl config use-context staging
+
+      - name: Update Helm dependencies
+        run: |
+          cd helm/social-backend
+          helm dependency update
+
+      - name: Deploy to Staging
+        run: |
+          helm upgrade --install social-backend ./helm/social-backend \
+            --namespace social-backend-staging \
+            --create-namespace \
+            --values ./helm/social-backend/values-dev.yaml \
+            --set global.registry=${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }} \
+            --set global.jwtSecret=${{ secrets.JWT_SECRET_STAGING }} \
+            --set postgresqlAuth.auth.password=${{ secrets.POSTGRES_PASSWORD_STAGING }} \
+            --set postgresqlMedia.auth.password=${{ secrets.POSTGRES_PASSWORD_STAGING }} \
+            --set postgresqlUser.auth.password=${{ secrets.POSTGRES_PASSWORD_STAGING }} \
+            --set redis.auth.password=${{ secrets.REDIS_PASSWORD_STAGING }} \
+            --set apiGateway.image.tag=${{ github.sha }} \
+            --set authService.image.tag=${{ github.sha }} \
+            --set userService.image.tag=${{ github.sha }} \
+            --set mediaService.image.tag=${{ github.sha }} \
+            --set feedService.image.tag=${{ github.sha }} \
+            --set messagingService.image.tag=${{ github.sha }} \
+            --set socialGraphService.image.tag=${{ github.sha }} \
+            --set commentService.image.tag=${{ github.sha }} \
+            --set mlModel.image.tag=${{ github.sha }} \
+            --wait \
+            --timeout 10m
+
+      - name: Verify Deployment
+        run: |
+          echo "Waiting for all pods to be ready..."
+          kubectl wait --for=condition=ready pod \
+            -l app.kubernetes.io/instance=social-backend \
+            -n social-backend-staging \
+            --timeout=600s
+
+      - name: Run Smoke Tests
+        run: |
+          echo "Running smoke tests..."
+
+          # Wait for API Gateway to be ready
+          kubectl wait --for=condition=ready pod \
+            -l app.kubernetes.io/component=api-gateway \
+            -n social-backend-staging \
+            --timeout=300s
+
+          # Port forward API Gateway
+          kubectl port-forward svc/social-backend-api-gateway 8080:8080 -n social-backend-staging &
+          PF_PID=$!
+          sleep 5
+
+          # Test health endpoints
+          curl -f http://localhost:8080/actuator/health || exit 1
+          curl -f http://localhost:8080/actuator/health/liveness || exit 1
+          curl -f http://localhost:8080/actuator/health/readiness || exit 1
+
+          # Kill port-forward
+          kill $PF_PID
+
+      - name: Get Deployment Status
+        if: always()
+        run: |
+          echo "=== Pods Status ==="
+          kubectl get pods -n social-backend-staging
+          echo ""
+          echo "=== Services Status ==="
+          kubectl get svc -n social-backend-staging
+          echo ""
+          echo "=== Ingress Status ==="
+          kubectl get ingress -n social-backend-staging
+          echo ""
+          echo "=== Recent Events ==="
+          kubectl get events -n social-backend-staging --sort-by='.lastTimestamp' | tail -20
+
+      - name: Notify Deployment Success
+        if: success()
+        run: |
+          echo "✅ Deployment to staging successful!"
+          echo "Access at: https://staging-api.yourdomain.com"
+
+      - name: Rollback on Failure
+        if: failure()
+        run: |
+          echo "❌ Deployment failed, rolling back..."
+          helm rollback social-backend -n social-backend-staging || true
+
+  deploy-production:
+    name: Deploy to Production (Kubernetes)
+    runs-on: ubuntu-latest
+    needs: deploy-staging
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/v') || github.event.inputs.environment == 'production'
+    environment:
+      name: production
+      url: https://api.yourdomain.com
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: 'latest'
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v3
+        with:
+          version: '3.13.0'
+
+      - name: Configure Kubernetes
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBECONFIG_PRODUCTION }}" | base64 -d > $HOME/.kube/config
+          kubectl config use-context production
+
+      - name: Update Helm dependencies
+        run: |
+          cd helm/social-backend
+          helm dependency update
+
+      - name: Deploy to Production
+        run: |
+          helm upgrade --install social-backend ./helm/social-backend \
+            --namespace social-backend-prod \
+            --create-namespace \
+            --values ./helm/social-backend/values-prod.yaml \
+            --set global.registry=${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }} \
+            --set global.jwtSecret=${{ secrets.JWT_SECRET_PRODUCTION }} \
+            --set postgresqlAuth.auth.password=${{ secrets.POSTGRES_PASSWORD_PRODUCTION }} \
+            --set postgresqlMedia.auth.password=${{ secrets.POSTGRES_PASSWORD_PRODUCTION }} \
+            --set postgresqlUser.auth.password=${{ secrets.POSTGRES_PASSWORD_PRODUCTION }} \
+            --set redis.auth.password=${{ secrets.REDIS_PASSWORD_PRODUCTION }} \
+            --set mongodb.auth.password=${{ secrets.MONGO_PASSWORD_PRODUCTION }} \
+            --set minio.rootUser=${{ secrets.MINIO_USER_PRODUCTION }} \
+            --set minio.rootPassword=${{ secrets.MINIO_PASSWORD_PRODUCTION }} \
+            --set rabbitmq.auth.password=${{ secrets.RABBITMQ_PASSWORD_PRODUCTION }} \
+            --set apiGateway.image.tag=${{ github.sha }} \
+            --set authService.image.tag=${{ github.sha }} \
+            --set userService.image.tag=${{ github.sha }} \
+            --set mediaService.image.tag=${{ github.sha }} \
+            --set feedService.image.tag=${{ github.sha }} \
+            --set messagingService.image.tag=${{ github.sha }} \
+            --set socialGraphService.image.tag=${{ github.sha }} \
+            --set commentService.image.tag=${{ github.sha }} \
+            --set mlModel.image.tag=${{ github.sha }} \
+            --set apiGateway.ingress.hosts[0].host=api.yourdomain.com \
+            --wait \
+            --timeout 15m
+
+      - name: Verify Production Deployment
+        run: |
+          echo "Waiting for all pods to be ready..."
+          kubectl wait --for=condition=ready pod \
+            -l app.kubernetes.io/instance=social-backend \
+            -n social-backend-prod \
+            --timeout=900s
+
+      - name: Run Production Smoke Tests
+        run: |
+          echo "Running production smoke tests..."
+
+          # Test via ingress (external)
+          curl -f https://api.yourdomain.com/actuator/health || exit 1
+          curl -f https://api.yourdomain.com/actuator/health/liveness || exit 1
+          curl -f https://api.yourdomain.com/actuator/health/readiness || exit 1
+
+      - name: Get Production Status
+        if: always()
+        run: |
+          echo "=== Pods Status ==="
+          kubectl get pods -n social-backend-prod
+          echo ""
+          echo "=== HPA Status ==="
+          kubectl get hpa -n social-backend-prod
+          echo ""
+          echo "=== Services Status ==="
+          kubectl get svc -n social-backend-prod
+
+      - name: Notify Production Success
+        if: success()
+        run: |
+          echo "🚀 Production deployment successful!"
+          echo "Access at: https://api.yourdomain.com"
+
+      - name: Rollback on Failure
+        if: failure()
+        run: |
+          echo "❌ Production deployment failed, rolling back..."
+          helm rollback social-backend -n social-backend-prod || true
+          kubectl get events -n social-backend-prod --sort-by='.lastTimestamp' | tail -50
+

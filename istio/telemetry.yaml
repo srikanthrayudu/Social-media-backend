@@ -1,0 +1,31 @@
+apiVersion: telemetry.istio.io/v1alpha1
+kind: Telemetry
+metadata:
+  name: social-backend-telemetry
+  namespace: social-backend
+spec:
+  tracing:
+  - providers:
+    - name: jaeger
+    randomSamplingPercentage: 10.0
+    customTags:
+      environment:
+        literal:
+          value: production
+      service.name:
+        environment:
+          name: POD_NAME
+      user.id:
+        header:
+          name: "x-user-id"
+  metrics:
+  - providers:
+    - name: prometheus
+    dimensions:
+      user_id:
+        header:
+          name: "x-user-id"
+      request_id:
+        header:
+          name: "x-request-id"
+
