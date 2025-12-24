@@ -1,9 +1,9 @@
 package com.pm.userservice.infrastructure.webhook;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pm.userservice.config.UserServiceProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -30,10 +30,10 @@ public class AuthEventReceiverController {
     public AuthEventReceiverController(
             AuthEventHandler eventHandler,
             ObjectMapper objectMapper,
-            @Value("${auth.webhook.secret:default-webhook-secret-change-me-in-production}") String webhookSecret) {
+            UserServiceProperties properties) {
         this.eventHandler = eventHandler;
         this.objectMapper = objectMapper;
-        this.webhookSecret = webhookSecret;
+        this.webhookSecret = properties.auth().webhook().secret();
     }
 
     /**

@@ -13,7 +13,8 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Assembles feed items by fetching from media service and organizing by category.
+ * Assembles feed items by fetching from media service and organizing by
+ * category.
  */
 @Component
 public class FeedAssembler {
@@ -59,35 +60,26 @@ public class FeedAssembler {
      */
     public List<Reel> assembleFeed(String userId, int count) {
         log.debug("Assembling feed for user {} with count {}", userId, count);
-        // This is a placeholder - actual implementation would fetch and organize content
+        // This is a placeholder - actual implementation would fetch and organize
+        // content
         return List.of();
     }
 
     /**
      * Container for a category's reels and their ranking parameters.
      */
-    public static class CategoryBox {
-        private final String category;
-        private final List<Reel> reels;
-        private final BoxParams boxParams;
-
-        public CategoryBox(String category, List<Reel> reels, BoxParams boxParams) {
-            this.category = category;
-            this.reels = reels;
-            this.boxParams = boxParams;
-        }
-
+    public record CategoryBox(String category, List<Reel> reels, BoxParams boxParams) {
+        // Getters for compatibility
         public String getCategory() {
-            return category;
+            return category();
         }
 
         public List<Reel> getReels() {
-            return reels;
+            return reels();
         }
 
         public BoxParams getBoxParams() {
-            return boxParams;
+            return boxParams();
         }
     }
 }
-

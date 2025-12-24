@@ -1,24 +1,46 @@
 package com.pm.messagingservice.config;
 
-import org.springframework.boot.web.client.RestTemplateBuilder;
+import com.pm.messagingservice.infrastructure.external.UserServiceHttpClient;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.web.client.RestTemplate;
-
-import java.time.Duration;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.support.RestClientAdapter;
+import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 
 /**
- * Configuration for REST clients
+ * Configuration for REST clients using Spring HTTP Interfaces.
  */
 @Configuration
 public class RestClientConfig {
 
+    @Value("${services.user-service.url:http://user-service:8081}")
+    private String userServiceUrl;
+
     @Bean
-    public RestTemplate restTemplate(RestTemplateBuilder builder) {
+    public RestClient restClient(RestClient.Builder builder) {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(3000);
+        factory.setReadTimeout(5000);
+
         return builder
-                .setConnectTimeout(Duration.ofSeconds(3))
-                .setReadTimeout(Duration.ofSeconds(5))
+                .requestFactory(factory)
                 .build();
     }
-}
 
+    /**
+     * Create UserServiceHttpClient proxy backed by RestClient.
+     */
+    @Bean
+    public UserServiceHttpClient userServiceHttpClient() {
+        RestClient restClient = RestClient.builder()
+                .baseUrl(userServiceUrl)
+                .build();
+
+        return HttpServiceProxyFactory
+                .builderFor(RestClientAdapter.create(restClient))
+                .build()
+                .createClient(UserServiceHttpClient.class);
+    }
+}

@@ -1,7 +1,6 @@
 package com.example.socialgraphservice.domain.model;
 
 import java.time.Instant;
-import java.util.Objects;
 
 /**
  * Value Object representing a social connection/relationship between two users.
@@ -14,17 +13,16 @@ import java.util.Objects;
  * - Source and target must be different users
  * - Relationships are immutable once created
  *
- * NOTE: This is NOT an Entity - two relationships with the same attributes are equal.
+ * NOTE: This is NOT an Entity - two relationships with the same attributes are
+ * equal.
  * The identity comes from the combination of source, target, and type.
  */
-public final class Relationship {
-
-    private final UserId sourceUserId;
-    private final UserId targetUserId;
-    private final RelationshipType type;
-    private final Instant createdAt;
-
-    private Relationship(UserId sourceUserId, UserId targetUserId, RelationshipType type, Instant createdAt) {
+public record Relationship(
+        UserId sourceUserId,
+        UserId targetUserId,
+        RelationshipType type,
+        Instant createdAt) {
+    public Relationship {
         // Validate domain invariants
         if (sourceUserId == null) {
             throw new IllegalArgumentException("Source user ID cannot be null");
@@ -38,11 +36,9 @@ public final class Relationship {
         if (sourceUserId.equals(targetUserId)) {
             throw new IllegalArgumentException("A user cannot have a relationship with themselves");
         }
-
-        this.sourceUserId = sourceUserId;
-        this.targetUserId = targetUserId;
-        this.type = type;
-        this.createdAt = createdAt != null ? createdAt : Instant.now();
+        if (createdAt == null) {
+            createdAt = Instant.now();
+        }
     }
 
     /**
@@ -56,24 +52,27 @@ public final class Relationship {
      * Factory method for reconstituting a relationship (e.g., from storage)
      */
     public static Relationship reconstitute(UserId sourceUserId, UserId targetUserId,
-                                           RelationshipType type, Instant createdAt) {
+            RelationshipType type, Instant createdAt) {
         return new Relationship(sourceUserId, targetUserId, type, createdAt);
     }
 
+    // Explicitly adding old getter-style methods for backward compatibility during
+    // transition if needed,
+    // though prefer using record accessors like sourceUserId()
     public UserId getSourceUserId() {
-        return sourceUserId;
+        return sourceUserId();
     }
 
     public UserId getTargetUserId() {
-        return targetUserId;
+        return targetUserId();
     }
 
     public RelationshipType getType() {
-        return type;
+        return type();
     }
 
     public Instant getCreatedAt() {
-        return createdAt;
+        return createdAt();
     }
 
     /**
@@ -81,8 +80,8 @@ public final class Relationship {
      */
     public boolean isReverseOf(Relationship other) {
         return this.sourceUserId.equals(other.targetUserId)
-            && this.targetUserId.equals(other.sourceUserId)
-            && this.type == other.type;
+                && this.targetUserId.equals(other.sourceUserId)
+                && this.type == other.type;
     }
 
     /**
@@ -92,7 +91,7 @@ public final class Relationship {
     public boolean conflictsWith(Relationship other) {
         // Same users, same direction
         if (!this.sourceUserId.equals(other.sourceUserId) ||
-            !this.targetUserId.equals(other.targetUserId)) {
+                !this.targetUserId.equals(other.targetUserId)) {
             return false;
         }
 
@@ -100,23 +99,7 @@ public final class Relationship {
     }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        Relationship that = (Relationship) o;
-        return Objects.equals(sourceUserId, that.sourceUserId) &&
-               Objects.equals(targetUserId, that.targetUserId) &&
-               type == that.type;
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(sourceUserId, targetUserId, type);
-    }
-
-    @Override
     public String toString() {
         return String.format("%s -[%s]-> %s", sourceUserId, type.getLabel(), targetUserId);
     }
 }
-

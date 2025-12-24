@@ -20,15 +20,15 @@ import java.util.stream.Collectors;
  * When migrating to a distributed backend:
  *
  * 1. JanusGraph approach:
- *    - User aggregate stored as vertex properties
- *    - Relationships stored as edges
- *    - save() -> upsert vertex with properties
- *    - findById() -> g.V().has('userId', value)
+ * - User aggregate stored as vertex properties
+ * - Relationships stored as edges
+ * - save() -> upsert vertex with properties
+ * - findById() -> g.V().has('userId', value)
  *
  * 2. Hybrid approach (PostgreSQL + Graph DB):
- *    - User data in PostgreSQL for ACID guarantees
- *    - Relationships in graph database for traversal performance
- *    - This repository would coordinate between both
+ * - User data in PostgreSQL for ACID guarantees
+ * - Relationships in graph database for traversal performance
+ * - This repository would coordinate between both
  *
  * The interface remains the same, only implementation changes.
  */
@@ -48,11 +48,10 @@ public class InMemoryUserRepository implements UserRepository {
 
         // Create a defensive copy by reconstituting
         User copy = User.reconstitute(
-            user.getUserId(),
-            new HashSet<>(user.getOutgoingRelationships())
-        );
+                user.userId(),
+                new HashSet<>(user.getOutgoingRelationships()));
 
-        storage.put(user.getUserId(), copy);
+        storage.put(user.userId(), copy);
 
         return copy;
     }
@@ -70,9 +69,8 @@ public class InMemoryUserRepository implements UserRepository {
 
         // Return a defensive copy
         User copy = User.reconstitute(
-            user.getUserId(),
-            new HashSet<>(user.getOutgoingRelationships())
-        );
+                user.userId(),
+                new HashSet<>(user.getOutgoingRelationships()));
 
         return Optional.of(copy);
     }
@@ -92,11 +90,10 @@ public class InMemoryUserRepository implements UserRepository {
     @Override
     public Set<User> findAll() {
         return storage.values().stream()
-            .map(user -> User.reconstitute(
-                user.getUserId(),
-                new HashSet<>(user.getOutgoingRelationships())
-            ))
-            .collect(Collectors.toSet());
+                .map(user -> User.reconstitute(
+                        user.userId(),
+                        new HashSet<>(user.getOutgoingRelationships())))
+                .collect(Collectors.toSet());
     }
 
     @Override
@@ -106,10 +103,10 @@ public class InMemoryUserRepository implements UserRepository {
         }
 
         return userIds.stream()
-            .map(this::findById)
-            .filter(Optional::isPresent)
-            .map(Optional::get)
-            .collect(Collectors.toSet());
+                .map(this::findById)
+                .filter(Optional::isPresent)
+                .map(Optional::get)
+                .collect(Collectors.toSet());
     }
 
     /**
@@ -126,4 +123,3 @@ public class InMemoryUserRepository implements UserRepository {
         return storage.size();
     }
 }
-

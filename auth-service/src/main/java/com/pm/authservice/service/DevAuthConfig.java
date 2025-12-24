@@ -1,31 +1,36 @@
 package com.pm.authservice.service;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.pm.authservice.config.AuthProperties;
 import org.springframework.stereotype.Component;
 
 /**
  * Configuration for demo/development credentials.
  * This allows developers to use demo credentials for login.
- * There are NO bypass mechanisms - authentication must go through normal login flow.
+ * There are NO bypass mechanisms - authentication must go through normal login
+ * flow.
  */
 @Component
 public class DevAuthConfig {
 
-    @Value("${auth.dev.enabled:true}")
-    private boolean enabled;
+    private final AuthProperties authProperties;
 
-    @Value("${auth.dev.username:demotest}")
-    private String username;
+    public DevAuthConfig(AuthProperties authProperties) {
+        this.authProperties = authProperties;
+    }
 
-    @Value("${auth.dev.email:demotest@example.com}")
-    private String email;
+    public boolean isEnabled() {
+        return authProperties.dev().enabled();
+    }
 
-    @Value("${auth.dev.password:Demo@test1}")
-    private String password;
+    public String getUsername() {
+        return authProperties.dev().username();
+    }
 
-    public boolean isEnabled() { return enabled; }
-    public String getUsername() { return username; }
-    public String getEmail() { return email; }
-    public String getPassword() { return password; }
+    public String getEmail() {
+        return authProperties.dev().email();
+    }
+
+    public String getPassword() {
+        return authProperties.dev().password();
+    }
 }
-

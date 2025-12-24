@@ -3,6 +3,7 @@ package com.pm.userservice.infrastructure.webhook;
 import com.pm.userservice.application.dto.UserDtos;
 import com.pm.userservice.application.service.UserService;
 import com.pm.userservice.infrastructure.repository.UserRepository;
+import io.micrometer.observation.annotation.Observed;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -12,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Handles auth events received from auth-service
  */
 @Service
+@Observed(name = "user.auth.event.handler")
 public class AuthEventHandler {
 
     private static final Logger log = LoggerFactory.getLogger(AuthEventHandler.class);
@@ -29,36 +31,21 @@ public class AuthEventHandler {
      */
     @Transactional
     public void handleAuthEvent(AuthEventPayload event) {
-        log.info("📥 Received auth event: {} for user: {}", event.getEventType(), event.getUserId());
+        log.info("📥 Received auth event: {} for user: {}", event.eventType(), event.userId());
 
         try {
-            switch (event.getEventType()) {
-                case USER_REGISTERED:
-                    handleUserRegistered(event);
-                    break;
-                case USER_DELETED:
-                    handleUserDeleted(event);
-                    break;
-                case PASSWORD_CHANGED:
-                    handlePasswordChanged(event);
-                    break;
-                case ACCOUNT_LOCKED:
-                    handleAccountLocked(event);
-                    break;
-                case ACCOUNT_DISABLED:
-                    handleAccountDisabled(event);
-                    break;
-                case ACCOUNT_ENABLED:
-                    handleAccountEnabled(event);
-                    break;
-                case SESSION_TERMINATED:
-                    handleSessionTerminated(event);
-                    break;
-                default:
-                    log.debug("No specific handler for event type: {}", event.getEventType());
+            switch (event.eventType()) {
+                case USER_REGISTERED -> handleUserRegistered(event);
+                case USER_DELETED -> handleUserDeleted(event);
+                case PASSWORD_CHANGED -> handlePasswordChanged(event);
+                case ACCOUNT_LOCKED -> handleAccountLocked(event);
+                case ACCOUNT_DISABLED -> handleAccountDisabled(event);
+                case ACCOUNT_ENABLED -> handleAccountEnabled(event);
+                case SESSION_TERMINATED -> handleSessionTerminated(event);
+                default -> log.debug("No specific handler for event type: {}", event.eventType());
             }
         } catch (Exception e) {
-            log.error("❌ Failed to handle auth event {}: {}", event.getEventType(), e.getMessage(), e);
+            log.error("❌ Failed to handle auth event {}: {}", event.eventType(), e.getMessage(), e);
             throw e; // Re-throw to signal failure to sender
         }
     }
@@ -68,13 +55,13 @@ public class AuthEventHandler {
      * Create user in user-service from auth-service data
      */
     private void handleUserRegistered(AuthEventPayload event) {
-        String userId = event.getUserId();
+        String userId = event.userId();
 
         try {
             // Extract metadata
-            String username = (String) event.getMetadata().get("username");
-            String email = (String) event.getMetadata().get("email");
-            String name = (String) event.getMetadata().get("name");
+            String username = (String) event.metadata().get("username");
+            String email = (String) event.metadata().get("email");
+            String name = (String) event.metadata().get("name");
 
             log.info("📥 Processing USER_REGISTERED event for user: {} (ID: {})", username, userId);
 
@@ -87,12 +74,12 @@ public class AuthEventHandler {
 
             // Create user via UserService
             UserDtos.CreateUserRequest userRequest = new UserDtos.CreateUserRequest(
-                Long.parseLong(userId),  // id
-                name,                     // name
-                email,                    // email
-                username,                 // username
-                null,                     // avatarUrl
-                false                     // demoUser
+                    Long.parseLong(userId), // id
+                    name, // name
+                    email, // email
+                    username, // username
+                    null, // avatarUrl
+                    false // demoUser
             );
 
             UserDtos.UserResponse userResponse = UserService.toUserResponse(userService.create(userRequest));
@@ -111,32 +98,31 @@ public class AuthEventHandler {
      * Anonymize user data instead of hard delete to maintain referential integrity
      */
     private void handleUserDeleted(AuthEventPayload event) {
-        String userId = event.getUserId();
+        String userId = event.userId();
 
         userRepository.findById(Long.parseLong(userId)).ifPresentOrElse(
-            user -> {
-                // Anonymize user data (GDPR compliant)
-                user.setUsername("deleted_user_" + userId);
-                user.setEmail("deleted_" + userId + "@deleted.local");
-                user.setName("Deleted User");
-                user.setBio(null);
-                user.setAvatarUrl(null);
-                user.setWebsiteLink(null);
-                user.setPhoneNumber(null);
-                user.setDisplayName("Deleted User");
+                user -> {
+                    // Anonymize user data (GDPR compliant)
+                    user.setUsername("deleted_user_" + userId);
+                    user.setEmail("deleted_" + userId + "@deleted.local");
+                    user.setName("Deleted User");
+                    user.setBio(null);
+                    user.setAvatarUrl(null);
+                    user.setWebsiteLink(null);
+                    user.setPhoneNumber(null);
+                    user.setDisplayName("Deleted User");
 
-                userRepository.save(user);
-                log.info("✅ User {} data anonymized (GDPR compliance)", userId);
-            },
-            () -> log.warn("⚠️ User {} not found for deletion", userId)
-        );
+                    userRepository.save(user);
+                    log.info("✅ User {} data anonymized (GDPR compliance)", userId);
+                },
+                () -> log.warn("⚠️ User {} not found for deletion", userId));
     }
 
     /**
      * Handle password changed - could invalidate cached sessions if needed
      */
     private void handlePasswordChanged(AuthEventPayload event) {
-        String userId = event.getUserId();
+        String userId = event.userId();
         log.info("🔐 Password changed for user: {} - cached sessions should be invalidated", userId);
 
         // Mark user data as potentially stale
@@ -150,7 +136,7 @@ public class AuthEventHandler {
      * Handle account locked - mark in user data if needed
      */
     private void handleAccountLocked(AuthEventPayload event) {
-        String userId = event.getUserId();
+        String userId = event.userId();
 
         userRepository.findById(Long.parseLong(userId)).ifPresent(user -> {
             // User entity doesn't have active field
@@ -163,7 +149,7 @@ public class AuthEventHandler {
      * Handle account disabled - mark in user data if needed
      */
     private void handleAccountDisabled(AuthEventPayload event) {
-        String userId = event.getUserId();
+        String userId = event.userId();
 
         userRepository.findById(Long.parseLong(userId)).ifPresent(user -> {
             // User entity doesn't have active field
@@ -176,7 +162,7 @@ public class AuthEventHandler {
      * Handle account enabled - mark user as active
      */
     private void handleAccountEnabled(AuthEventPayload event) {
-        String userId = event.getUserId();
+        String userId = event.userId();
 
         userRepository.findById(Long.parseLong(userId)).ifPresent(user -> {
             // User entity doesn't have active field
@@ -189,9 +175,8 @@ public class AuthEventHandler {
      * Handle session terminated - invalidate cached data
      */
     private void handleSessionTerminated(AuthEventPayload event) {
-        String userId = event.getUserId();
+        String userId = event.userId();
         log.info("🚪 All sessions terminated for user: {}", userId);
         // Cache invalidation would happen here if implemented
     }
 }
-

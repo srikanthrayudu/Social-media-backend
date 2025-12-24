@@ -5,81 +5,21 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 /**
  * User DTO from user-service
  * Used for user validation and profile enrichment
+ * Modernized to Java 25 Record
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
-public class UserDTO {
-    private String id;
-    private String username;
-    private String name;
-    private String email;
-    private String profilePictureUrl;
-    private String bio;
-    private boolean active;
+public record UserDTO(
+        String id,
+        String username,
+        String name,
+        String email,
+        String profilePictureUrl,
+        String bio,
+        boolean active) {
+    // Canonical constructor handled by record
 
-    // Constructors
-    public UserDTO() {}
-
+    // Compatible constructor for partial data
     public UserDTO(String id, String username, String name) {
-        this.id = id;
-        this.username = username;
-        this.name = name;
-    }
-
-    // Getters and Setters
-    public String getId() {
-        return id;
-    }
-
-    public void setId(String id) {
-        this.id = id;
-    }
-
-    public String getUsername() {
-        return username;
-    }
-
-    public void setUsername(String username) {
-        this.username = username;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getProfilePictureUrl() {
-        return profilePictureUrl;
-    }
-
-    public void setProfilePictureUrl(String profilePictureUrl) {
-        this.profilePictureUrl = profilePictureUrl;
-    }
-
-    public String getBio() {
-        return bio;
-    }
-
-    public void setBio(String bio) {
-        this.bio = bio;
-    }
-
-    public boolean isActive() {
-        return active;
-    }
-
-    public void setActive(boolean active) {
-        this.active = active;
+        this(id, username, name, null, null, null, true);
     }
 }
-

@@ -36,7 +36,7 @@ public class WebhookController {
     private String userSyncWebhookSecret;
 
     public WebhookController(UserRepository userRepository,
-                            SocialGraphRepository socialGraphRepository) {
+            SocialGraphRepository socialGraphRepository) {
         this.userRepository = userRepository;
         this.socialGraphRepository = socialGraphRepository;
     }
@@ -53,7 +53,7 @@ public class WebhookController {
         if (!authWebhookSecret.equals(webhookSecret)) {
             log.warn("Invalid webhook secret for auth event");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(Map.of("error", "Invalid webhook secret"));
+                    .body(Map.of("error", "Invalid webhook secret"));
         }
 
         String eventType = (String) event.get("eventType");
@@ -63,21 +63,16 @@ public class WebhookController {
 
         try {
             switch (eventType) {
-                case "USER_REGISTERED":
-                    handleUserRegistered(userId, event);
-                    break;
-                case "USER_DELETED":
-                    handleUserDeleted(userId);
-                    break;
-                default:
-                    log.debug("Ignoring auth event type: {}", eventType);
+                case "USER_REGISTERED" -> handleUserRegistered(userId, event);
+                case "USER_DELETED" -> handleUserDeleted(userId);
+                default -> log.debug("Ignoring auth event type: {}", eventType);
             }
 
             return ResponseEntity.ok(Map.of("status", "processed"));
         } catch (Exception e) {
             log.error("Error processing auth event: {}", e.getMessage(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of("error", e.getMessage()));
+                    .body(Map.of("error", e.getMessage()));
         }
     }
 
@@ -93,7 +88,7 @@ public class WebhookController {
         if (!userSyncWebhookSecret.equals(webhookSecret)) {
             log.warn("Invalid webhook secret for user sync event");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(Map.of("error", "Invalid webhook secret"));
+                    .body(Map.of("error", "Invalid webhook secret"));
         }
 
         String eventType = (String) event.get("eventType");
@@ -103,25 +98,20 @@ public class WebhookController {
 
         try {
             switch (eventType) {
-                case "USER_CREATED":
-                    handleUserCreated(userId, event);
-                    break;
-                case "USER_DELETED":
-                    handleUserDeleted(userId);
-                    break;
-                case "USER_UPDATED":
+                case "USER_CREATED" -> handleUserCreated(userId, event);
+                case "USER_DELETED" -> handleUserDeleted(userId);
+                case "USER_UPDATED" -> {
                     // For profile updates, we don't need to do anything in social graph
                     log.debug("User profile updated for {}, no action needed", userId);
-                    break;
-                default:
-                    log.debug("Ignoring user sync event type: {}", eventType);
+                }
+                default -> log.debug("Ignoring user sync event type: {}", eventType);
             }
 
             return ResponseEntity.ok(Map.of("status", "processed"));
         } catch (Exception e) {
             log.error("Error processing user sync event: {}", e.getMessage(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(Map.of("error", e.getMessage()));
+                    .body(Map.of("error", e.getMessage()));
         }
     }
 
@@ -169,4 +159,3 @@ public class WebhookController {
         return ResponseEntity.ok(Map.of("status", "UP"));
     }
 }
-

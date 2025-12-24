@@ -7,10 +7,10 @@ import com.pm.authservice.repository.AppUserRepository;
 import com.pm.authservice.repository.LoginAttemptRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.pm.authservice.config.AuthProperties;
+import io.micrometer.observation.annotation.Observed;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -20,6 +20,7 @@ import java.time.temporal.ChronoUnit;
  * account lockout, and login attempt tracking
  */
 @Service
+@Observed(name = "account.security.service")
 public class AccountSecurityService {
 
     private static final Logger log = LoggerFactory.getLogger(AccountSecurityService.class);
@@ -28,22 +29,17 @@ public class AccountSecurityService {
     private final LoginAttemptRepository loginAttemptRepository;
     private final AuthEventWebhookService webhookService;
 
-    @Value("${auth.account.max-login-attempts:5}")
-    private int maxLoginAttempts;
-
-    @Value("${auth.account.lockout-duration-minutes:30}")
-    private int lockoutDurationMinutes;
-
-    @Value("${auth.audit.enabled:true}")
-    private boolean auditEnabled;
+    private final AuthProperties authProperties;
 
     public AccountSecurityService(
             AppUserRepository userRepository,
             LoginAttemptRepository loginAttemptRepository,
-            @Autowired(required = false) AuthEventWebhookService webhookService) {
+            AuthEventWebhookService webhookService,
+            AuthProperties authProperties) {
         this.userRepository = userRepository;
         this.loginAttemptRepository = loginAttemptRepository;
         this.webhookService = webhookService;
+        this.authProperties = authProperties;
     }
 
     /**
@@ -51,8 +47,8 @@ public class AccountSecurityService {
      */
     @Transactional
     public void recordLoginAttempt(String username, String ipAddress, String userAgent,
-                                   boolean successful, String failureReason) {
-        if (!auditEnabled) {
+            boolean successful, String failureReason) {
+        if (!authProperties.audit().enabled()) {
             return;
         }
 
@@ -132,9 +128,10 @@ public class AccountSecurityService {
             int attempts = user.getFailedLoginAttempts() + 1;
             user.setFailedLoginAttempts(attempts);
 
-            if (attempts >= maxLoginAttempts) {
+            if (attempts >= authProperties.account().maxLoginAttempts()) {
                 user.setAccountLocked(true);
-                user.setLockedUntil(Instant.now().plus(lockoutDurationMinutes, ChronoUnit.MINUTES));
+                user.setLockedUntil(
+                        Instant.now().plus(authProperties.account().lockoutDurationMinutes(), ChronoUnit.MINUTES));
                 log.warn("Account locked for user '{}' after {} failed attempts", username, attempts);
 
                 // ✅ NEW: Notify other services of account lockout
@@ -193,4 +190,3 @@ public class AccountSecurityService {
         loginAttemptRepository.deleteByCreatedAtBefore(cutoff);
     }
 }
-

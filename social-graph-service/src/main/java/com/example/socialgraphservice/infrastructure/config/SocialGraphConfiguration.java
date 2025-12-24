@@ -7,7 +7,7 @@ import com.example.socialgraphservice.domain.service.MutualConnectionsService;
 import com.example.socialgraphservice.infrastructure.integration.client.FeedServiceClient;
 import com.example.socialgraphservice.infrastructure.persistence.InMemorySocialGraphRepository;
 import com.example.socialgraphservice.infrastructure.persistence.InMemoryUserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.annotation.Nullable;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -74,7 +74,7 @@ public class SocialGraphConfiguration {
     public FollowUserUseCase followUserUseCase(
             UserRepository userRepository,
             SocialGraphRepository socialGraphRepository,
-            @Autowired(required = false) FeedServiceClient feedServiceClient) {
+            @Nullable FeedServiceClient feedServiceClient) {
         return new FollowUserUseCase(userRepository, socialGraphRepository, feedServiceClient);
     }
 
@@ -85,7 +85,7 @@ public class SocialGraphConfiguration {
     public UnfollowUserUseCase unfollowUserUseCase(
             UserRepository userRepository,
             SocialGraphRepository socialGraphRepository,
-            @Autowired(required = false) FeedServiceClient feedServiceClient) {
+            @Nullable FeedServiceClient feedServiceClient) {
         return new UnfollowUserUseCase(userRepository, socialGraphRepository, feedServiceClient);
     }
 
@@ -118,4 +118,3 @@ public class SocialGraphConfiguration {
         return new GetMutualConnectionsUseCase(mutualConnectionsService);
     }
 }
-

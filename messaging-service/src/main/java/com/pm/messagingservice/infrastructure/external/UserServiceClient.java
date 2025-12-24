@@ -1,35 +1,27 @@
 package com.pm.messagingservice.infrastructure.external;
 
+import io.micrometer.observation.annotation.Observed;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestTemplate;
 
 import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Client for communicating with the User Service
- * Handles user validation and profile fetching
+ * Client for communicating with the User Service.
+ * Uses Spring HTTP Interface (UserServiceHttpClient) instead of direct RestClient calls.
  */
 @Component
+@Observed(name = "messaging.user.service.client")
 public class UserServiceClient {
 
     private static final Logger log = LoggerFactory.getLogger(UserServiceClient.class);
 
-    private final RestTemplate restTemplate;
-    private final String userServiceUrl;
+    private final UserServiceHttpClient httpClient;
 
-    public UserServiceClient(
-            RestTemplate restTemplate,
-            @Value("${services.user-service.url:http://user-service:8081}") String userServiceUrl) {
-        this.restTemplate = restTemplate;
-        this.userServiceUrl = userServiceUrl;
+    public UserServiceClient(UserServiceHttpClient httpClient) {
+        this.httpClient = httpClient;
     }
 
     /**
@@ -37,11 +29,10 @@ public class UserServiceClient {
      */
     public Optional<UserDTO> getUser(String userId) {
         try {
-            String url = userServiceUrl + "/users/" + userId;
-            UserDTO user = restTemplate.getForObject(url, UserDTO.class);
+            UserDTO user = httpClient.getUser(userId);
             log.debug("✅ Fetched user: {}", userId);
             return Optional.ofNullable(user);
-        } catch (RestClientException e) {
+        } catch (Exception e) {
             log.warn("❌ User not found or service unavailable: {} - {}", userId, e.getMessage());
             return Optional.empty();
         }
@@ -53,12 +44,11 @@ public class UserServiceClient {
     public boolean userExists(String userId) {
         try {
             // Try the exists endpoint first (if available)
-            String url = userServiceUrl + "/users/" + userId + "/exists";
-            Boolean exists = restTemplate.getForObject(url, Boolean.class);
+            Boolean exists = httpClient.userExists(userId);
             if (exists != null) {
                 return exists;
             }
-        } catch (RestClientException e) {
+        } catch (Exception e) {
             log.debug("Exists endpoint not available, falling back to full fetch");
         }
 
@@ -76,19 +66,14 @@ public class UserServiceClient {
 
         // Try batch endpoint first
         try {
-            String url = userServiceUrl + "/users/batch?ids=" + String.join(",", userIds);
-            ResponseEntity<List<UserDTO>> response = restTemplate.exchange(
-                    url,
-                    HttpMethod.GET,
-                    null,
-                    new ParameterizedTypeReference<List<UserDTO>>() {}
-            );
+            String ids = String.join(",", userIds);
+            List<UserDTO> users = httpClient.getUsersBatch(ids);
 
-            if (response.getBody() != null) {
-                return response.getBody().stream()
-                        .collect(Collectors.toMap(UserDTO::getId, user -> user));
+            if (users != null) {
+                return users.stream()
+                        .collect(Collectors.toMap(UserDTO::id, user -> user));
             }
-        } catch (RestClientException e) {
+        } catch (Exception e) {
             log.debug("Batch endpoint not available, fetching users individually");
         }
 
@@ -106,16 +91,9 @@ public class UserServiceClient {
      */
     public List<UserDTO> searchUsers(String query, int limit) {
         try {
-            String url = userServiceUrl + "/users/search?q=" + query + "&limit=" + limit;
-            ResponseEntity<List<UserDTO>> response = restTemplate.exchange(
-                    url,
-                    HttpMethod.GET,
-                    null,
-                    new ParameterizedTypeReference<List<UserDTO>>() {}
-            );
-
-            return response.getBody() != null ? response.getBody() : Collections.emptyList();
-        } catch (RestClientException e) {
+            List<UserDTO> users = httpClient.searchUsers(query, limit);
+            return users != null ? users : Collections.emptyList();
+        } catch (Exception e) {
             log.warn("Failed to search users: {}", e.getMessage());
             return Collections.emptyList();
         }
@@ -137,4 +115,3 @@ public class UserServiceClient {
                 .collect(Collectors.toList());
     }
 }
-

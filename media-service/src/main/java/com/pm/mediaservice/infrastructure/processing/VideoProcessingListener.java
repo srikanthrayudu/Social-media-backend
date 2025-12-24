@@ -32,7 +32,7 @@ public class VideoProcessingListener {
 
         try {
             // Simulate video processing
-            log.info("Starting video processing for reelId: {}", message.getReelId());
+            log.info("Starting video processing for reelId: {}", message.reelId());
 
             // TODO: Implement actual video processing logic
             // - FFmpeg transcoding
@@ -42,17 +42,16 @@ public class VideoProcessingListener {
 
             Thread.sleep(2000); // Simulate processing time
 
-            log.info("Completed video processing for reelId: {}", message.getReelId());
+            log.info("Completed video processing for reelId: {}", message.reelId());
 
             // TODO: Publish media processed event
 
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            log.error("Video processing interrupted for reelId: {}", message.getReelId(), e);
+            log.error("Video processing interrupted for reelId: {}", message.reelId(), e);
         } catch (Exception e) {
-            log.error("Failed to process video for reelId: {}", message.getReelId(), e);
+            log.error("Failed to process video for reelId: {}", message.reelId(), e);
             // TODO: Publish failure event or push to DLQ
         }
     }
 }
-

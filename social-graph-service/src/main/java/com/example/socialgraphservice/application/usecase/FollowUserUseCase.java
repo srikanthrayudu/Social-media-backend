@@ -6,6 +6,8 @@ import com.example.socialgraphservice.domain.model.UserId;
 import com.example.socialgraphservice.domain.repository.SocialGraphRepository;
 import com.example.socialgraphservice.domain.repository.UserRepository;
 import com.example.socialgraphservice.infrastructure.integration.client.FeedServiceClient;
+import io.micrometer.observation.annotation.Observed;
+import org.springframework.stereotype.Component;
 
 /**
  * Use Case: Follow a user
@@ -24,6 +26,8 @@ import com.example.socialgraphservice.infrastructure.integration.client.FeedServ
  * 4. Keep User aggregate and Graph in sync
  * 5. Notify Feed Service for feed personalization
  */
+@Component
+@Observed(name = "follow.user.usecase")
 public class FollowUserUseCase {
 
     private final UserRepository userRepository;
@@ -31,8 +35,8 @@ public class FollowUserUseCase {
     private final FeedServiceClient feedServiceClient;
 
     public FollowUserUseCase(UserRepository userRepository,
-                            SocialGraphRepository socialGraphRepository,
-                            FeedServiceClient feedServiceClient) {
+            SocialGraphRepository socialGraphRepository,
+            FeedServiceClient feedServiceClient) {
         if (userRepository == null || socialGraphRepository == null) {
             throw new IllegalArgumentException("Repositories cannot be null");
         }
@@ -47,7 +51,8 @@ public class FollowUserUseCase {
      * @param followerId The user who wants to follow
      * @param followeeId The user to be followed
      * @throws IllegalArgumentException if user IDs are invalid
-     * @throws IllegalStateException if business rules are violated (e.g., blocked user)
+     * @throws IllegalStateException    if business rules are violated (e.g.,
+     *                                  blocked user)
      */
     public void execute(UserId followerId, UserId followeeId) {
         // Validation
@@ -61,12 +66,13 @@ public class FollowUserUseCase {
             throw new IllegalArgumentException("A user cannot follow themselves");
         }
 
-        // Ensure both users exist (or create them if needed - depending on business rules)
+        // Ensure both users exist (or create them if needed - depending on business
+        // rules)
         User follower = userRepository.findById(followerId)
-            .orElseGet(() -> {
-                User newUser = User.create(followerId);
-                return userRepository.save(newUser);
-            });
+                .orElseGet(() -> {
+                    User newUser = User.create(followerId);
+                    return userRepository.save(newUser);
+                });
 
         // Ensure followee exists (at least as a node in the graph)
         if (!userRepository.exists(followeeId)) {
@@ -85,9 +91,8 @@ public class FollowUserUseCase {
         if (feedServiceClient != null) {
             try {
                 feedServiceClient.notifyUserFollowed(
-                    followerId.getValue(),
-                    followeeId.getValue()
-                );
+                        followerId.value(),
+                        followeeId.value());
             } catch (Exception e) {
                 // Log but don't fail the operation
                 // Feed notification is non-critical
@@ -95,4 +100,3 @@ public class FollowUserUseCase {
         }
     }
 }
-

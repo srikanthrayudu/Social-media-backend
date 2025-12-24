@@ -1,5 +1,6 @@
 package com.pm.apigateway.security;
 
+import com.pm.apigateway.config.GatewayProperties;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.JwtException;
@@ -10,7 +11,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -28,8 +28,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final SecretKey key;
 
-    public JwtAuthFilter(@Value("${security.jwt.secret}") String secret) {
-        this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    public JwtAuthFilter(GatewayProperties gatewayProperties) {
+        this.key = Keys.hmacShaKeyFor(gatewayProperties.jwt().secret().getBytes(StandardCharsets.UTF_8));
     }
 
     @Override
@@ -39,12 +39,16 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (StringUtils.hasText(auth) && auth.startsWith("Bearer ")) {
             String token = auth.substring(7);
             try {
-                Jws<Claims> jws = Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token);
-                Claims claims = jws.getBody();
+                Jws<Claims> jws = Jwts.parser()
+                        .verifyWith(key)
+                        .build()
+                        .parseSignedClaims(token);
+                Claims claims = jws.getPayload();
 
                 String subject = claims.getSubject();
                 if (StringUtils.hasText(subject)) {
-                    Authentication authentication = new UsernamePasswordAuthenticationToken(subject, null, Collections.emptyList());
+                    Authentication authentication = new UsernamePasswordAuthenticationToken(subject, null,
+                            Collections.emptyList());
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 }
 
@@ -71,7 +75,8 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                         public java.util.Enumeration<String> getHeaderNames() {
                             java.util.List<String> names = java.util.Collections.list(super.getHeaderNames());
                             boolean present = names.stream().anyMatch(n -> "X-User-Id".equalsIgnoreCase(n));
-                            if (!present) names.add("X-User-Id");
+                            if (!present)
+                                names.add("X-User-Id");
                             return java.util.Collections.enumeration(names);
                         }
                     };
@@ -88,12 +93,15 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private String resolveUserIdForHeader(Claims claims) {
         Object userId = claims.get("userId");
-        if (userId == null) userId = claims.get("uid");
-        if (userId == null) userId = claims.get("id");
+        if (userId == null)
+            userId = claims.get("uid");
+        if (userId == null)
+            userId = claims.get("id");
 
         if (userId != null) {
             String s = String.valueOf(userId).trim();
-            if (!s.isEmpty()) return s;
+            if (!s.isEmpty())
+                return s;
         }
 
         String subject = claims.getSubject();

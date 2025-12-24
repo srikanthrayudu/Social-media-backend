@@ -6,6 +6,8 @@ import com.example.socialgraphservice.domain.model.UserId;
 import com.example.socialgraphservice.domain.repository.SocialGraphRepository;
 import com.example.socialgraphservice.domain.repository.UserRepository;
 import com.example.socialgraphservice.infrastructure.integration.client.FeedServiceClient;
+import io.micrometer.observation.annotation.Observed;
+import org.springframework.stereotype.Component;
 
 /**
  * Use Case: Unfollow a user
@@ -15,6 +17,8 @@ import com.example.socialgraphservice.infrastructure.integration.client.FeedServ
  * - Keep aggregate and graph in sync
  * - Notify Feed Service
  */
+@Component
+@Observed(name = "unfollow.user.usecase")
 public class UnfollowUserUseCase {
 
     private final UserRepository userRepository;
@@ -22,8 +26,8 @@ public class UnfollowUserUseCase {
     private final FeedServiceClient feedServiceClient;
 
     public UnfollowUserUseCase(UserRepository userRepository,
-                              SocialGraphRepository socialGraphRepository,
-                              FeedServiceClient feedServiceClient) {
+            SocialGraphRepository socialGraphRepository,
+            FeedServiceClient feedServiceClient) {
         if (userRepository == null || socialGraphRepository == null) {
             throw new IllegalArgumentException("Repositories cannot be null");
         }
@@ -61,13 +65,11 @@ public class UnfollowUserUseCase {
         if (feedServiceClient != null) {
             try {
                 feedServiceClient.notifyUserUnfollowed(
-                    followerId.getValue(),
-                    followeeId.getValue()
-                );
+                        followerId.value(),
+                        followeeId.value());
             } catch (Exception e) {
                 // Log but don't fail
             }
         }
     }
 }
-

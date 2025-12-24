@@ -11,6 +11,7 @@ import com.pm.mediaservice.domain.service.ReelDomainService;
 import com.pm.mediaservice.infrastructure.exception.NotFoundException;
 import com.pm.mediaservice.infrastructure.storage.IStorageService;
 import com.pm.mediaservice.infrastructure.storage.IThumbnailService;
+import io.micrometer.observation.annotation.Observed;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.cache.annotation.CacheEvict;
@@ -34,6 +35,7 @@ import java.util.stream.Collectors;
  * This is the main entry point for business operations
  */
 @Service
+@Observed(name = "reel.application.service")
 public class ReelApplicationService {
 
     private static final Logger log = LoggerFactory.getLogger(ReelApplicationService.class);
@@ -44,9 +46,9 @@ public class ReelApplicationService {
     private final IThumbnailService thumbnailService;
 
     public ReelApplicationService(IReelRepository reelRepository,
-                                  ReelDomainService domainService,
-                                  IStorageService storageService,
-                                  IThumbnailService thumbnailService) {
+            ReelDomainService domainService,
+            IStorageService storageService,
+            IThumbnailService thumbnailService) {
         this.reelRepository = reelRepository;
         this.domainService = domainService;
         this.storageService = storageService;
@@ -76,15 +78,13 @@ public class ReelApplicationService {
                     categoryBoxes,
                     command.language(),
                     command.visibility(),
-                    command.location()
-            );
+                    command.location());
 
             reel = reelRepository.save(reel);
 
-            String originalName = file.getOriginalFilename() != null ?
-                    file.getOriginalFilename() : "video.mp4";
-            String contentType = file.getContentType() != null ?
-                    file.getContentType() : MediaType.APPLICATION_OCTET_STREAM_VALUE;
+            String originalName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "video.mp4";
+            String contentType = file.getContentType() != null ? file.getContentType()
+                    : MediaType.APPLICATION_OCTET_STREAM_VALUE;
 
             Path tmpVideo = Files.createTempFile("upload-", "-" + originalName);
             file.transferTo(tmpVideo);
@@ -105,8 +105,10 @@ public class ReelApplicationService {
             reel.markAsReady(mediaUrl, thumbUrl, duration);
             reel = reelRepository.save(reel);
 
-            Files.deleteIfExists(tmpVideo);
-            Files.deleteIfExists(thumb);
+            if (tmpVideo != null)
+                Files.deleteIfExists(tmpVideo);
+            if (thumb != null)
+                Files.deleteIfExists(thumb);
 
             return ReelApplicationMapper.toResponse(reel);
         } catch (Exception ex) {
@@ -117,13 +119,14 @@ public class ReelApplicationService {
 
     /**
      * Use Case: Create reel with metadata only - reuse existing video URLs
-     * This saves storage by allowing multiple reels to reference the same video file in MinIO
+     * This saves storage by allowing multiple reels to reference the same video
+     * file in MinIO
      */
     @Transactional
     public ReelResponse createReelMetadataOnly(UploadReelCommand command,
-                                                String mediaUrl,
-                                                String thumbnailUrl,
-                                                Long durationSeconds) {
+            String mediaUrl,
+            String thumbnailUrl,
+            Long durationSeconds) {
         log.info("✨ Creating metadata-only reel: title={}, mediaUrl={}", command.title(), mediaUrl);
 
         List<String> hashtags = normalizeList(command.hashtags());
@@ -139,8 +142,7 @@ public class ReelApplicationService {
                 categoryBoxes,
                 command.language(),
                 command.visibility(),
-                command.location()
-        );
+                command.location());
 
         reel = reelRepository.save(reel);
 
@@ -240,8 +242,8 @@ public class ReelApplicationService {
                     String hashtags = String.join(" ", reel.getHashtags()).toLowerCase();
 
                     return title.contains(query.toLowerCase()) ||
-                           desc.contains(query.toLowerCase()) ||
-                           hashtags.contains(query.toLowerCase());
+                            desc.contains(query.toLowerCase()) ||
+                            hashtags.contains(query.toLowerCase());
                 })
                 .map(ReelApplicationMapper::toResponse)
                 .collect(Collectors.toList());
@@ -286,8 +288,7 @@ public class ReelApplicationService {
 
         // Calculate engagement rate
         long totalInteractions = reel.getLikes() + reel.getShares();
-        double engagementRate = reel.getViews() > 0 ?
-                (double) totalInteractions / reel.getViews() * 100 : 0;
+        double engagementRate = reel.getViews() > 0 ? (double) totalInteractions / reel.getViews() * 100 : 0;
         analytics.put("engagementRate", String.format("%.2f%%", engagementRate));
 
         return analytics;
@@ -309,9 +310,9 @@ public class ReelApplicationService {
 
         for (int i = 0; i < n; i++) {
             String category = cats[rnd.nextInt(cats.length)];
-            String[] languages = new String[]{"en", "es", "fr", "de", "hi", "ja"};
-            String[] visibilities = new String[]{"PUBLIC", "PRIVATE", "UNLISTED"};
-            String[] locations = new String[]{"New York", "Los Angeles", "London", "Tokyo", "Mumbai", "Paris"};
+            String[] languages = new String[] { "en", "es", "fr", "de", "hi", "ja" };
+            String[] visibilities = new String[] { "PUBLIC", "PRIVATE", "UNLISTED" };
+            String[] locations = new String[] { "New York", "Los Angeles", "London", "Tokyo", "Mumbai", "Paris" };
 
             ReelAggregate reel = ReelAggregate.createNew(
                     "demo",
@@ -322,8 +323,7 @@ public class ReelApplicationService {
                     List.of(category),
                     languages[rnd.nextInt(languages.length)],
                     visibilities[rnd.nextInt(visibilities.length)],
-                    locations[rnd.nextInt(locations.length)]
-            );
+                    locations[rnd.nextInt(locations.length)]);
 
             // Simulate ready state with fake URLs
             String fakeMediaUrl = "https://cdn.example.com/reels/" + rnd.nextInt(1, 1_000_000) + ".mp4";
@@ -341,14 +341,16 @@ public class ReelApplicationService {
     }
 
     private static List<String> normalizeList(List<String> values) {
-        if (values == null) return new ArrayList<>();
+        if (values == null)
+            return new ArrayList<>();
 
         // Handle comma-separated values
         if (values.size() == 1 && values.get(0) != null && values.get(0).contains(",")) {
             String[] parts = values.get(0).split("\\s*,\\s*");
             List<String> out = new ArrayList<>();
             for (String p : parts) {
-                if (!p.isBlank()) out.add(p.trim());
+                if (!p.isBlank())
+                    out.add(p.trim());
             }
             return out;
         }

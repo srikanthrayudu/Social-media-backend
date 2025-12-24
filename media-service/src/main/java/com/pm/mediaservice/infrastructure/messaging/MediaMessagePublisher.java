@@ -25,17 +25,19 @@ public class MediaMessagePublisher {
     /**
      * Publish video processing message to queue
      */
+    /**
+     * Publish video processing message to queue
+     */
     public void publishVideoProcessingMessage(VideoProcessingMessage message) {
         try {
-            log.info("Publishing video processing message for reelId: {}", message.getReelId());
+            log.info("Publishing video processing message for reelId: {}", message.reelId());
             rabbitTemplate.convertAndSend(
                     RabbitMQConfig.MEDIA_EXCHANGE,
                     RabbitMQConfig.VIDEO_PROCESSING_ROUTING_KEY,
-                    message
-            );
-            log.info("Successfully published video processing message for reelId: {}", message.getReelId());
+                    message);
+            log.info("Successfully published video processing message for reelId: {}", message.reelId());
         } catch (Exception e) {
-            log.error("Failed to publish video processing message for reelId: {}", message.getReelId(), e);
+            log.error("Failed to publish video processing message for reelId: {}", message.reelId(), e);
             throw new RuntimeException("Failed to publish video processing message", e);
         }
     }
@@ -45,15 +47,14 @@ public class MediaMessagePublisher {
      */
     public void publishThumbnailGenerationMessage(VideoProcessingMessage message) {
         try {
-            log.info("Publishing thumbnail generation message for reelId: {}", message.getReelId());
+            log.info("Publishing thumbnail generation message for reelId: {}", message.reelId());
             rabbitTemplate.convertAndSend(
                     RabbitMQConfig.MEDIA_EXCHANGE,
                     RabbitMQConfig.THUMBNAIL_ROUTING_KEY,
-                    message
-            );
-            log.info("Successfully published thumbnail generation message for reelId: {}", message.getReelId());
+                    message);
+            log.info("Successfully published thumbnail generation message for reelId: {}", message.reelId());
         } catch (Exception e) {
-            log.error("Failed to publish thumbnail generation message for reelId: {}", message.getReelId(), e);
+            log.error("Failed to publish thumbnail generation message for reelId: {}", message.reelId(), e);
             throw new RuntimeException("Failed to publish thumbnail generation message", e);
         }
     }
@@ -64,18 +65,16 @@ public class MediaMessagePublisher {
     public void publishMediaProcessedEvent(MediaProcessedMessage message) {
         try {
             log.info("Publishing media processed event for reelId: {} with status: {}",
-                    message.getReelId(), message.getStatus());
+                    message.reelId(), message.status());
             rabbitTemplate.convertAndSend(
                     RabbitMQConfig.MEDIA_EXCHANGE,
                     RabbitMQConfig.MEDIA_PROCESSED_ROUTING_KEY,
-                    message
-            );
-            log.info("Successfully published media processed event for reelId: {}", message.getReelId());
+                    message);
+            log.info("Successfully published media processed event for reelId: {}", message.reelId());
         } catch (Exception e) {
-            log.error("Failed to publish media processed event for reelId: {}", message.getReelId(), e);
+            log.error("Failed to publish media processed event for reelId: {}", message.reelId(), e);
             // Don't throw exception here - processing already completed
             // Just log the error
         }
     }
 }
-

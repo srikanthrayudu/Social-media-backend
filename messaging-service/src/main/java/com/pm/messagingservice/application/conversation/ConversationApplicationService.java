@@ -23,24 +23,24 @@ public class ConversationApplicationService {
     private final ConversationDomainService conversationDomainService;
 
     public ConversationApplicationService(ConversationRepository conversationRepository,
-                                         ConversationDomainService conversationDomainService) {
+            ConversationDomainService conversationDomainService) {
         this.conversationRepository = conversationRepository;
         this.conversationDomainService = conversationDomainService;
     }
 
     public ConversationDTO createConversation(CreateConversationCommand command) {
-        log.info("Creating conversation: type={}, creator={}", command.getType(), command.getCreatorId());
+        log.info("Creating conversation: type={}, creator={}", command.type(), command.creatorId());
 
-        ParticipantId creator = ParticipantId.of(command.getCreatorId());
+        ParticipantId creator = ParticipantId.of(command.creatorId());
 
         Conversation conversation;
 
-        if (command.getType() == ConversationType.ONE_TO_ONE) {
-            if (command.getParticipantIds().size() != 1) {
+        if (command.type() == ConversationType.ONE_TO_ONE) {
+            if (command.participantIds().size() != 1) {
                 throw new IllegalArgumentException("One-to-one conversation must have exactly 1 other participant");
             }
 
-            ParticipantId otherParticipant = ParticipantId.of(command.getParticipantIds().get(0));
+            ParticipantId otherParticipant = ParticipantId.of(command.participantIds().get(0));
 
             // Check if conversation already exists
             var existing = conversationRepository.findOneToOneConversation(creator, otherParticipant);
@@ -52,12 +52,12 @@ public class ConversationApplicationService {
             conversation = Conversation.createOneToOne(creator, otherParticipant);
         } else {
             // GROUP conversation
-            List<ParticipantId> participants = command.getParticipantIds().stream()
+            List<ParticipantId> participants = command.participantIds().stream()
                     .map(ParticipantId::of)
                     .collect(Collectors.toList());
 
-            ConversationName name = ConversationName.of(command.getName());
-            conversation = Conversation.createGroup(creator, participants, name, command.getAvatarUrl());
+            ConversationName name = ConversationName.of(command.name());
+            conversation = Conversation.createGroup(creator, participants, name, command.avatarUrl());
         }
 
         Conversation saved = conversationRepository.save(conversation);
@@ -137,4 +137,3 @@ public class ConversationApplicationService {
         log.info("Conversation deleted successfully");
     }
 }
-

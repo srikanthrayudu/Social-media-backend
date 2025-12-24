@@ -22,11 +22,10 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleNotFoundException(NotFoundException ex) {
         log.warn("Resource not found: {}", ex.getMessage());
         ErrorResponse error = new ErrorResponse(
-            HttpStatus.NOT_FOUND.value(),
-            "Resource Not Found",
-            ex.getMessage(),
-            Instant.now()
-        );
+                HttpStatus.NOT_FOUND.value(),
+                "Resource Not Found",
+                ex.getMessage(),
+                Instant.now());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 
@@ -34,11 +33,10 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleIllegalArgumentException(IllegalArgumentException ex) {
         log.warn("Invalid argument: {}", ex.getMessage());
         ErrorResponse error = new ErrorResponse(
-            HttpStatus.BAD_REQUEST.value(),
-            "Invalid Request",
-            ex.getMessage(),
-            Instant.now()
-        );
+                HttpStatus.BAD_REQUEST.value(),
+                "Invalid Request",
+                ex.getMessage(),
+                Instant.now());
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }
 
@@ -46,12 +44,11 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleMaxUploadSizeExceededException(MaxUploadSizeExceededException ex) {
         log.warn("File size exceeded: {}", ex.getMessage());
         ErrorResponse error = new ErrorResponse(
-            HttpStatus.PAYLOAD_TOO_LARGE.value(),
-            "File Too Large",
-            "Maximum upload size exceeded. Please upload a smaller file.",
-            Instant.now()
-        );
-        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(error);
+                HttpStatus.CONTENT_TOO_LARGE.value(),
+                "File Too Large",
+                "Maximum upload size exceeded. Please upload a smaller file.",
+                Instant.now());
+        return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE).body(error);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -62,9 +59,8 @@ public class GlobalExceptionHandler {
         errors.put("error", "Validation Failed");
 
         Map<String, String> fieldErrors = new HashMap<>();
-        ex.getBindingResult().getFieldErrors().forEach(error ->
-            fieldErrors.put(error.getField(), error.getDefaultMessage())
-        );
+        ex.getBindingResult().getFieldErrors()
+                .forEach(error -> fieldErrors.put(error.getField(), error.getDefaultMessage()));
         errors.put("fieldErrors", fieldErrors);
 
         log.warn("Validation failed: {}", fieldErrors);
@@ -75,11 +71,10 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleStorageException(StorageException ex) {
         log.error("Storage error: {}", ex.getMessage(), ex);
         ErrorResponse error = new ErrorResponse(
-            HttpStatus.INTERNAL_SERVER_ERROR.value(),
-            "Storage Error",
-            "Failed to process file storage operation",
-            Instant.now()
-        );
+                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                "Storage Error",
+                "Failed to process file storage operation",
+                Instant.now());
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
     }
 
@@ -87,20 +82,18 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleGenericException(Exception ex) {
         log.error("Unexpected error: {}", ex.getMessage(), ex);
         ErrorResponse error = new ErrorResponse(
-            HttpStatus.INTERNAL_SERVER_ERROR.value(),
-            "Internal Server Error",
-            "An unexpected error occurred. Please try again later.",
-            Instant.now()
-        );
+                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                "Internal Server Error",
+                "An unexpected error occurred. Please try again later.",
+                Instant.now());
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
     }
 
     // Error Response DTO
     public record ErrorResponse(
-        int status,
-        String error,
-        String message,
-        Instant timestamp
-    ) {}
+            int status,
+            String error,
+            String message,
+            Instant timestamp) {
+    }
 }
-

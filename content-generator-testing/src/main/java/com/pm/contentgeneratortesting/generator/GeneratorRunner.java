@@ -29,7 +29,7 @@ public class GeneratorRunner implements CommandLineRunner {
     private final AuthServiceClient authClient;
 
     public GeneratorRunner(ContentGenProperties props, RandomReelGenerator generator,
-                          MediaServiceClient client, AuthServiceClient authClient) {
+            MediaServiceClient client, AuthServiceClient authClient) {
         this.props = props;
         this.generator = generator;
         this.client = client;
@@ -39,45 +39,47 @@ public class GeneratorRunner implements CommandLineRunner {
     @Override
     public void run(String... args) throws Exception {
         log.info("Content generator starting: count={}, concurrent={}, delay={}ms -> {}",
-                props.getCount(), props.getConcurrent(), props.getDelayMillis(), props.fullUploadUrl());
+                props.count(), props.concurrent(), props.delayMillis(), props.fullUploadUrl());
 
         // Check if reuse video URL mode is enabled
-        if (props.isReuseVideoUrl()) {
-            if (props.getSharedMediaUrl() == null || props.getSharedMediaUrl().isBlank()) {
+        if (props.reuseVideoUrl()) {
+            if (props.sharedMediaUrl() == null || props.sharedMediaUrl().isBlank()) {
                 log.error("❌ Reuse video URL mode enabled but sharedMediaUrl not configured!");
                 log.error("Please set: contentgen.shared-media-url=<your-minio-url>");
                 return;
             }
             log.info("🎥 REUSE VIDEO URL MODE ENABLED");
-            log.info("   Shared video: {}", props.getSharedMediaUrl());
-            log.info("   Shared thumbnail: {}", props.getSharedThumbnailUrl());
-            log.info("   Duration: {}s", props.getSharedDurationSeconds());
-            log.info("   All {} reels will reference the same video file", props.getCount());
+            log.info("   Shared video: {}", props.sharedMediaUrl());
+            log.info("   Shared thumbnail: {}", props.sharedThumbnailUrl());
+            log.info("   Duration: {}s", props.sharedDurationSeconds());
+            log.info("   All {} reels will reference the same video file", props.count());
         }
 
-        // Authenticate and get creator ID
+        // Authenticate and get creator ID and dynamic JWT token
         String actualCreatorId = null;
+        String dynamicJwtToken = null;
 
-        if (props.isUseGateway()) {
-            log.info("Using API Gateway: {}", props.getGatewayBaseUrl());
+        if (props.useGateway()) {
+            log.info("Using API Gateway: {}", props.gatewayBaseUrl());
 
             // Authenticate with auth-service first
-            if (props.isAuthenticateFirst() && (props.getJwtToken() == null || props.getJwtToken().isBlank())) {
+            if (props.authenticateFirst() && (props.jwtToken() == null || props.jwtToken().isBlank())) {
                 log.info("Authenticating with auth-service...");
                 try {
-                    log.info("Logging in with credentials: username={}", props.getAuthUsername());
-                    var authResponse = authClient.login(props.getAuthUsername(), props.getAuthPassword());
+                    log.info("Logging in with credentials: username={}", props.authUsername());
+                    var authResponse = authClient.login(props.authUsername(), props.authPassword());
 
-                    // Set the token for use in uploads
-                    props.setJwtToken(authResponse.token());
+                    // Store the token locally for use in uploads
+                    dynamicJwtToken = authResponse.token();
 
                     // Use the authenticated user's ID as creatorId
                     if (authResponse.userId() != null) {
                         actualCreatorId = String.valueOf(authResponse.userId());
-                        log.info("✅ Authentication successful! JWT token obtained. Using creatorId: {}", actualCreatorId);
+                        log.info("✅ Authentication successful! JWT token obtained. Using creatorId: {}",
+                                actualCreatorId);
                     } else {
                         // Fallback: use username as creatorId
-                        actualCreatorId = props.getAuthUsername();
+                        actualCreatorId = props.authUsername();
                         log.info("✅ Authentication successful! JWT token obtained.");
                         log.warn("⚠️  User ID not in auth response. Using username as creatorId: {}", actualCreatorId);
                     }
@@ -85,35 +87,38 @@ public class GeneratorRunner implements CommandLineRunner {
                     log.error("❌ Authentication failed: {}", e.getMessage());
 
                     // Check if we have fallback API key
-                    if (props.getApiKey() != null && !props.getApiKey().isBlank()) {
+                    if (props.apiKey() != null && !props.apiKey().isBlank()) {
                         log.warn("⚠️  Will fallback to API key authentication for testing");
                     } else {
                         log.error("No API key configured either. Uploads will likely fail!");
                     }
                 }
-            } else if (props.getJwtToken() != null && !props.getJwtToken().isBlank()) {
+            } else if (props.jwtToken() != null && !props.jwtToken().isBlank()) {
                 log.info("Using pre-configured JWT token");
-            } else if (props.getApiKey() != null && !props.getApiKey().isBlank()) {
+            } else if (props.apiKey() != null && !props.apiKey().isBlank()) {
                 log.info("Using API key authentication (testing mode)");
             }
         } else {
-            log.info("Directly calling media-service: {}", props.getBaseUrl());
+            log.info("Directly calling media-service: {}", props.baseUrl());
         }
 
+        final String finalToken = dynamicJwtToken;
+
         // If seed-by-category is configured, run that mode
-        if (props.getSeedCountPerCategory() > 0 && props.getSeedCategories() != null && !props.getSeedCategories().isBlank()) {
-            List<String> categories = Arrays.stream(props.getSeedCategories().split(","))
+        if (props.seedCountPerCategory() > 0 && props.seedCategories() != null
+                && !props.seedCategories().isBlank()) {
+            List<String> categories = Arrays.stream(props.seedCategories().split(","))
                     .map(String::trim)
                     .filter(s -> !s.isBlank())
                     .collect(Collectors.toList());
-            int perCat = props.getSeedCountPerCategory();
+            int perCat = props.seedCountPerCategory();
             log.info("Seed-by-category mode: {} categories, {} per category", categories.size(), perCat);
 
             // Preload sample file bytes once if provided
             byte[] sampleBytes = null;
             String sampleFilename = null;
-            if (props.getSampleFile() != null && !props.getSampleFile().isBlank()) {
-                Path p = Path.of(props.getSampleFile());
+            if (props.sampleFile() != null && !props.sampleFile().isBlank()) {
+                Path p = Path.of(props.sampleFile());
                 if (Files.exists(p)) {
                     sampleBytes = Files.readAllBytes(p);
                     sampleFilename = p.getFileName().toString();
@@ -127,7 +132,7 @@ public class GeneratorRunner implements CommandLineRunner {
 
             for (String cat : categories) {
                 log.info("-- Category: {} --", cat);
-                ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, props.getConcurrent()));
+                ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor();
                 List<Future<?>> futures = new ArrayList<>();
                 for (int i = 0; i < perCat; i++) {
                     futures.add(pool.submit(() -> {
@@ -137,16 +142,16 @@ public class GeneratorRunner implements CommandLineRunner {
                             List<String> cats = List.of(cat);
 
                             // Check if reuse video URL mode is enabled
-                            if (props.isReuseVideoUrl()) {
+                            if (props.reuseVideoUrl()) {
                                 // Metadata-only upload - reuse shared video URLs
                                 client.uploadMetadataOnly(
                                         p.creatorId(), p.title(), p.description(),
                                         p.hashtags(), p.tags(), cats,
                                         p.language(), p.visibility(), p.location(),
-                                        props.getSharedMediaUrl(),
-                                        props.getSharedThumbnailUrl(),
-                                        props.getSharedDurationSeconds()
-                                );
+                                        props.sharedMediaUrl(),
+                                        props.sharedThumbnailUrl(),
+                                        props.sharedDurationSeconds(),
+                                        finalToken);
                             } else {
                                 // Regular upload with file
                                 byte[] bytes;
@@ -160,18 +165,26 @@ public class GeneratorRunner implements CommandLineRunner {
                                 }
 
                                 client.upload(bytes, fname, p.creatorId(), p.title(), p.description(),
-                                        p.hashtags(), p.tags(), cats, p.language(), p.visibility(), p.location());
+                                        p.hashtags(), p.tags(), cats, p.language(), p.visibility(), p.location(),
+                                        finalToken);
                             }
                         } catch (Exception e) {
                             log.warn("Generation task failed (category {}): {}", cat, e.getMessage());
                         }
                     }));
-                    if (props.getDelayMillis() > 0) {
-                        try { Thread.sleep(props.getDelayMillis()); } catch (InterruptedException ignored) {}
+                    if (props.delayMillis() > 0) {
+                        try {
+                            Thread.sleep(props.delayMillis());
+                        } catch (InterruptedException ignored) {
+                        }
                     }
                 }
                 for (Future<?> f : futures) {
-                    try { f.get(); } catch (Exception e) { log.warn("Task error: {}", e.getMessage()); }
+                    try {
+                        f.get();
+                    } catch (Exception e) {
+                        log.warn("Task error: {}", e.getMessage());
+                    }
                 }
                 pool.shutdown();
             }
@@ -181,43 +194,51 @@ public class GeneratorRunner implements CommandLineRunner {
         }
 
         // Default mode (existing behavior)
-        ExecutorService pool = Executors.newFixedThreadPool(Math.max(1, props.getConcurrent()));
+        ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor();
         List<Future<?>> futures = new ArrayList<>();
 
         final String finalCreatorId = actualCreatorId;
 
-        for (int i = 0; i < props.getCount(); i++) {
+        for (int i = 0; i < props.count(); i++) {
             futures.add(pool.submit(() -> {
                 try {
                     RandomReelGenerator.Payload p = generator.next(finalCreatorId);
 
                     // Check if reuse video URL mode is enabled
-                    if (props.isReuseVideoUrl()) {
+                    if (props.reuseVideoUrl()) {
                         // Metadata-only upload - reuse shared video URLs
                         client.uploadMetadataOnly(
                                 p.creatorId(), p.title(), p.description(),
                                 p.hashtags(), p.tags(), p.categoryBoxes(),
                                 p.language(), p.visibility(), p.location(),
-                                props.getSharedMediaUrl(),
-                                props.getSharedThumbnailUrl(),
-                                props.getSharedDurationSeconds()
-                        );
+                                props.sharedMediaUrl(),
+                                props.sharedThumbnailUrl(),
+                                props.sharedDurationSeconds(),
+                                finalToken);
                     } else {
                         // Regular upload with file
                         client.upload(p.bytes(), p.filename(), p.creatorId(), p.title(), p.description(),
                                 p.hashtags(), p.tags(), p.categoryBoxes(),
-                                p.language(), p.visibility(), p.location());
+                                p.language(), p.visibility(), p.location(),
+                                finalToken);
                     }
                 } catch (Exception e) {
                     log.warn("Generation task failed: {}", e.getMessage());
                 }
             }));
-            if (props.getDelayMillis() > 0) {
-                try { Thread.sleep(props.getDelayMillis()); } catch (InterruptedException ignored) {}
+            if (props.delayMillis() > 0) {
+                try {
+                    Thread.sleep(props.delayMillis());
+                } catch (InterruptedException ignored) {
+                }
             }
         }
         for (Future<?> f : futures) {
-            try { f.get(); } catch (Exception e) { log.warn("Task error: {}", e.getMessage()); }
+            try {
+                f.get();
+            } catch (Exception e) {
+                log.warn("Task error: {}", e.getMessage());
+            }
         }
         pool.shutdown();
         log.info("Content generator finished");

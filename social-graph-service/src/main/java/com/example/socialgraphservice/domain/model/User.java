@@ -53,7 +53,7 @@ public class User {
         return new User(userId, relationships);
     }
 
-    public UserId getUserId() {
+    public UserId userId() {
         return userId;
     }
 
@@ -84,15 +84,14 @@ public class User {
 
         // Rule 2 & 3: Check for conflicting relationships
         for (Relationship existing : outgoingRelationships) {
-            if (existing.getTargetUserId().equals(targetUserId)) {
+            if (existing.targetUserId().equals(targetUserId)) {
                 if (existing.conflictsWith(newRelationship)) {
                     throw new IllegalStateException(
-                        String.format("Cannot %s user %s because of existing %s relationship",
-                            type.getLabel(), targetUserId, existing.getType().getLabel())
-                    );
+                            String.format("Cannot %s user %s because of existing %s relationship",
+                                    type.getLabel(), targetUserId, existing.type().getLabel()));
                 }
                 // Rule 4: Duplicate check
-                if (existing.getType() == type) {
+                if (existing.type() == type) {
                     // Relationship already exists - idempotent operation
                     return;
                 }
@@ -106,9 +105,7 @@ public class User {
      * DOMAIN METHOD: Remove a relationship
      */
     public void removeRelationship(UserId targetUserId, RelationshipType type) {
-        outgoingRelationships.removeIf(r ->
-            r.getTargetUserId().equals(targetUserId) && r.getType() == type
-        );
+        outgoingRelationships.removeIf(r -> r.targetUserId().equals(targetUserId) && r.type() == type);
     }
 
     /**
@@ -116,7 +113,7 @@ public class User {
      */
     public boolean hasRelationship(UserId targetUserId, RelationshipType type) {
         return outgoingRelationships.stream()
-            .anyMatch(r -> r.getTargetUserId().equals(targetUserId) && r.getType() == type);
+                .anyMatch(r -> r.targetUserId().equals(targetUserId) && r.type() == type);
     }
 
     /**
@@ -145,9 +142,9 @@ public class User {
      */
     private Set<UserId> getRelationshipTargets(RelationshipType type) {
         return outgoingRelationships.stream()
-            .filter(r -> r.getType() == type)
-            .map(Relationship::getTargetUserId)
-            .collect(Collectors.toSet());
+                .filter(r -> r.type() == type)
+                .map(Relationship::targetUserId)
+                .collect(Collectors.toSet());
     }
 
     /**
@@ -171,8 +168,10 @@ public class User {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
+        if (this == o)
+            return true;
+        if (o == null || getClass() != o.getClass())
+            return false;
         User user = (User) o;
         // Entity equality based on ID only
         return Objects.equals(userId, user.userId);
@@ -187,7 +186,6 @@ public class User {
     @Override
     public String toString() {
         return String.format("User[id=%s, relationships=%d]",
-            userId, outgoingRelationships.size());
+                userId, outgoingRelationships.size());
     }
 }
-

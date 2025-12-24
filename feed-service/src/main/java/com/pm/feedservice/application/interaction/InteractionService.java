@@ -18,7 +18,7 @@ public class InteractionService {
      */
     public void processInteraction(InteractionRequest request) {
         log.info("Processing interaction: userId={}, reelId={}, type={}",
-                request.getUserId(), request.getReelId(), request.getType());
+                request.userId(), request.reelId(), request.type());
     }
 
     /**
@@ -36,4 +36,3 @@ public class InteractionService {
                 userId, reelId, type, value);
     }
 }
-

@@ -12,6 +12,7 @@ import com.pm.userservice.infrastructure.repository.PreferencesRepository;
 import com.pm.userservice.infrastructure.webhook.WebhookEvent;
 import com.pm.userservice.infrastructure.webhook.WebhookEventType;
 import com.pm.userservice.infrastructure.webhook.WebhookService;
+import io.micrometer.observation.annotation.Observed;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.cache.annotation.CacheEvict;
@@ -24,6 +25,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 @Service
+@Observed(name = "preferences.service")
 public class PreferencesService {
     private static final Logger log = LoggerFactory.getLogger(PreferencesService.class);
 

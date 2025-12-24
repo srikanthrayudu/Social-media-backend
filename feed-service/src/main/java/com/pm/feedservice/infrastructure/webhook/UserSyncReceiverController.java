@@ -42,7 +42,7 @@ public class UserSyncReceiverController {
             @RequestHeader(value = "X-Event-Id", required = false) String eventId,
             @RequestBody UserSyncEventPayload payload) {
 
-        log.info("📨 Received user sync event: {} for user: {}", eventType, payload.getUserId());
+        log.info("📨 Received user sync event: {} for user: {}", eventType, payload.userId());
 
         try {
             if (!verifySignature(payload, signature)) {
@@ -61,23 +61,23 @@ public class UserSyncReceiverController {
     }
 
     private void handleEvent(UserSyncEventPayload event) {
-        String userId = event.getUserId();
+        String userId = event.userId();
 
-        switch (event.getEventType()) {
-            case USER_CREATED:
-            case USER_UPDATED:
-                userCache.put(userId, event.getUserData());
+        switch (event.eventType()) {
+            case USER_CREATED, USER_UPDATED -> {
+                userCache.put(userId, event.userData());
                 log.info("✅ User {} cached for feed personalization", userId);
-                break;
-            case USER_PREFERENCES_UPDATED:
+            }
+            case USER_PREFERENCES_UPDATED -> {
                 // Update category weights for personalization
                 if (userCache.containsKey(userId)) {
-                    userCache.get(userId).putAll(event.getUserData());
+                    userCache.get(userId).putAll(event.userData());
                 } else {
-                    userCache.put(userId, event.getUserData());
+                    userCache.put(userId, event.userData());
                 }
                 log.info("✅ User {} preferences updated", userId);
-                break;
+            }
+            default -> log.debug("Event {} not handled in feed service", event.eventType());
         }
     }
 
@@ -99,4 +99,3 @@ public class UserSyncReceiverController {
         return userCache.get(userId);
     }
 }
-

@@ -13,140 +13,48 @@ import java.util.stream.Collectors;
 /**
  * DTO for Conversation
  * Part of Application Layer
+ * Modernized to Java 25 Record
  */
-public class ConversationDTO {
+public record ConversationDTO(
+                String id,
+                ConversationType type,
+                List<String> participantIds,
+                String name,
+                String avatarUrl,
+                String creatorId,
+                MessageDTO lastMessage,
+                Instant createdAt,
+                Instant updatedAt,
+                // Enrichment fields
+                Map<String, UserDTO> participants,
+                String displayName,
+                String displayPicture) {
+        public static ConversationDTO fromDomain(Conversation conversation) {
+                return new ConversationDTO(
+                                conversation.getId(),
+                                conversation.getType(),
+                                conversation.getParticipants().stream()
+                                                .map(p -> p.value())
+                                                .collect(Collectors.toList()),
+                                conversation.getName() != null ? conversation.getName().value() : null,
+                                conversation.getAvatarUrl(),
+                                conversation.getCreator().value(),
+                                conversation.getLastMessage() != null
+                                                ? MessageDTO.fromDomain(conversation.getLastMessage())
+                                                : null,
+                                conversation.getCreatedAt(),
+                                conversation.getUpdatedAt(),
+                                null, // participants
+                                null, // displayName
+                                null // displayPicture
+                );
+        }
 
-    private String id;
-    private ConversationType type;
-    private List<String> participantIds;
-    private String name;
-    private String avatarUrl;
-    private String creatorId;
-    private MessageDTO lastMessage;
-    private Instant createdAt;
-    private Instant updatedAt;
-
-    // NEW: User enrichment fields
-    private Map<String, UserDTO> participants;
-    private String displayName;
-    private String displayPicture;
-
-    public ConversationDTO() {
-    }
-
-    // Getters and setters
-    public String getId() {
-        return id;
-    }
-
-    public void setId(String id) {
-        this.id = id;
-    }
-
-    public ConversationType getType() {
-        return type;
-    }
-
-    public void setType(ConversationType type) {
-        this.type = type;
-    }
-
-    public List<String> getParticipantIds() {
-        return participantIds;
-    }
-
-    public void setParticipantIds(List<String> participantIds) {
-        this.participantIds = participantIds;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getAvatarUrl() {
-        return avatarUrl;
-    }
-
-    public void setAvatarUrl(String avatarUrl) {
-        this.avatarUrl = avatarUrl;
-    }
-
-    public String getCreatorId() {
-        return creatorId;
-    }
-
-    public void setCreatorId(String creatorId) {
-        this.creatorId = creatorId;
-    }
-
-    public MessageDTO getLastMessage() {
-        return lastMessage;
-    }
-
-    public void setLastMessage(MessageDTO lastMessage) {
-        this.lastMessage = lastMessage;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public Instant getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(Instant updatedAt) {
-        this.updatedAt = updatedAt;
-    }
-
-    // NEW: Getters and setters for enrichment fields
-    public Map<String, UserDTO> getParticipants() {
-        return participants;
-    }
-
-    public void setParticipants(Map<String, UserDTO> participants) {
-        this.participants = participants;
-    }
-
-    public String getDisplayName() {
-        return displayName;
-    }
-
-    public void setDisplayName(String displayName) {
-        this.displayName = displayName;
-    }
-
-    public String getDisplayPicture() {
-        return displayPicture;
-    }
-
-    public void setDisplayPicture(String displayPicture) {
-        this.displayPicture = displayPicture;
-    }
-
-    public static ConversationDTO fromDomain(Conversation conversation) {
-        ConversationDTO dto = new ConversationDTO();
-        dto.id = conversation.getId();
-        dto.type = conversation.getType();
-        dto.participantIds = conversation.getParticipants().stream()
-                .map(p -> p.getValue())
-                .collect(Collectors.toList());
-        dto.name = conversation.getName() != null ? conversation.getName().getValue() : null;
-        dto.avatarUrl = conversation.getAvatarUrl();
-        dto.creatorId = conversation.getCreator().getValue();
-        dto.lastMessage = conversation.getLastMessage() != null ?
-                MessageDTO.fromDomain(conversation.getLastMessage()) : null;
-        dto.createdAt = conversation.getCreatedAt();
-        dto.updatedAt = conversation.getUpdatedAt();
-        return dto;
-    }
+        // Helper for creating enriched DTO
+        public ConversationDTO withEnrichment(Map<String, UserDTO> participants, String displayName,
+                        String displayPicture) {
+                return new ConversationDTO(
+                                id, type, participantIds, name, avatarUrl, creatorId,
+                                lastMessage, createdAt, updatedAt, participants, displayName, displayPicture);
+        }
 }
-

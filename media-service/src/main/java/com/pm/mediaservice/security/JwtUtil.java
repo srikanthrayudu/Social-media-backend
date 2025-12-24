@@ -12,7 +12,6 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.SignatureAlgorithm;
 
 @Component
 public class JwtUtil {
@@ -22,7 +21,7 @@ public class JwtUtil {
 
   // Constructor initializes the signing key from application properties
   public JwtUtil(@Value("${auth.jwt.secret}") String secret,
-                 @Value("${auth.jwt.expiration-ms:3600000}") long expirationMs) {
+      @Value("${auth.jwt.expiration-ms:3600000}") long expirationMs) {
     this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     this.expirationMs = expirationMs;
   }
@@ -35,11 +34,11 @@ public class JwtUtil {
     Date expiryDate = new Date(now.getTime() + expirationMs);
 
     return Jwts.builder()
-        .setSubject(username)
+        .subject(username)
         .claim("uid", userId)
-        .setIssuedAt(now)
-        .setExpiration(expiryDate)
-        .signWith(key, SignatureAlgorithm.HS256)
+        .issuedAt(now)
+        .expiration(expiryDate)
+        .signWith(key)
         .compact();
   }
 

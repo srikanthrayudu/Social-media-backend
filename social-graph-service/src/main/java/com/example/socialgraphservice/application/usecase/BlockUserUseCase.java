@@ -4,6 +4,8 @@ import com.example.socialgraphservice.domain.model.User;
 import com.example.socialgraphservice.domain.model.UserId;
 import com.example.socialgraphservice.domain.repository.SocialGraphRepository;
 import com.example.socialgraphservice.domain.repository.UserRepository;
+import io.micrometer.observation.annotation.Observed;
+import org.springframework.stereotype.Component;
 
 /**
  * Use Case: Block a user
@@ -13,6 +15,8 @@ import com.example.socialgraphservice.domain.repository.UserRepository;
  * - The User aggregate enforces the business rule:
  *   "Blocking removes follow/trust relationships"
  */
+@Component
+@Observed(name = "block.user.usecase")
 public class BlockUserUseCase {
 
     private final UserRepository userRepository;

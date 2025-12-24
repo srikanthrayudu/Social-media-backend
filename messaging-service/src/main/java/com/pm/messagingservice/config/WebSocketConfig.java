@@ -2,7 +2,6 @@ package com.pm.messagingservice.config;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
@@ -15,8 +14,11 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     private static final Logger log = LoggerFactory.getLogger(WebSocketConfig.class);
 
-    @Value("${messaging.websocket.allowed-origins}")
-    private String allowedOrigins;
+    private final MessagingProperties.WebSocketConfig websocketConfig;
+
+    public WebSocketConfig(MessagingProperties properties) {
+        this.websocketConfig = properties.websocket();
+    }
 
     @Override
     public void configureMessageBroker(MessageBrokerRegistry registry) {
@@ -30,10 +32,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws/messages")
-                .setAllowedOrigins(allowedOrigins.split(","))
+                .setAllowedOrigins(websocketConfig.allowedOrigins().toArray(new String[0]))
                 .withSockJS();
 
-        log.info("STOMP endpoints registered with allowed origins: {}", allowedOrigins);
+        log.info("STOMP endpoints registered with allowed origins: {}", websocketConfig.allowedOrigins());
     }
 }
-

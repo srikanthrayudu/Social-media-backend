@@ -5,7 +5,8 @@ package com.pm.userservice.infrastructure.webhook;
  */
 public enum WebhookEventType {
     /**
-     * Fired when user preferences (category weights, language, theme, etc.) are updated
+     * Fired when user preferences (category weights, language, theme, etc.) are
+     * updated
      */
     USER_PREFERENCES_UPDATED("user.preferences.updated"),
 
@@ -42,6 +43,15 @@ public enum WebhookEventType {
 
     public String getValue() {
         return value;
+    }
+
+    public static WebhookEventType fromValue(String value) {
+        for (WebhookEventType type : WebhookEventType.values()) {
+            if (type.value.equals(value)) {
+                return type;
+            }
+        }
+        return null;
     }
 
     @Override

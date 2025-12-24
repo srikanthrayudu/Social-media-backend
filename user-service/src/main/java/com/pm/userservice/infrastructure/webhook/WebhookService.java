@@ -1,13 +1,13 @@
 package com.pm.userservice.infrastructure.webhook;
 
+import com.pm.userservice.config.UserServiceProperties;
+import io.micrometer.observation.annotation.Observed;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -23,27 +23,24 @@ import java.util.Map;
  * Handles async delivery, retries, and signature generation.
  */
 @Service
+@Observed(name = "webhook.service")
 public class WebhookService {
     private static final Logger log = LoggerFactory.getLogger(WebhookService.class);
     private static final int MAX_RETRIES = 3;
     private static final String SIGNATURE_ALGORITHM = "HmacSHA256";
 
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
+    private final String feedServiceUrl;
+    private final String messagingServiceUrl;
+    private final String webhookSecret;
+    private final boolean webhookEnabled;
 
-    @Value("${feed.service.url:http://feed-service:8083}")
-    private String feedServiceUrl;
-
-    @Value("${messaging.service.url:http://messaging-service:8084}")
-    private String messagingServiceUrl;
-
-    @Value("${webhook.secret:default-webhook-secret-change-in-production}")
-    private String webhookSecret;
-
-    @Value("${webhook.enabled:true}")
-    private boolean webhookEnabled;
-
-    public WebhookService(RestTemplate restTemplate) {
-        this.restTemplate = restTemplate;
+    public WebhookService(RestClient restClient, UserServiceProperties properties) {
+        this.restClient = restClient;
+        this.feedServiceUrl = properties.services().feedServiceUrl();
+        this.messagingServiceUrl = properties.services().messagingServiceUrl();
+        this.webhookSecret = properties.webhook().secret();
+        this.webhookEnabled = properties.webhook().enabled();
     }
 
     /**
@@ -52,13 +49,13 @@ public class WebhookService {
     @Async("webhookExecutor")
     public void sendToFeedService(WebhookEvent event) {
         if (!webhookEnabled) {
-            log.debug("Webhooks disabled, skipping event: {}", event.getEventType());
+            log.debug("Webhooks disabled, skipping event: {}", event.eventType());
             return;
         }
 
         String url = determineWebhookUrl(event);
         if (url == null) {
-            log.warn("No webhook URL configured for event type: {}", event.getEventType());
+            log.warn("No webhook URL configured for event type: {}", event.eventType());
             return;
         }
 
@@ -71,7 +68,7 @@ public class WebhookService {
     @Async("webhookExecutor")
     public void sendToMessagingService(WebhookEvent event) {
         if (!webhookEnabled) {
-            log.debug("Webhooks disabled, skipping event: {}", event.getEventType());
+            log.debug("Webhooks disabled, skipping event: {}", event.eventType());
             return;
         }
 
@@ -89,34 +86,34 @@ public class WebhookService {
      */
     private void sendWithRetry(String url, WebhookEvent event, int attemptNumber) {
         try {
-            HttpHeaders headers = createHeaders(event);
             Map<String, Object> body = createRequestBody(event);
+            String signature = generateSignature(event);
 
-            HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
-
-            ResponseEntity<Void> response = restTemplate.exchange(
-                url,
-                HttpMethod.POST,
-                request,
-                Void.class
-            );
+            ResponseEntity<Void> response = restClient.post()
+                    .uri(url)
+                    .header("X-Webhook-Event", event.eventType())
+                    .header("X-Webhook-Source", event.source())
+                    .header("X-Webhook-ID", event.id())
+                    .header("X-Webhook-Timestamp", event.timestamp().toString())
+                    .header("X-Webhook-Signature", signature)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .toBodilessEntity();
 
             if (response.getStatusCode().is2xxSuccessful()) {
                 log.info("Webhook delivered successfully: event={}, url={}, attempt={}",
-                    event.getEventType(), url, attemptNumber + 1);
+                        event.eventType(), url, attemptNumber + 1);
             } else {
                 log.warn("Webhook returned non-2xx status: event={}, status={}, attempt={}",
-                    event.getEventType(), response.getStatusCode(), attemptNumber + 1);
+                        event.eventType(), response.getStatusCode(), attemptNumber + 1);
                 retryIfPossible(url, event, attemptNumber);
             }
 
-        } catch (RestClientException e) {
-            log.error("Webhook delivery failed: event={}, url={}, attempt={}, error={}",
-                event.getEventType(), url, attemptNumber + 1, e.getMessage());
-            retryIfPossible(url, event, attemptNumber);
         } catch (Exception e) {
-            log.error("Unexpected error sending webhook: event={}, error={}",
-                event.getEventType(), e.getMessage(), e);
+            log.error("Webhook delivery failed: event={}, url={}, attempt={}, error={}",
+                    event.eventType(), url, attemptNumber + 1, e.getMessage());
+            retryIfPossible(url, event, attemptNumber);
         }
     }
 
@@ -127,86 +124,69 @@ public class WebhookService {
         if (attemptNumber < MAX_RETRIES - 1) {
             long delayMs = (long) Math.pow(2, attemptNumber) * 1000; // 1s, 2s, 4s
             log.info("Retrying webhook in {}ms: event={}, attempt={}/{}",
-                delayMs, event.getEventType(), attemptNumber + 2, MAX_RETRIES);
+                    delayMs, event.eventType(), attemptNumber + 2, MAX_RETRIES);
 
             try {
                 Thread.sleep(delayMs);
                 sendWithRetry(url, event, attemptNumber + 1);
             } catch (InterruptedException ie) {
                 Thread.currentThread().interrupt();
-                log.warn("Webhook retry interrupted: event={}", event.getEventType());
+                log.warn("Webhook retry interrupted: event={}", event.eventType());
             }
         } else {
             log.error("Webhook delivery failed after {} attempts: event={}, url={}",
-                MAX_RETRIES, event.getEventType(), url);
+                    MAX_RETRIES, event.eventType(), url);
         }
-    }
-
-    /**
-     * Create HTTP headers including webhook signature for security.
-     */
-    private HttpHeaders createHeaders(WebhookEvent event) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.set("X-Webhook-Event", event.getEventType());
-        headers.set("X-Webhook-Source", event.getSource());
-        headers.set("X-Webhook-ID", event.getId());
-        headers.set("X-Webhook-Timestamp", event.getTimestamp().toString());
-
-        // Add signature for security
-        String signature = generateSignature(event);
-        if (signature != null) {
-            headers.set("X-Webhook-Signature", signature);
-        }
-
-        return headers;
     }
 
     /**
      * Create request body from webhook event.
      */
     private Map<String, Object> createRequestBody(WebhookEvent event) {
-        Map<String, Object> body = new HashMap<>(event.getPayload());
-        body.put("eventId", event.getId());
-        body.put("eventType", event.getEventType());
-        body.put("timestamp", event.getTimestamp().toString());
+        Map<String, Object> body = new HashMap<>(event.payload());
+        body.put("eventId", event.id());
+        body.put("eventType", event.eventType());
+        body.put("timestamp", event.timestamp().toString());
         return body;
     }
 
     /**
      * Determine the webhook URL based on event type.
+     * Modernized with Java 25 switch expressions.
      */
     private String determineWebhookUrl(WebhookEvent event) {
-        String eventType = event.getEventType();
+        String eventType = event.eventType();
+        WebhookEventType type = WebhookEventType.fromValue(eventType);
 
-        if (eventType.equals(WebhookEventType.CATEGORY_WEIGHTS_UPDATED.getValue()) ||
-            eventType.equals(WebhookEventType.USER_PREFERENCES_UPDATED.getValue())) {
-            return feedServiceUrl + "/users/" + event.getUserId() + "/categories";
-        }
+        if (type == null)
+            return null;
 
-        if (eventType.equals(WebhookEventType.USER_PROFILE_UPDATED.getValue())) {
-            return feedServiceUrl + "/users/" + event.getUserId() + "/profile";
-        }
-
-        if (eventType.equals(WebhookEventType.USER_DELETED.getValue())) {
-            return feedServiceUrl + "/users/" + event.getUserId() + "/deleted";
-        }
-
-        return null;
+        return switch (type) {
+            case CATEGORY_WEIGHTS_UPDATED, USER_PREFERENCES_UPDATED ->
+                feedServiceUrl + "/users/" + event.userId() + "/categories";
+            case USER_PROFILE_UPDATED ->
+                feedServiceUrl + "/users/" + event.userId() + "/profile";
+            case USER_DELETED ->
+                feedServiceUrl + "/users/" + event.userId() + "/deleted";
+            default -> null;
+        };
     }
 
+    /**
+     * Modernized with Java 25 switch expressions.
+     */
     private String determineMessagingWebhookUrl(WebhookEvent event) {
-        String eventType = event.getEventType();
+        String eventType = event.eventType();
+        WebhookEventType type = WebhookEventType.fromValue(eventType);
 
-        if (eventType.equals(WebhookEventType.USER_CREATED.getValue())) {
-            return messagingServiceUrl + "/api/v1/internal/users/sync";
-        }
+        if (type == null)
+            return null;
 
-        if (eventType.equals(WebhookEventType.USER_PROFILE_UPDATED.getValue())) {
-            return messagingServiceUrl + "/api/v1/internal/users/sync";
-        }
-
-        return null;
+        return switch (type) {
+            case USER_CREATED, USER_PROFILE_UPDATED ->
+                messagingServiceUrl + "/api/v1/internal/users/sync";
+            default -> null;
+        };
     }
 
     /**
@@ -214,13 +194,12 @@ public class WebhookService {
      */
     private String generateSignature(WebhookEvent event) {
         try {
-            String payload = event.getId() + "." + event.getTimestamp().toString() + "." + event.getEventType();
+            String payload = event.id() + "." + event.timestamp().toString() + "." + event.eventType();
 
             Mac mac = Mac.getInstance(SIGNATURE_ALGORITHM);
             SecretKeySpec secretKeySpec = new SecretKeySpec(
-                webhookSecret.getBytes(StandardCharsets.UTF_8),
-                SIGNATURE_ALGORITHM
-            );
+                    webhookSecret.getBytes(StandardCharsets.UTF_8),
+                    SIGNATURE_ALGORITHM);
             mac.init(secretKeySpec);
 
             byte[] hash = mac.doFinal(payload.getBytes(StandardCharsets.UTF_8));
@@ -232,4 +211,3 @@ public class WebhookService {
         }
     }
 }
-

@@ -2,6 +2,7 @@ package com.pm.messagingservice.application.user;
 
 import com.pm.messagingservice.domain.user.User;
 import com.pm.messagingservice.domain.user.UserRepository;
+import io.micrometer.observation.annotation.Observed;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -10,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Optional;
 
 @Service
+@Observed(name = "user.sync.service")
 public class UserSyncService {
     private static final Logger log = LoggerFactory.getLogger(UserSyncService.class);
     private final UserRepository userRepository;

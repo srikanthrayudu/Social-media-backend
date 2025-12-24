@@ -1,61 +1,61 @@
 package com.pm.feedservice.application.dto;
 
 /**
- * DTO for reel interaction metadata - data that changes frequently based on user interactions.
+ * DTO for reel interaction metadata - data that changes frequently based on
+ * user interactions.
  * Includes views, likes, shares, watch time, and engagement metrics.
  */
-public class ReelInteractionMetadata {
-
-    private String reelId;
-    private long views;
-    private long likes;
-    private long shares;
-    private long watchTime; // average watch time in seconds
-    private double engagementRate;
-    private double score;
-
-    public ReelInteractionMetadata() {}
-
-    public ReelInteractionMetadata(String reelId, long views, long likes, long shares,
-                                   long watchTime, double engagementRate, double score) {
-        this.reelId = reelId;
-        this.views = views;
-        this.likes = likes;
-        this.shares = shares;
-        this.watchTime = watchTime;
-        this.engagementRate = engagementRate;
-        this.score = score;
+public record ReelInteractionMetadata(
+        String reelId,
+        long views,
+        long likes,
+        long shares,
+        long watchTime,
+        double engagementRate,
+        double score) {
+    public ReelInteractionMetadata {
+        // Validation or normalization can go here
     }
 
-    // Calculate engagement rate based on views
+    // Static factory for convenience if calculation is needed
+    public static ReelInteractionMetadata create(String reelId, long views, long likes, long shares,
+            long watchTime, double score) {
+        double engagementRate = views > 0 ? (double) (likes + shares) / views : 0.0;
+        return new ReelInteractionMetadata(reelId, views, likes, shares, watchTime, engagementRate, score);
+    }
+
+    // Getters for compatibility
+    public String getReelId() {
+        return reelId();
+    }
+
+    public long getViews() {
+        return views();
+    }
+
+    public long getLikes() {
+        return likes();
+    }
+
+    public long getShares() {
+        return shares();
+    }
+
+    public long getWatchTime() {
+        return watchTime();
+    }
+
+    public double getEngagementRate() {
+        return engagementRate();
+    }
+
+    public double getScore() {
+        return score();
+    }
+
+    // For compatibility with code calling calculateEngagementRate (though it's a
+    // no-op now as it's immutable)
     public void calculateEngagementRate() {
-        if (views > 0) {
-            this.engagementRate = (double) (likes + shares) / views;
-        } else {
-            this.engagementRate = 0.0;
-        }
+        // No-op - engagement rate should be calculated before creation or via factory
     }
-
-    // Getters and Setters
-    public String getReelId() { return reelId; }
-    public void setReelId(String reelId) { this.reelId = reelId; }
-
-    public long getViews() { return views; }
-    public void setViews(long views) { this.views = views; }
-
-    public long getLikes() { return likes; }
-    public void setLikes(long likes) { this.likes = likes; }
-
-    public long getShares() { return shares; }
-    public void setShares(long shares) { this.shares = shares; }
-
-    public long getWatchTime() { return watchTime; }
-    public void setWatchTime(long watchTime) { this.watchTime = watchTime; }
-
-    public double getEngagementRate() { return engagementRate; }
-    public void setEngagementRate(double engagementRate) { this.engagementRate = engagementRate; }
-
-    public double getScore() { return score; }
-    public void setScore(double score) { this.score = score; }
 }
-

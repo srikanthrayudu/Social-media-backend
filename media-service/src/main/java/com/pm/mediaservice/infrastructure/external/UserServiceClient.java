@@ -1,13 +1,13 @@
 package com.pm.mediaservice.infrastructure.external;
 
 import com.pm.mediaservice.infrastructure.webhook.UserSyncReceiverController;
+import io.micrometer.observation.annotation.Observed;
+import jakarta.annotation.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.util.Map;
 import java.util.Optional;
@@ -17,19 +17,20 @@ import java.util.Optional;
  * Uses local cache (from webhooks) with HTTP fallback
  */
 @Component
+@Observed(name = "media.user.service.client")
 public class UserServiceClient {
 
     private static final Logger log = LoggerFactory.getLogger(UserServiceClient.class);
 
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final String userServiceUrl;
     private final UserSyncReceiverController userSyncCache;
 
     public UserServiceClient(
-            RestTemplate restTemplate,
+            RestClient restClient,
             @Value("${services.user-service.url:http://user-service:8081}") String userServiceUrl,
-            @Autowired(required = false) UserSyncReceiverController userSyncCache) {
-        this.restTemplate = restTemplate;
+            @Nullable UserSyncReceiverController userSyncCache) {
+        this.restClient = restClient;
         this.userServiceUrl = userServiceUrl;
         this.userSyncCache = userSyncCache;
     }
@@ -52,29 +53,33 @@ public class UserServiceClient {
         log.debug("⚠️ User {} not in cache, fetching via HTTP", userId);
         try {
             String url = userServiceUrl + "/internal/users/" + userId;
-            UserProfileDTO user = restTemplate.getForObject(url, UserProfileDTO.class);
+            UserProfileDTO user = restClient.get()
+                    .uri(url)
+                    .retrieve()
+                    .body(UserProfileDTO.class);
             log.debug("✅ Fetched user via HTTP (internal endpoint): {}", userId);
             return Optional.ofNullable(user);
-        } catch (RestClientException e) {
+        } catch (Exception e) {
             log.warn("❌ User not found: {} - {}", userId, e.getMessage());
             return Optional.empty();
         }
     }
 
     private UserProfileDTO mapToUserProfile(String userId, Map<String, Object> data) {
-        UserProfileDTO dto = new UserProfileDTO();
-        dto.setId(userId);
-        dto.setUsername((String) data.get("username"));
-        dto.setName((String) data.get("name"));
-        dto.setProfilePictureUrl((String) data.get("avatarUrl"));
-        dto.setBio((String) data.get("bio"));
-        dto.setActive((Boolean) data.getOrDefault("active", true));
-        return dto;
+        return new UserProfileDTO(
+                userId,
+                (String) data.get("username"),
+                (String) data.get("name"),
+                (String) data.get("avatarUrl"),
+                (String) data.get("bio"),
+                (Boolean) data.getOrDefault("verified", false),
+                (Boolean) data.getOrDefault("active", true));
     }
 
     /**
      * Check if user exists (lightweight validation)
-     * Strategy: Cache first, then HTTP /exists endpoint, fallback to full user fetch
+     * Strategy: Cache first, then HTTP /exists endpoint, fallback to full user
+     * fetch
      */
     public boolean userExists(String userId) {
         // 1. Check local cache first (FASTEST - no network call!)
@@ -92,15 +97,19 @@ public class UserServiceClient {
             }
         }
 
-        // 2. Try lightweight /internal/users/{id}/exists endpoint (FAST - minimal data transfer, no auth required)
+        // 2. Try lightweight /internal/users/{id}/exists endpoint (FAST - minimal data
+        // transfer, no auth required)
         try {
             String url = userServiceUrl + "/internal/users/" + userId + "/exists";
-            Boolean exists = restTemplate.getForObject(url, Boolean.class);
+            Boolean exists = restClient.get()
+                    .uri(url)
+                    .retrieve()
+                    .body(Boolean.class);
             if (exists != null) {
                 log.debug("✅ User existence checked via /internal/users/exists endpoint: {}", exists);
                 return exists;
             }
-        } catch (RestClientException e) {
+        } catch (Exception e) {
             log.debug("⚠️ /internal/users/exists endpoint not available or user-service down, trying fallback");
         }
 
@@ -110,7 +119,7 @@ public class UserServiceClient {
             boolean exists = user.isPresent();
             log.debug("✅ User existence checked via full fetch: {}", exists);
             return exists;
-        } catch (RestClientException e) {
+        } catch (Exception e) {
             log.warn("❌ User-service unavailable, cannot verify user {}: {}", userId, e.getMessage());
 
             // 4. Final fallback: if cache has user but service is down, trust cache
@@ -130,19 +139,21 @@ public class UserServiceClient {
     public UserQuotaDTO getUserQuota(String userId) {
         try {
             String url = userServiceUrl + "/internal/users/" + userId + "/quota";
-            UserQuotaDTO quota = restTemplate.getForObject(url, UserQuotaDTO.class);
+            UserQuotaDTO quota = restClient.get()
+                    .uri(url)
+                    .retrieve()
+                    .body(UserQuotaDTO.class);
 
             // Validate quota has sensible values
-            if (quota != null && quota.getMaxVideos() > 0 && quota.getMaxStorageBytes() > 0) {
+            if (quota != null && quota.maxVideos() > 0 && quota.maxStorageBytes() > 0) {
                 log.debug("✅ Fetched quota for user: {} via internal endpoint", userId);
                 return quota;
             } else {
                 log.warn("⚠️ Quota endpoint returned invalid data for user {}, using defaults", userId);
             }
-        } catch (RestClientException e) {
-            log.warn("⚠️ Failed to fetch quota for user {} via internal endpoint, using defaults: {}", userId, e.getMessage());
         } catch (Exception e) {
-            log.warn("⚠️ Unexpected error fetching quota for user {}, using defaults: {}", userId, e.getMessage());
+            log.warn("⚠️ Failed to fetch quota for user {} via internal endpoint, using defaults: {}", userId,
+                    e.getMessage());
         }
 
         // Return default quota if service unavailable or returns invalid data
@@ -151,4 +162,3 @@ public class UserServiceClient {
         return defaultQuota;
     }
 }
-

@@ -8,71 +8,62 @@ import com.pm.contentviewertesting.dto.InteractionType;
 import com.pm.contentviewertesting.dto.ReelDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.time.OffsetDateTime;
 import java.util.List;
 
+/**
+ * Content Viewer Testing Application.
+ * Uses @EnableConfigurationProperties to explicitly register all configuration properties classes.
+ */
 @SpringBootApplication
-@EnableConfigurationProperties(ViewerProperties.class)
+@EnableConfigurationProperties({
+        ViewerProperties.class
+})
 public class ContentViewerTestingApplication {
 
     private static final Logger log = LoggerFactory.getLogger(ContentViewerTestingApplication.class);
-
-    @Value("${viewer.use-gateway:true}")
-    private boolean useGateway;
-
-    @Value("${viewer.auth-enabled:true}")
-    private boolean authEnabled;
-
-    @Value("${viewer.auth-username:demo}")
-    private String authUsername;
-
-    @Value("${viewer.auth-password:demo}")
-    private String authPassword;
-
-    @Value("${viewer.jwt-token:#{null}}")
-    private String jwtToken;
 
     public static void main(String[] args) {
         SpringApplication.run(ContentViewerTestingApplication.class, args);
     }
 
     @Bean
-    RestTemplate restTemplate() {
-        return new RestTemplate();
+    RestClient restClient() {
+        return RestClient.create();
     }
 
     @Bean
-    CommandLineRunner demo(FeedClient feedClient, AuthClient authClient) {
+    CommandLineRunner demo(FeedClient feedClient, AuthClient authClient, ViewerProperties props) {
         return args -> {
             log.info("========================================");
             log.info("Content Viewer Testing Application");
             log.info("========================================");
-            log.info("Mode: {}", useGateway ? "API Gateway" : "Direct");
-            log.info("Auth: {}", authEnabled ? "Enabled" : "Disabled");
+            log.info("Mode: {}", props.useGateway() ? "API Gateway" : "Direct");
+            log.info("Auth: {}", props.authEnabled() ? "Enabled" : "Disabled");
 
             // Authenticate if using gateway and auth is enabled
-            if (useGateway && authEnabled && (jwtToken == null || jwtToken.isEmpty())) {
-                log.info("Authenticating user: {}", authUsername);
-                String token = authClient.login(authUsername, authPassword);
+            if (props.useGateway() && props.authEnabled() && (props.jwtToken() == null || props.jwtToken().isEmpty())) {
+                log.info("Authenticating user: {}", props.authUsername());
+                String token = authClient.login(props.authUsername(), props.authPassword());
                 if (token == null || token.isEmpty()) {
                     log.error("Failed to authenticate. Cannot proceed with gateway testing.");
                     log.error("Please ensure:");
                     log.error("  1. Auth service is running");
                     log.error("  2. API Gateway is running");
-                    log.error("  3. Credentials are correct (user: {}, password: {})", authUsername, authPassword);
+                    log.error("  3. Credentials are correct (user: {}, password: {})", props.authUsername(),
+                            props.authPassword());
                     return;
                 }
                 log.info("Authentication successful. Token acquired.");
                 System.setProperty("viewer.jwt-token", token);
-            } else if (jwtToken != null && !jwtToken.isEmpty()) {
+            } else if (props.jwtToken() != null && !props.jwtToken().isEmpty()) {
                 log.info("Using pre-configured JWT token");
             }
 
@@ -91,14 +82,15 @@ public class ContentViewerTestingApplication {
 
                     // Post interaction
                     ReelDto first = feed.get(0);
-                    InteractionRequest req = new InteractionRequest();
-                    req.userId = user;
-                    req.reelId = first.id;
-                    req.type = InteractionType.LIKE;
-                    req.value = 1L;
-                    req.timestamp = OffsetDateTime.now();
+                    InteractionRequest req = new InteractionRequest(
+                            user,
+                            first.id(),
+                            InteractionType.LIKE,
+                            1L,
+                            OffsetDateTime.now()
+                    );
 
-                    log.info("Posting interaction: {} on reel {}", req.type, first.id);
+                    log.info("Posting interaction: {} on reel {}", req.type(), first.id());
                     feedClient.postInteraction(req);
                     log.info("✓ Interaction posted successfully");
                 }
@@ -111,7 +103,7 @@ public class ContentViewerTestingApplication {
                 log.error("Content Viewer Test Failed!");
                 log.error("========================================");
                 log.error("Error: {}", e.getMessage());
-                if (useGateway) {
+                if (props.useGateway()) {
                     log.error("");
                     log.error("If you're seeing authentication errors:");
                     log.error("  1. Verify API Gateway is running on port 8080");

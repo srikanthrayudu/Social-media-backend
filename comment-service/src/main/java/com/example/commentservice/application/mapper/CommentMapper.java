@@ -4,6 +4,8 @@ import com.example.commentservice.application.dto.CommentResponse;
 import com.example.commentservice.domain.aggregate.Comment;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 /**
  * Mapper between Domain entities and DTOs
  *
@@ -26,22 +28,19 @@ public class CommentMapper {
             return null;
         }
 
-        CommentResponse response = new CommentResponse();
-        response.setId(comment.getId().getValue());
-        response.setPostId(comment.getPostId().getValue());
-        response.setAuthorId(comment.getAuthorId().getValue());
-        response.setContent(comment.getContent().getText());
-        response.setParentCommentId(
-            comment.getParentCommentId() != null
-                ? comment.getParentCommentId().getValue()
-                : null
+        return new CommentResponse(
+                comment.getId().getValue(),
+                comment.getPostId().getValue(),
+                comment.getAuthorId().getValue(),
+                comment.getContent().getText(),
+                comment.getParentCommentId() != null
+                        ? comment.getParentCommentId().getValue()
+                        : null,
+                comment.getCreatedAt().getValue(),
+                comment.getUpdatedAt().getValue(),
+                comment.isDeleted(),
+                comment.getReplyCount(),
+                List.of() // No replies by default
         );
-        response.setCreatedAt(comment.getCreatedAt().getValue());
-        response.setUpdatedAt(comment.getUpdatedAt().getValue());
-        response.setDeleted(comment.isDeleted());
-        response.setReplyCount(comment.getReplyCount());
-
-        return response;
     }
 }
-

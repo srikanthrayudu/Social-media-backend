@@ -7,6 +7,7 @@ import com.pm.mediaservice.domain.model.PostAggregate;
 import com.pm.mediaservice.domain.repository.IPostRepository;
 import com.pm.mediaservice.infrastructure.exception.NotFoundException;
 import com.pm.mediaservice.infrastructure.storage.IStorageService;
+import io.micrometer.observation.annotation.Observed;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -25,6 +26,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
+@Observed(name = "post.application.service")
 public class PostApplicationService {
 
     private static final Logger log = LoggerFactory.getLogger(PostApplicationService.class);
