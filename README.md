@@ -20,6 +20,36 @@ Quick Links:
 - 📐 [System Diagrams](docs/) - Architecture diagrams (Mermaid)
 - 🔧 [Service READMEs](.) - Individual service documentation in each service folder
 - 🐳 [Podman Setup](podman-compose.yml) - Container orchestration
+- 🚀 **[How to Run Services](HOW_TO_RUN_SERVICES.md)** - ⭐ **NEW!** Run Java vs Python services
+- 🧠 **[ML Model Quick Start](ml-model/QUICKSTART.md)** - ⭐ **NEW!** FastAPI service setup
+- 🗄️ **[MinIO Local Setup](MINIO_LOCAL_SETUP.md)** - ⭐ **NEW!** Connect Media Service to MinIO
+
+## 🚀 ML Model Service Quick Start
+
+The ML model is a **Python FastAPI service** (NOT a JAR or pickle file):
+
+```bash
+cd ml-model
+./start-ml-service.sh
+```
+
+Access at: http://localhost:5000/docs
+
+## 🗄️ Media Service + MinIO Quick Start
+
+Connect media service to MinIO storage locally:
+
+```bash
+# Setup MinIO
+./setup-minio-local.sh
+
+# Start media service
+./start-media-service-local.sh
+```
+
+MinIO Console: http://localhost:9001 (minioadmin/minioadmin)
+
+**📖 See**: [HOW_TO_RUN_SERVICES.md](HOW_TO_RUN_SERVICES.md) for running all service types.
 
 ## 📋 Table of Contents
 
@@ -62,12 +92,35 @@ Quick Links:
 
 ### Prerequisites
 
-- **Podman** & **Podman Compose** (required)
+- **Docker or Podman** (required for infrastructure)
 - **Java 25** (for local development)
 - **Maven 3.9+** (for local development)
 - **Node.js 18+** (for frontend development)
 
-### Method 1: Podman Compose (Recommended)
+### Method 1: Local Development (Recommended) ⚡
+
+**Infrastructure in containers, services running locally for fast development:**
+
+```bash
+# 1. Clone the repository
+git clone <repository-url>
+cd social-media-backend
+
+# 2. Start infrastructure (PostgreSQL, Redis, MongoDB, RabbitMQ, MinIO)
+./setup-local-infra.sh
+
+# 3. Run services locally (in separate terminals or IDE)
+cd auth-service && mvn spring-boot:run
+cd user-service && mvn spring-boot:run
+# ... etc
+
+# Or use the helper script
+./run-local-dev.sh run-service auth-service
+```
+
+📖 **See [INFRASTRUCTURE_SETUP_GUIDE.md](INFRASTRUCTURE_SETUP_GUIDE.md) for detailed instructions**
+
+### Method 2: Full Stack in Containers
 
 ```bash
 # 1. Clone the repository
@@ -76,6 +129,8 @@ cd social-media-backend
 
 # 2. Start all services
 podman-compose up -d
+# or
+docker compose up -d
 
 # 3. Wait for services to initialize (30-60 seconds)
 podman-compose logs -f
@@ -84,7 +139,7 @@ podman-compose logs -f
 curl http://localhost:8761  # Eureka Dashboard
 ```
 
-### Method 2: With Demo User Setup
+### Method 3: With Demo User Setup
 
 ```bash
 # One-command startup with automatic demo user

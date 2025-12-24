@@ -6,6 +6,7 @@ import com.pm.mediaservice.application.mapper.PostMapper;
 import com.pm.mediaservice.domain.model.PostAggregate;
 import com.pm.mediaservice.domain.repository.IPostRepository;
 import com.pm.mediaservice.infrastructure.exception.NotFoundException;
+import com.pm.mediaservice.infrastructure.external.UserServiceClient;
 import com.pm.mediaservice.infrastructure.storage.IStorageService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,11 +33,14 @@ public class PostApplicationService {
 
     private final IPostRepository postRepository;
     private final IStorageService storageService;
+    private final UserServiceClient userServiceClient;
 
     public PostApplicationService(IPostRepository postRepository,
-                                  IStorageService storageService) {
+                                  IStorageService storageService,
+                                  UserServiceClient userServiceClient) {
         this.postRepository = postRepository;
         this.storageService = storageService;
+        this.userServiceClient = userServiceClient;
     }
 
     /**
@@ -44,10 +48,10 @@ public class PostApplicationService {
      */
     @Transactional
     public PostResponse createTextPost(CreatePostCommand command) {
-        log.info("Creating text post for creator: {}, title: {}", command.creatorId(), command.title());
+        log.info("Creating text post for creator: {}, title: {}", command.userId(), command.title());
 
         PostAggregate post = PostAggregate.createTextPost(
-            command.creatorId(),
+            command.userId(),
             command.title(),
             command.content(),
             normalizeList(command.hashtags()),
@@ -61,6 +65,9 @@ public class PostApplicationService {
         post = postRepository.save(post);
         log.info("Text post created successfully with ID: {}", post.getId());
 
+        // Increment user's post count
+        userServiceClient.incrementPostCount(command.userId());
+
         return PostMapper.toResponse(post);
     }
 
@@ -70,7 +77,7 @@ public class PostApplicationService {
     @Transactional
     public PostResponse createImagePost(List<MultipartFile> images, CreatePostCommand command) {
         log.info("Creating image post for creator: {}, title: {}, images: {}",
-            command.creatorId(), command.title(), images.size());
+            command.userId(), command.title(), images.size());
 
         if (images == null || images.isEmpty()) {
             throw new IllegalArgumentException("At least one image is required for image posts");
@@ -83,7 +90,7 @@ public class PostApplicationService {
         try {
             // Create post in UPLOADING state
             PostAggregate post = PostAggregate.createImagePost(
-                command.creatorId(),
+                command.userId(),
                 command.title(),
                 command.content(),
                 normalizeList(command.hashtags()),
@@ -132,6 +139,9 @@ public class PostApplicationService {
 
             log.info("Image post created successfully with ID: {}, uploaded {} images",
                 post.getId(), uploadedUrls.size());
+
+            // Increment user's post count
+            userServiceClient.incrementPostCount(command.userId());
 
             return PostMapper.toResponse(post);
 
@@ -220,10 +230,14 @@ public class PostApplicationService {
      */
     @Transactional
     public void deletePost(Long postId) {
-        if (!postRepository.existsById(postId)) {
-            throw new NotFoundException("Post not found with id: " + postId);
-        }
+        PostAggregate post = postRepository.findById(postId)
+            .orElseThrow(() -> new NotFoundException("Post not found with id: " + postId));
+
+        String creatorId = post.getCreatorId();
         postRepository.deleteById(postId);
+
+        // Decrement user's post count
+        userServiceClient.decrementPostCount(creatorId);
     }
 
     // Helper methods

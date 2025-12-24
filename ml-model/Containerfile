@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # Python ML Model Service
 FROM docker.io/library/python:3.11-slim
 

@@ -1,0 +1,80 @@
+spring:
+  application:
+    name: user-service
+
+  datasource:
+    url: jdbc:postgresql://postgres-user:5432/userdb
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+    open-in-view: false
+
+  cache:
+    type: redis
+
+  data:
+    redis:
+      host: redis
+      port: 6379
+
+server:
+  address: 0.0.0.0
+  port: 8081
+
+# Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+
+# Security
+app:
+  security:
+    enabled: false
+
+# JWT Configuration (must match auth-service)
+auth:
+  jwt:
+    secret: MySecureJwtKey2025-ChangeMeInProduction-64CharSecret12345
+
+# Feed Service Integration
+feed:
+  base:
+    url: http://feed-service:8083
+
+# Webhook security
+webhook:
+  secret: change-this-secret-in-production
+
+# Logging
+logging:
+  level:
+    root: INFO
+    com.pm.userservice: DEBUG
+    org.springframework.security: DEBUG
+
+# OpenAPI/Swagger
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+

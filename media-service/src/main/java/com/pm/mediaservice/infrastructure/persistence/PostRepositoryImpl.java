@@ -34,8 +34,8 @@ public class PostRepositoryImpl implements IPostRepository {
     }
 
     @Override
-    public Page<PostAggregate> findByCreatorId(String creatorId, Pageable pageable) {
-        return jpaRepository.findByCreatorInfo_CreatorId(creatorId, pageable);
+    public Page<PostAggregate> findByCreatorId(String userId, Pageable pageable) {
+        return jpaRepository.findByCreatorInfo_UserId(userId, pageable);
     }
 
     @Override

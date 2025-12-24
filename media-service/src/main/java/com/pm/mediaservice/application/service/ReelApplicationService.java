@@ -9,6 +9,7 @@ import com.pm.mediaservice.domain.model.ReelAggregate;
 import com.pm.mediaservice.domain.repository.IReelRepository;
 import com.pm.mediaservice.domain.service.ReelDomainService;
 import com.pm.mediaservice.infrastructure.exception.NotFoundException;
+import com.pm.mediaservice.infrastructure.external.UserServiceClient;
 import com.pm.mediaservice.infrastructure.storage.IStorageService;
 import com.pm.mediaservice.infrastructure.storage.IThumbnailService;
 import org.slf4j.Logger;
@@ -42,15 +43,18 @@ public class ReelApplicationService {
     private final ReelDomainService domainService;
     private final IStorageService storageService;
     private final IThumbnailService thumbnailService;
+    private final UserServiceClient userServiceClient;
 
     public ReelApplicationService(IReelRepository reelRepository,
                                   ReelDomainService domainService,
                                   IStorageService storageService,
-                                  IThumbnailService thumbnailService) {
+                                  IThumbnailService thumbnailService,
+                                  UserServiceClient userServiceClient) {
         this.reelRepository = reelRepository;
         this.domainService = domainService;
         this.storageService = storageService;
         this.thumbnailService = thumbnailService;
+        this.userServiceClient = userServiceClient;
     }
 
     /**
@@ -68,7 +72,7 @@ public class ReelApplicationService {
             List<String> categoryBoxes = normalizeList(command.categoryBoxes());
 
             ReelAggregate reel = ReelAggregate.createNew(
-                    command.creatorId(),
+                    command.userId(),
                     command.title(),
                     command.description(),
                     hashtags,
@@ -108,6 +112,15 @@ public class ReelApplicationService {
             Files.deleteIfExists(tmpVideo);
             Files.deleteIfExists(thumb);
 
+            // Increment reel count in user-service
+            try {
+                userServiceClient.incrementReelCount(command.userId());
+                log.info("✅ Incremented reel count for user {}", command.userId());
+            } catch (Exception e) {
+                log.warn("⚠️ Failed to increment reel count in user-service: {}", e.getMessage());
+                // Don't fail the upload if count increment fails
+            }
+
             return ReelApplicationMapper.toResponse(reel);
         } catch (Exception ex) {
             log.error("Upload failed: {}", ex.getMessage(), ex);
@@ -131,7 +144,7 @@ public class ReelApplicationService {
         List<String> categoryBoxes = normalizeList(command.categoryBoxes());
 
         ReelAggregate reel = ReelAggregate.createNew(
-                command.creatorId(),
+                command.userId(),
                 command.title(),
                 command.description(),
                 hashtags,
@@ -147,6 +160,14 @@ public class ReelApplicationService {
         // Use provided URLs directly (no file upload needed)
         reel.markAsReady(mediaUrl, thumbnailUrl, durationSeconds);
         reel = reelRepository.save(reel);
+
+        // Increment reel count in user-service
+        try {
+            userServiceClient.incrementReelCount(command.userId());
+            log.info("✅ Incremented reel count for user {}", command.userId());
+        } catch (Exception e) {
+            log.warn("⚠️ Failed to increment reel count in user-service: {}", e.getMessage());
+        }
 
         log.info("✅ Metadata-only reel created: id={}, title={}", reel.getId(), reel.getTitle());
         // Return with signed URLs valid for 60 minutes

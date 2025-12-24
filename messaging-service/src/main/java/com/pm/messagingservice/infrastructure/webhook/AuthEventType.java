@@ -1,13 +1,19 @@
 package com.pm.messagingservice.infrastructure.webhook;
+
+/**
+ * Auth event types received from auth-service
+ */
 public enum AuthEventType {
-    USER_DELETED,
+    USER_REGISTERED,
+    EMAIL_VERIFIED,
     PASSWORD_CHANGED,
+    SESSION_TERMINATED,
+    TOKEN_REVOKED,
+    ACCOUNT_ENABLED,
+    ACCOUNT_DISABLED,
     ACCOUNT_LOCKED,
     ACCOUNT_UNLOCKED,
-    ACCOUNT_DISABLED,
-    ACCOUNT_ENABLED,
-    TOKEN_REVOKED,
-    SESSION_TERMINATED,
-    EMAIL_VERIFIED,
-    USER_REGISTERED
+    USER_DELETED
 }
+
+

@@ -48,7 +48,7 @@ public class User {
     @Column(name = "date_of_birth")
     private LocalDate dateOfBirth;
 
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_story_highlights", joinColumns = @JoinColumn(name = "user_id"))
     @Column(name = "highlight")
     private List<String> storyHighlights = new ArrayList<>();
@@ -58,6 +58,12 @@ public class User {
 
     @Column(name = "reels_count")
     private Long reelsCount = 0L;
+
+    @Column(name = "max_posts_quota")
+    private Long maxPostsQuota = 2000L;
+
+    @Column(name = "max_reels_quota")
+    private Long maxReelsQuota = 2000L;
 
     @Column(name = "followers_count")
     private Long followersCount = 0L;
@@ -204,6 +210,22 @@ public class User {
 
     public void setReelsCount(Long reelsCount) {
         this.reelsCount = reelsCount;
+    }
+
+    public Long getMaxPostsQuota() {
+        return maxPostsQuota;
+    }
+
+    public void setMaxPostsQuota(Long maxPostsQuota) {
+        this.maxPostsQuota = maxPostsQuota;
+    }
+
+    public Long getMaxReelsQuota() {
+        return maxReelsQuota;
+    }
+
+    public void setMaxReelsQuota(Long maxReelsQuota) {
+        this.maxReelsQuota = maxReelsQuota;
     }
 
     public Long getFollowersCount() {

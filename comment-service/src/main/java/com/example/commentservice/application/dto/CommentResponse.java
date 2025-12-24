@@ -14,6 +14,8 @@ public class CommentResponse {
     private String id;
     private String postId;
     private String authorId;
+    private String authorUsername;      // Enriched from user-service
+    private String authorAvatarUrl;     // Enriched from user-service
     private String content;
     private String parentCommentId;
     private Instant createdAt;
@@ -49,6 +51,22 @@ public class CommentResponse {
 
     public void setAuthorId(String authorId) {
         this.authorId = authorId;
+    }
+
+    public String getAuthorUsername() {
+        return authorUsername;
+    }
+
+    public void setAuthorUsername(String authorUsername) {
+        this.authorUsername = authorUsername;
+    }
+
+    public String getAuthorAvatarUrl() {
+        return authorAvatarUrl;
+    }
+
+    public void setAuthorAvatarUrl(String authorAvatarUrl) {
+        this.authorAvatarUrl = authorAvatarUrl;
     }
 
     public String getContent() {

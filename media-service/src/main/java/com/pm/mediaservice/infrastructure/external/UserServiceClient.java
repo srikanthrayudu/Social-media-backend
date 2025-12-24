@@ -124,18 +124,28 @@ public class UserServiceClient {
     }
 
     /**
-     * Get user's upload quota information
+     * Get user's upload quota information from user-service
      * Falls back to default quota if user-service unavailable
+     *
+     * User-service now returns: maxPosts=2000, maxReels=2000 by default
+     * We map maxReels -> maxVideos for media uploads
      */
     public UserQuotaDTO getUserQuota(String userId) {
         try {
             String url = userServiceUrl + "/internal/users/" + userId + "/quota";
-            UserQuotaDTO quota = restTemplate.getForObject(url, UserQuotaDTO.class);
+
+            // Fetch quota from user-service (returns UserQuotaResponse with posts/reels)
+            UserServiceQuotaResponse userServiceQuota = restTemplate.getForObject(url, UserServiceQuotaResponse.class);
 
             // Validate quota has sensible values
-            if (quota != null && quota.getMaxVideos() > 0 && quota.getMaxStorageBytes() > 0) {
-                log.debug("✅ Fetched quota for user: {} via internal endpoint", userId);
-                return quota;
+            if (userServiceQuota != null && userServiceQuota.getMaxReels() != null && userServiceQuota.getMaxReels() > 0) {
+                log.debug("✅ Fetched quota for user: {} (maxPosts={}, maxReels={}) via internal endpoint",
+                         userId, userServiceQuota.getMaxPosts(), userServiceQuota.getMaxReels());
+
+                // Convert to media-service quota format
+                UserQuotaDTO mediaQuota = userServiceQuota.toMediaQuota();
+                log.debug("📊 Mapped to media quota: maxVideos={}", mediaQuota.getMaxVideos());
+                return mediaQuota;
             } else {
                 log.warn("⚠️ Quota endpoint returned invalid data for user {}, using defaults", userId);
             }
@@ -150,5 +160,60 @@ public class UserServiceClient {
         log.info("📊 Using default quota for user {}: {}", userId, defaultQuota.getRemainingQuotaInfo());
         return defaultQuota;
     }
-}
 
+    /**
+     * Increment user's reel count after successful upload
+     * Called by media-service when a reel is successfully created
+     */
+    public void incrementReelCount(String userId) {
+        try {
+            String url = userServiceUrl + "/internal/users/" + userId + "/increment/reels";
+            restTemplate.postForObject(url, null, Void.class);
+            log.debug("✅ Incremented reel count for user {}", userId);
+        } catch (RestClientException e) {
+            log.warn("⚠️ Failed to increment reel count for user {}: {}", userId, e.getMessage());
+            // Don't throw - this is a non-critical operation
+        }
+    }
+
+    /**
+     * Increment user's post count after successful upload
+     * Called by media-service when a post is successfully created
+     */
+    public void incrementPostCount(String userId) {
+        try {
+            String url = userServiceUrl + "/internal/users/" + userId + "/increment/posts";
+            restTemplate.postForObject(url, null, Void.class);
+            log.debug("✅ Incremented post count for user {}", userId);
+        } catch (RestClientException e) {
+            log.warn("⚠️ Failed to increment post count for user {}: {}", userId, e.getMessage());
+            // Don't throw - this is a non-critical operation
+        }
+    }
+
+    /**
+     * Decrement user's reel count (e.g., when reel is deleted)
+     */
+    public void decrementReelCount(String userId) {
+        try {
+            String url = userServiceUrl + "/internal/users/" + userId + "/decrement/reels";
+            restTemplate.postForObject(url, null, Void.class);
+            log.debug("✅ Decremented reel count for user {}", userId);
+        } catch (RestClientException e) {
+            log.warn("⚠️ Failed to decrement reel count for user {}: {}", userId, e.getMessage());
+        }
+    }
+
+    /**
+     * Decrement user's post count (e.g., when post is deleted)
+     */
+    public void decrementPostCount(String userId) {
+        try {
+            String url = userServiceUrl + "/internal/users/" + userId + "/decrement/posts";
+            restTemplate.postForObject(url, null, Void.class);
+            log.debug("✅ Decremented post count for user {}", userId);
+        } catch (RestClientException e) {
+            log.warn("⚠️ Failed to decrement post count for user {}: {}", userId, e.getMessage());
+        }
+    }
+}

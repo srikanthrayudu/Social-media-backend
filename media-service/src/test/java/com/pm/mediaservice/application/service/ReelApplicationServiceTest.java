@@ -8,6 +8,7 @@ import com.pm.mediaservice.domain.model.ReelAggregate;
 import com.pm.mediaservice.domain.repository.IReelRepository;
 import com.pm.mediaservice.domain.service.ReelDomainService;
 import com.pm.mediaservice.infrastructure.exception.NotFoundException;
+import com.pm.mediaservice.infrastructure.external.UserServiceClient;
 import com.pm.mediaservice.infrastructure.storage.IStorageService;
 import com.pm.mediaservice.infrastructure.storage.IThumbnailService;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,11 +52,14 @@ class ReelApplicationServiceTest {
     @Mock
     private IThumbnailService thumbnailService;
 
+    @Mock
+    private UserServiceClient userServiceClient;
+
     private ReelApplicationService service;
 
     @BeforeEach
     void setUp() {
-        service = new ReelApplicationService(reelRepository, domainService, storageService, thumbnailService);
+        service = new ReelApplicationService(reelRepository, domainService, storageService, thumbnailService, userServiceClient);
     }
 
     @Test

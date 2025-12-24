@@ -1,0 +1,336 @@
+{
+  "info": {
+    "_postman_id": "comment-service-v1",
+    "name": "Comment Service (via Gateway)",
+    "description": "Comment Service API - Create, update, delete comments and replies. Access via API Gateway on port 8080.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "variable": [
+    { "key": "gateway_base", "value": "http://localhost:8080", "type": "string" },
+    { "key": "api_v1", "value": "{{gateway_base}}/api/v1", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "userId", "value": "", "type": "string" },
+    { "key": "postId", "value": "test-post-123", "type": "string" },
+    { "key": "commentId", "value": "", "type": "string" },
+    { "key": "parentCommentId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Create Comment",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
+              "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+              "pm.test('Response has comment data', function () {",
+              "  pm.expect(json).to.have.property('id');",
+              "  pm.expect(json).to.have.property('content');",
+              "  pm.expect(json).to.have.property('authorId');",
+              "});",
+              "if (json && json.id) {",
+              "  pm.environment.set('commentId', json.id);",
+              "  console.log('Comment ID saved:', json.id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"postId\": \"{{postId}}\",\n  \"authorId\": \"{{userId}}\",\n  \"content\": \"This is a great post! Thanks for sharing.\",\n  \"parentCommentId\": null\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{api_v1}}/comments",
+          "host": ["{{api_v1}}"],
+          "path": ["comments"]
+        },
+        "description": "Create a new top-level comment on a post."
+      }
+    },
+    {
+      "name": "Create Reply",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
+              "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+              "pm.test('Response has reply data', function () {",
+              "  pm.expect(json).to.have.property('id');",
+              "  pm.expect(json).to.have.property('parentCommentId');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"postId\": \"{{postId}}\",\n  \"parentCommentId\": \"{{commentId}}\",\n  \"authorId\": \"{{userId}}\",\n  \"content\": \"Great point! I totally agree.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{api_v1}}/comments/replies",
+          "host": ["{{api_v1}}"],
+          "path": ["comments", "replies"]
+        },
+        "description": "Create a reply to an existing comment."
+      }
+    },
+    {
+      "name": "Get Comment",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+              "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+              "pm.test('Response has comment details', function () {",
+              "  pm.expect(json).to.have.property('id');",
+              "  pm.expect(json).to.have.property('content');",
+              "  pm.expect(json).to.have.property('authorId');",
+              "  pm.expect(json).to.have.property('createdAt');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_v1}}/comments/{{commentId}}",
+          "host": ["{{api_v1}}"],
+          "path": ["comments", "{{commentId}}"]
+        },
+        "description": "Get a specific comment by ID."
+      }
+    },
+    {
+      "name": "Update Comment",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+              "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+              "pm.test('Comment updated', function () {",
+              "  pm.expect(json).to.have.property('content');",
+              "  pm.expect(json).to.have.property('updatedAt');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"content\": \"Updated comment content - edited for clarity.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{api_v1}}/comments/{{commentId}}",
+          "host": ["{{api_v1}}"],
+          "path": ["comments", "{{commentId}}"]
+        },
+        "description": "Update the content of an existing comment."
+      }
+    },
+    {
+      "name": "Delete Comment",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 204 No Content', function () { pm.response.to.have.status(204); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_v1}}/comments/{{commentId}}",
+          "host": ["{{api_v1}}"],
+          "path": ["comments", "{{commentId}}"]
+        },
+        "description": "Delete a comment (soft delete)."
+      }
+    },
+    {
+      "name": "Get Comment Replies",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+              "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+              "pm.test('Response is array', function () {",
+              "  pm.expect(Array.isArray(json)).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_v1}}/comments/{{commentId}}/replies",
+          "host": ["{{api_v1}}"],
+          "path": ["comments", "{{commentId}}", "replies"]
+        },
+        "description": "Get all replies to a specific comment."
+      }
+    },
+    {
+      "name": "Get Comment Thread",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+              "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+              "pm.test('Response has thread structure', function () {",
+              "  pm.expect(json).to.have.property('comment');",
+              "  pm.expect(json).to.have.property('replies');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_v1}}/comments/{{commentId}}/thread",
+          "host": ["{{api_v1}}"],
+          "path": ["comments", "{{commentId}}", "thread"]
+        },
+        "description": "Get complete comment thread (comment with nested replies)."
+      }
+    },
+    {
+      "name": "Get Post Comments",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+              "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+              "pm.test('Response is array', function () {",
+              "  pm.expect(Array.isArray(json)).to.be.true;",
+              "});",
+              "if (json && json.length > 0 && json[0].id) {",
+              "  pm.environment.set('commentId', json[0].id);",
+              "  console.log('First comment ID saved:', json[0].id);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "url": {
+          "raw": "{{api_v1}}/posts/{{postId}}/comments",
+          "host": ["{{api_v1}}"],
+          "path": ["posts", "{{postId}}", "comments"]
+        },
+        "description": "Get all top-level comments for a specific post (not replies)."
+      }
+    }
+  ]
+}
+

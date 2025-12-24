@@ -1,0 +1,115 @@
+spring:
+  application:
+    name: auth-service
+
+  datasource:
+    url: jdbc:postgresql://postgres-auth:5432/authdb
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc:
+          batch_size: 20
+
+server:
+  address: 0.0.0.0
+  port: 8084
+
+# CORS Configuration - DISABLED (handled by API Gateway to avoid duplicate headers)
+# cors:
+#   allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173,http://localhost:8080}
+
+# Actuator endpoints for health checks
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+
+logging:
+  level:
+    org.hibernate.SQL: INFO
+
+# Email verification
+auth:
+  email-verification:
+    enforce-login: false
+    token-ttl-hours: 24
+
+  # Development mode - creates a demo user for testing
+  dev:
+    enabled: true
+    username: demotest
+    email: demotest@example.com
+    password: Demo@test1
+
+  # JWT Configuration
+  jwt:
+    secret: MySecureJwtKey2025-ChangeMeInProduction-64CharSecret12345
+    expiration-hours: 24
+    refresh-expiration-days: 30
+
+  # Password Policy
+  password:
+    min-length: 8
+    max-length: 128
+    require-uppercase: true
+    require-lowercase: true
+    require-digit: true
+    require-special: true
+    special-chars: "!@#$%^&*()_+-=[]{}|;:,.<>?"
+    history-count: 5
+
+  # Account Security
+  account:
+    max-login-attempts: 5
+    lockout-duration-minutes: 30
+    password-expiry-days: 90
+
+  # Session Management
+  session:
+    max-concurrent-sessions: 3
+    timeout-minutes: 30
+
+  # WebAuthn/Passkey Configuration
+  webauthn:
+    rp-name: Social Platform
+    rp-id: localhost
+    origin: http://localhost:8084
+    challenge-timeout-seconds: 300
+    require-resident-key: false
+    user-verification: preferred
+
+  # Audit Logging
+  audit:
+    enabled: true
+    log-successful-login: true
+    log-failed-login: true
+    retention-days: 90
+
+  # Auth Event Webhooks
+  webhook:
+    secret: default-webhook-secret-change-me-in-production
+    target-services: http://user-service:8081/internal/auth-events,http://media-service:8082/internal/auth-events,http://feed-service:8083/internal/auth-events,http://comment-service:8085/internal/auth-events,http://messaging-service:8087/internal/auth-events
+
+app:
+  base-url: http://localhost:8080
+
+# User Service Integration
+services:
+  user-service:
+    url: http://user-service:8081
+    sync-enabled: true
+

@@ -187,12 +187,19 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"identifier\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": "{{api_v1}}/auth/login"
           },
@@ -764,77 +771,6 @@
               "raw": "{\n  \"language\": \"fr\",\n  \"notificationsEnabled\": false,\n  \"theme\": \"dark\",\n  \"otherSettingsJson\": \"{\\\"fontSize\\\":\\\"large\\\"}\"\n}"
             },
             "url": "{{api_v1}}/users/{{userId}}/preferences"
-          },
-          "response": []
-        },
-        {
-          "name": "Get User Priority",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
-                  "var json = pm.response.json();",
-                  "pm.expect(json).to.have.property('priorities');"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}"
-              }
-            ],
-            "url": "{{api_v1}}/users/{{userId}}/priority"
-          },
-          "response": []
-        },
-        {
-          "name": "Update User Priority",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
-                  "var json = pm.response.json();",
-                  "pm.expect(Array.isArray(json.priorities)).to.be.true;",
-                  "pm.expect(json.priorities.length).to.be.above(0);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"priorities\": [\n    { \"category\": \"sports\", \"weight\": 0.8 },\n    { \"category\": \"tech\", \"weight\": 0.6 }\n  ]\n}"
-            },
-            "url": "{{api_v1}}/users/{{userId}}/priority"
           },
           "response": []
         },
@@ -1975,6 +1911,7 @@
               ],
               "path": [
                 "api",
+                "v1",
                 "media",
                 "reels",
                 "{{reelId}}",
@@ -2022,6 +1959,7 @@
               ],
               "path": [
                 "api",
+                "v1",
                 "media",
                 "reels",
                 "autogen"
@@ -2173,6 +2111,7 @@
               ],
               "path": [
                 "api",
+                "v1",
                 "media",
                 "reels",
                 "{{reelId}}",
@@ -2230,12 +2169,19 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"{{participantUsername}}\",\n  \"email\": \"{{participantEmail}}\",\n  \"password\": \"{{password}}\"\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": "{{api_v1}}/auth/register",
             "description": "Creates a second user via auth-service through the gateway and saves its numeric id into participantId for Messaging tests."
@@ -2263,13 +2209,23 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type", "value": "application/json" },
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"type\": \"ONE_TO_ONE\",\n  \"participantIds\": [\"{{participantId}}\"],\n  \"name\": null,\n  \"avatarUrl\": null\n}",
-              "options": { "raw": { "language": "json" } }
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             },
             "url": "{{api_v1}}/conversations"
           },
@@ -2280,7 +2236,10 @@
           "request": {
             "method": "GET",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{token}}" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
             ],
             "url": "{{api_v1}}/conversations",
             "description": "Get all conversations for the authenticated user."
@@ -2504,7 +2463,7 @@
               }
             ],
             "url": {
-              "raw": "{{api_v1}}/conversations/{{conversationId}}/messages/{{messageId}}/react?emoji=\ud83d\udc4d",
+              "raw": "{{api_v1}}/conversations/{{conversationId}}/messages/{{messageId}}/react?emoji=👍",
               "host": [
                 "{{gateway_base}}"
               ],
@@ -2514,14 +2473,17 @@
                 "conversations",
                 "{{conversationId}}",
                 "messages",
-                "query": [
-                  {
-                    "key": "emoji",
-                    "value": "\ud83d\udc4d"
-                  }
-                ]
+                "{{messageId}}",
+                "react"
+              ],
+              "query": [
+                {
+                  "key": "emoji",
+                  "value": "👍"
+                }
+              ]
             },
-            "description": "Add an emoji reaction to a message. Supported emojis: \ud83d\udc4d \u2764\ufe0f \ud83d\ude02 \ud83d\ude2e \ud83d\ude22 \ud83d\ude21 \ud83c\udf89"
+            "description": "Add an emoji reaction to a message. Supported emojis: 👍 ❤️ 😂 😮 😢 😡 🎉"
           },
           "response": []
         },
@@ -2755,4 +2717,3 @@
     }
   ]
 }
-

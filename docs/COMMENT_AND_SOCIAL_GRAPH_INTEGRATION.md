@@ -142,7 +142,7 @@ Bob → API Gateway → Comment Service
                      POST /api/v1/comments
                      {
                        "postId": "post-456",
-                       "authorId": "bob-789",  // Extracted from JWT
+                       "userId": "bob-789",  // Extracted from JWT
                        "content": "Great video!"
                      }
                      ↓
@@ -153,7 +153,7 @@ Bob → API Gateway → Comment Service
                      Return: { 
                        commentId: "comment-111",
                        postId: "post-456",
-                       authorId: "bob-789",
+                       userId: "bob-789",
                        content: "Great video!"
                      }
 
@@ -170,7 +170,7 @@ Alice → API Gateway → Comment Service
                        [
                          {
                            commentId: "comment-111",
-                           authorId: "bob-789",
+                           userId: "bob-789",
                            content: "Great video!",
                            replyCount: 0
                          }
@@ -234,7 +234,7 @@ Alice → API Gateway → Comment Service
                        POST /api/v1/comments
                        {
                          "postId": "bob-post-123",
-                         "authorId": "alice-123",
+                         "userId": "alice-123",
                          "content": "Nice work!"
                        }
                        ↓
@@ -274,7 +274,7 @@ Charlie → API Gateway → Comment Service
                          POST /api/v1/comments
                          {
                            "postId": "alice-post-789",
-                           "authorId": "charlie-999",
+                           "userId": "charlie-999",
                            "content": "Hey!"
                          }
                          ↓
@@ -332,7 +332,7 @@ Post by Alice (post-456)
    POST /api/v1/comments
    {
      "postId": "post-456",
-     "authorId": "bob-789",
+     "userId": "bob-789",
      "content": "Great video!"
    }
    → Returns: commentId: "comment-111", parentCommentId: null
@@ -342,7 +342,7 @@ Post by Alice (post-456)
    {
      "postId": "post-456",
      "parentCommentId": "comment-111",
-     "authorId": "charlie-999",
+     "userId": "charlie-999",
      "content": "@Bob I agree!"
    }
    → Returns: commentId: "comment-222", parentCommentId: "comment-111"
@@ -353,7 +353,7 @@ Post by Alice (post-456)
    {
      "postId": "post-456",
      "parentCommentId": "comment-222",
-     "authorId": "alice-123",
+     "userId": "alice-123",
      "content": "Thanks both!"
    }
    → Returns: commentId: "comment-333", parentCommentId: "comment-222"
@@ -363,7 +363,7 @@ Post by Alice (post-456)
    POST /api/v1/comments
    {
      "postId": "post-456",
-     "authorId": "dave-555",
+     "userId": "dave-555",
      "content": "Amazing!"
    }
    → Returns: commentId: "comment-444", parentCommentId: null
@@ -679,12 +679,12 @@ curl http://localhost:8083/feed \
 # 4. Alice comments on Bob's post
 curl -X POST http://localhost:8085/api/v1/comments \
   -H "Content-Type: application/json" \
-  -d '{"postId": "${POST_ID}", "authorId": "alice", "content": "Nice!"}'
+  -d '{"postId": "${POST_ID}", "userId": "alice", "content": "Nice!"}'
 
 # 5. Bob replies to Alice's comment
 curl -X POST http://localhost:8085/api/v1/comments/replies \
   -H "Content-Type: application/json" \
-  -d '{"postId": "${POST_ID}", "parentCommentId": "${COMMENT_ID}", "authorId": "bob", "content": "Thanks!"}'
+  -d '{"postId": "${POST_ID}", "parentCommentId": "${COMMENT_ID}", "userId": "bob", "content": "Thanks!"}'
 ```
 
 ---

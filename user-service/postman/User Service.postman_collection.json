@@ -97,39 +97,6 @@
           }
         },
         {
-          "name": "Get Priority List",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/priority",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "users", "{{userId}}", "priority"]
-            }
-          }
-        },
-        {
-          "name": "Update Priority List",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"priorityList\": [\"Technology\", \"Sports\", \"Music\"]\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/v1/users/{{userId}}/priority",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "v1", "users", "{{userId}}", "priority"]
-            }
-          }
-        },
-        {
           "name": "Get Category Weights",
           "request": {
             "method": "GET",

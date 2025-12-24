@@ -53,12 +53,12 @@ The service automatically authenticates with auth-service using demo credentials
 
 ```properties
 contentgen.authenticate-first=true
-contentgen.auth-username=demo
-contentgen.auth-password=demo
+contentgen.auth-username=demotest
+contentgen.auth-password=Demo@test1
 ```
 
 **Authentication Flow:**
-1. Service starts and calls auth-service: `POST /api/auth/login`
+1. Service starts and calls auth-service: `POST /api/v1/auth/login` (through API Gateway)
 2. Sends demo credentials (auto-created by auth-service when `auth.dev.enabled=true`)
 3. Receives JWT token
 4. Uses JWT token for all uploads via API Gateway
@@ -140,10 +140,10 @@ INFO : Content generator finished
 | `contentgen.use-gateway` | true | Always routes through API Gateway |
 | `contentgen.gateway-base-url` | http://localhost:8080 | API Gateway URL |
 | `contentgen.authenticate-first` | true | Authenticate with auth-service |
-| `contentgen.auth-service-url` | http://localhost:8084 | Auth service URL |
-| `contentgen.auth-username` | demo | Demo user credentials |
-| `contentgen.auth-password` | demo | Demo user credentials |
-| `contentgen.path` | /media/reels | Upload endpoint path |
+| `contentgen.auth-service-url` | http://localhost:8080 | Auth service URL (through gateway) |
+| `contentgen.auth-username` | demotest | Demo user credentials |
+| `contentgen.auth-password` | Demo@test1 | Demo user credentials |
+| `contentgen.path` | /api/v1/media/reels | Upload endpoint path |
 | `contentgen.count` | 5 | Number of reels to generate |
 | `contentgen.concurrent` | 1 | Number of parallel uploads |
 | `contentgen.delay-millis` | 500 | Delay between uploads (ms) |

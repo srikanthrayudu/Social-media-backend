@@ -12,7 +12,7 @@ import java.util.List;
 
 @Repository
 public interface PostJpaRepository extends JpaRepository<PostAggregate, Long> {
-    Page<PostAggregate> findByCreatorInfo_CreatorId(String creatorId, Pageable pageable);
+    Page<PostAggregate> findByCreatorInfo_UserId(String userId, Pageable pageable);
     Page<PostAggregate> findByVisibility(String visibility, Pageable pageable);
 
     @Query("SELECT p FROM PostAggregate p JOIN p.hashtags h WHERE h = :hashtag")

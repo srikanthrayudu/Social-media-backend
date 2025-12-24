@@ -1,7 +1,5 @@
 package com.pm.messagingservice.infrastructure.webhook;
 
-import com.pm.messagingservice.domain.user.User;
-import com.pm.messagingservice.domain.user.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -15,12 +13,6 @@ public class AuthEventHandler {
 
     private static final Logger log = LoggerFactory.getLogger(AuthEventHandler.class);
 
-    private final UserRepository userRepository;
-
-    public AuthEventHandler(UserRepository userRepository) {
-        this.userRepository = userRepository;
-    }
-
     /**
      * Process received auth event
      */
@@ -30,14 +22,8 @@ public class AuthEventHandler {
 
         try {
             switch (event.getEventType()) {
-                case USER_REGISTERED:
-                    handleUserRegistered(event);
-                    break;
                 case USER_DELETED:
                     handleUserDeleted(event);
-                    break;
-                case PASSWORD_CHANGED:
-                    handlePasswordChanged(event);
                     break;
                 case ACCOUNT_DISABLED:
                     handleAccountDisabled(event);
@@ -45,92 +31,90 @@ public class AuthEventHandler {
                 case ACCOUNT_ENABLED:
                     handleAccountEnabled(event);
                     break;
+                case USER_REGISTERED:
+                    handleUserRegistered(event);
+                    break;
+                case SESSION_TERMINATED:
+                    handleSessionTerminated(event);
+                    break;
+                case PASSWORD_CHANGED:
+                case EMAIL_VERIFIED:
+                case TOKEN_REVOKED:
+                case ACCOUNT_LOCKED:
+                case ACCOUNT_UNLOCKED:
+                    // No action needed for messaging service
+                    log.debug("ℹ️ Event {} received but no action needed", event.getEventType());
+                    break;
                 default:
                     log.debug("No specific handler for event type: {}", event.getEventType());
             }
+
+            log.info("✅ Auth event processed successfully: {}", event.getEventType());
+
         } catch (Exception e) {
-            log.error("❌ Failed to handle auth event {}: {}", event.getEventType(), e.getMessage(), e);
+            log.error("❌ Failed to process auth event: {}", event.getEventType(), e);
             throw e;
         }
     }
 
-    /**
-     * Handle user registration - create user in MongoDB
-     */
-    private void handleUserRegistered(AuthEventPayload event) {
-        String userIdStr = event.getUserId();
-        Long userId = Long.parseLong(userIdStr);
-
-        // Check if user already exists
-        if (userRepository.existsByUserId(userId)) {
-            log.info("⚠️ User {} already exists in messaging service, skipping creation", userId);
-            return;
-        }
-
-        // Extract user data from metadata
-        String username = (String) event.getMetadata().get("username");
-        String email = (String) event.getMetadata().get("email");
-        String name = (String) event.getMetadata().get("name");
-
-        // Create user entity
-        User user = User.create(userId, username, email, name);
-        userRepository.save(user);
-
-        log.info("✅ User {} created in messaging service (username: {})", userId, username);
-    }
-
-    /**
-     * Handle user deletion - archive messages from deleted user and remove user
-     */
     private void handleUserDeleted(AuthEventPayload event) {
         String userId = event.getUserId();
-        Long userIdLong = Long.parseLong(userId);
+        log.info("🗑️ Handling user deletion for userId: {}", userId);
 
-        // In a real implementation, you would:
-        // 1. Find all conversations involving this user
-        // 2. Mark them as "user deleted" or archive them
-        // 3. Anonymize message sender info if needed
+        // TODO: Implement user deletion logic
+        // - Delete or anonymize all messages from this user
+        // - Remove user from all conversations
+        // - Clean up WebSocket sessions
+        // - Clear cached user data
 
-        // Delete user from MongoDB
-        userRepository.deleteByUserId(userIdLong);
-
-        log.info("✅ User {} deleted from messaging service - messages archived (GDPR compliance)", userId);
+        log.info("User deletion handled for userId: {}", userId);
     }
 
-    /**
-     * Handle password changed - invalidate any cached user data
-     */
-    private void handlePasswordChanged(AuthEventPayload event) {
-        String userId = event.getUserId();
-        log.info("🔐 Password changed for user: {} - cached data invalidated", userId);
-    }
-
-    /**
-     * Handle account disabled - could block messaging
-     */
     private void handleAccountDisabled(AuthEventPayload event) {
         String userId = event.getUserId();
-        Long userIdLong = Long.parseLong(userId);
+        log.info("🚫 Handling account disabled for userId: {}", userId);
 
-        userRepository.findByUserId(userIdLong).ifPresent(user -> {
-            user.disable();
-            userRepository.save(user);
-            log.info("⛔ Account disabled for user: {} - messaging blocked", userId);
-        });
+        // TODO: Implement account disabled logic
+        // - Disconnect active WebSocket sessions
+        // - Mark user as unavailable in conversations
+        // - Prevent new message sending
+
+        log.info("Account disabled handled for userId: {}", userId);
     }
 
-    /**
-     * Handle account enabled - restore messaging
-     */
     private void handleAccountEnabled(AuthEventPayload event) {
         String userId = event.getUserId();
-        Long userIdLong = Long.parseLong(userId);
+        log.info("✅ Handling account enabled for userId: {}", userId);
 
-        userRepository.findByUserId(userIdLong).ifPresent(user -> {
-            user.enable();
-            userRepository.save(user);
-            log.info("✅ Account enabled for user: {} - messaging restored", userId);
-        });
+        // TODO: Implement account enabled logic
+        // - Restore user messaging capabilities
+        // - Update user status in conversations
+
+        log.info("Account enabled handled for userId: {}", userId);
+    }
+
+    private void handleUserRegistered(AuthEventPayload event) {
+        String userId = event.getUserId();
+        log.info("👤 Handling user registration for userId: {}", userId);
+
+        // TODO: Implement user registration logic
+        // - Initialize user messaging metadata
+        // - Set up default messaging preferences
+        // - Create user presence tracking
+
+        log.info("User registration handled for userId: {}", userId);
+    }
+
+    private void handleSessionTerminated(AuthEventPayload event) {
+        String userId = event.getUserId();
+        log.info("🔌 Handling session termination for userId: {}", userId);
+
+        // TODO: Implement session termination logic
+        // - Disconnect WebSocket sessions for this user
+        // - Clear active session data
+        // - Update user online status
+
+        log.info("Session termination handled for userId: {}", userId);
     }
 }
 

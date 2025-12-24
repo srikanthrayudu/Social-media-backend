@@ -14,7 +14,7 @@ import java.util.List;
  * and provide clear API organization.
  */
 @RestController
-@RequestMapping("/api/v1/posts")
+@RequestMapping("/v1/posts")
 public class PostCommentController {
 
     private final CommentApplicationService commentApplicationService;
@@ -39,4 +39,3 @@ public class PostCommentController {
         return ResponseEntity.ok(comments);
     }
 }
-

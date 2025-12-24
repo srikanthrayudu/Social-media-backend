@@ -28,7 +28,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final SecretKey key;
 
-    public JwtAuthFilter(@Value("${security.jwt.secret}") String secret) {
+    public JwtAuthFilter(@Value("${auth.jwt.secret}") String secret) {
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
@@ -39,7 +39,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (StringUtils.hasText(auth) && auth.startsWith("Bearer ")) {
             String token = auth.substring(7);
             try {
-                Jws<Claims> jws = Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token);
+                Jws<Claims> jws = Jwts.parserBuilder()
+                        .setSigningKey(key)
+                        .build()
+                        .parseClaimsJws(token);
                 Claims claims = jws.getBody();
 
                 String subject = claims.getSubject();

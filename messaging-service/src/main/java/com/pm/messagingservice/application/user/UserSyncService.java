@@ -9,6 +9,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
+/**
+ * Service to sync minimal user data (userId + username + avatarUrl) from user-service
+ * Only stores what's needed for message display
+ */
 @Service
 public class UserSyncService {
     private static final Logger log = LoggerFactory.getLogger(UserSyncService.class);
@@ -19,20 +23,20 @@ public class UserSyncService {
     }
 
     @Transactional
-    public void syncUser(Long userId, String username, String email, String name, String action) {
-        log.info("Syncing user: userId={}, username={}, action={}", userId, username, action);
+    public void syncUser(Long userId, String username, String avatarUrl) {
+        log.info("Syncing user: userId={}, username={}, avatarUrl={}", userId, username, avatarUrl);
 
         Optional<User> existingUser = userRepository.findByUserId(userId);
 
         if (existingUser.isPresent()) {
             User user = existingUser.get();
-            user.updateInfo(username, name, email);
+            user.updateProfile(username, avatarUrl);
             userRepository.save(user);
-            log.info("Updated existing user: {}", userId);
+            log.info("✅ Updated profile for user: {}", userId);
         } else {
-            User newUser = User.create(userId, username, email, name);
+            User newUser = User.create(userId, username, avatarUrl);
             userRepository.save(newUser);
-            log.info("Created new user: {}", userId);
+            log.info("✅ Created new user cache: userId={}, username={}, avatarUrl={}", userId, username, avatarUrl);
         }
     }
 }

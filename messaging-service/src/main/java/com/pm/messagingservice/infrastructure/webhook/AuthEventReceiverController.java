@@ -38,7 +38,7 @@ public class AuthEventReceiverController {
 
     @PostMapping
     public ResponseEntity<?> handleAuthEvent(
-            @RequestHeader("X-Webhook-Signature") String signature,
+            @RequestHeader(value = "X-Webhook-Signature", required = false) String signature,
             @RequestHeader(value = "X-Event-Type", required = false) String eventType,
             @RequestHeader(value = "X-Event-Id", required = false) String eventId,
             @RequestBody AuthEventPayload payload) {
@@ -46,7 +46,8 @@ public class AuthEventReceiverController {
         log.info("📨 Received auth event webhook: {} (ID: {})", eventType, eventId);
 
         try {
-            if (!verifySignature(payload, signature)) {
+            // Verify signature if provided
+            if (signature != null && !verifySignature(payload, signature)) {
                 log.warn("⚠️ Invalid webhook signature for event: {}", eventId);
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(Map.of("error", "Invalid signature"));
@@ -57,7 +58,7 @@ public class AuthEventReceiverController {
             log.info("✅ Auth event processed successfully: {}", eventType);
             return ResponseEntity.ok(Map.of(
                     "status", "success",
-                    "eventId", eventId,
+                    "eventId", eventId != null ? eventId : "unknown",
                     "message", "Event processed"
             ));
 

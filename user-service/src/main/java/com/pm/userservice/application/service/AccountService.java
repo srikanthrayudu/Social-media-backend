@@ -11,9 +11,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class AccountService {
 
     private final UserRepository userRepository;
+    private final PreferencesService preferencesService;
 
-    public AccountService(UserRepository userRepository) {
+    public AccountService(UserRepository userRepository, PreferencesService preferencesService) {
         this.userRepository = userRepository;
+        this.preferencesService = preferencesService;
     }
 
     @Transactional
@@ -33,6 +35,10 @@ public class AccountService {
         user.setDemoUser(request.demoUser != null ? request.demoUser : false);
 
         User saved = userRepository.save(user);
+
+        // Initialize default preferences with category weights
+        preferencesService.initializeDefaultPreferences(saved.getId());
+
         return toResponse(saved);
     }
 

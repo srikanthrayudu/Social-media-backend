@@ -15,7 +15,7 @@ public interface ReelJpaRepository extends JpaRepository<ReelAggregate, Long> {
     @Query("select distinct r from ReelAggregate r join r.metadata.categoryBoxes c where lower(c) = lower(:category)")
     Page<ReelAggregate> findByCategory(@Param("category") String category, Pageable pageable);
 
-    @Query("select r from ReelAggregate r where r.creatorInfo.creatorId = :creatorId")
-    Page<ReelAggregate> findByCreator(@Param("creatorId") String creatorId, Pageable pageable);
+    @Query("select r from ReelAggregate r where r.creatorInfo.userId = :userId")
+    Page<ReelAggregate> findByCreator(@Param("userId") String userId, Pageable pageable);
 }
 

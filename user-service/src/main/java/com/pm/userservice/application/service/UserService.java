@@ -19,10 +19,14 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final UserSyncWebhookService userSyncWebhookService;
+    private final PreferencesService preferencesService;
 
-    public UserService(UserRepository userRepository, UserSyncWebhookService userSyncWebhookService) {
+    public UserService(UserRepository userRepository,
+                       UserSyncWebhookService userSyncWebhookService,
+                       PreferencesService preferencesService) {
         this.userRepository = userRepository;
         this.userSyncWebhookService = userSyncWebhookService;
+        this.preferencesService = preferencesService;
     }
 
     @Transactional(readOnly = true)
@@ -69,6 +73,10 @@ public class UserService {
             throw new DataIntegrityViolationException("Username already exists: " + user.getUsername());
         }
         User savedUser = userRepository.save(user);
+
+        // Initialize default preferences with category weights
+        preferencesService.initializeDefaultPreferences(savedUser.getId());
+
         try {
             userSyncWebhookService.sendUserCreatedEvent(savedUser);
         } catch (Exception e) {
@@ -89,6 +97,12 @@ public class UserService {
         }
 
         User user = new User();
+
+        // Set ID from auth-service to keep them in sync
+        if (request.id() != null) {
+            user.setId(request.id());
+        }
+
         user.setName(request.name());
         user.setEmail(request.email());
         user.setUsername(request.username());
@@ -96,6 +110,10 @@ public class UserService {
         user.setDemoUser(request.demoUser() != null ? request.demoUser() : false);
 
         User savedUser = userRepository.save(user);
+
+        // Initialize default preferences with category weights
+        preferencesService.initializeDefaultPreferences(savedUser.getId());
+
         try {
             userSyncWebhookService.sendUserCreatedEvent(savedUser);
         } catch (Exception e) {
@@ -107,13 +125,12 @@ public class UserService {
     @Transactional(readOnly = true)
     public UserDtos.UserQuotaResponse getUserQuota(Long userId) {
         User user = getUserById(userId);
-        // Default quota - can be enhanced with actual quota logic
         return new UserDtos.UserQuotaResponse(
             userId,
             user.getPostsCount() != null ? user.getPostsCount() : 0L,
-            100L, // max posts
+            user.getMaxPostsQuota() != null ? user.getMaxPostsQuota() : 2000L,
             user.getReelsCount() != null ? user.getReelsCount() : 0L,
-            50L  // max reels
+            user.getMaxReelsQuota() != null ? user.getMaxReelsQuota() : 2000L
         );
     }
 

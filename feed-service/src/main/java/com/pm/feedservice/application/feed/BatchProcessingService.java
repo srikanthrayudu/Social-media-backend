@@ -2,7 +2,10 @@ package com.pm.feedservice.application.feed;
 
 import com.pm.feedservice.application.dto.CategoryBatchRequest;
 import com.pm.feedservice.application.dto.CategoryBatchResponse;
+import com.pm.feedservice.application.dto.PostBatchRequest;
+import com.pm.feedservice.application.dto.PostBatchResponse;
 import com.pm.feedservice.application.dto.UserMetadataDto;
+import com.pm.feedservice.domain.content.Post;
 import com.pm.feedservice.domain.content.Reel;
 import com.pm.feedservice.domain.feed.BoxParams;
 import org.slf4j.Logger;
@@ -13,7 +16,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Service responsible for processing reels in batches by category.
+ * Service responsible for processing reels and posts in batches by category.
  * Handles the batch creation, ML model calls, and merging of results.
  */
 @Service
@@ -408,6 +411,85 @@ public class BatchProcessingService {
 
             categoryIndex = (categoryIndex + 1) % categoryLists.size();
         }
+    }
+
+    /**
+     * Process posts in category-wise batches and get ranked results.
+     *
+     * @param postsByCategory Map of category to list of posts
+     * @param userMetadata User metadata including category weights
+     * @param targetFeedSize Target number of posts in final feed
+     * @return Map of category to ranked posts
+     */
+    public Map<String, List<Post>> processPostsInBatches(
+            Map<String, List<Post>> postsByCategory,
+            UserMetadataDto userMetadata,
+            int targetFeedSize) {
+
+        Map<String, List<Post>> rankedByCategory = new LinkedHashMap<>();
+
+        // Process each category sequentially
+        for (Map.Entry<String, List<Post>> entry : postsByCategory.entrySet()) {
+            String category = entry.getKey();
+            List<Post> categoryPosts = entry.getValue();
+
+            if (categoryPosts.isEmpty()) {
+                log.debug("Skipping empty category: {}", category);
+                continue;
+            }
+
+            // Get category-specific box params
+            BoxParams boxParams = getBoxParamsForCategory(category, userMetadata);
+
+            // Process this category in batches
+            List<Post> rankedPosts = processPostCategoryInBatches(category, categoryPosts, boxParams);
+
+            rankedByCategory.put(category, rankedPosts);
+            log.debug("Processed category {} with {} posts, got {} ranked",
+                     category, categoryPosts.size(), rankedPosts.size());
+        }
+
+        return rankedByCategory;
+    }
+
+    /**
+     * Process a single category's posts in batches.
+     */
+    private List<Post> processPostCategoryInBatches(String category, List<Post> posts, BoxParams boxParams) {
+        List<Post> allRankedPosts = new ArrayList<>();
+
+        // Split into batches
+        List<List<Post>> batches = splitIntoBatches(posts, DEFAULT_BATCH_SIZE);
+        int totalBatches = batches.size();
+
+        log.debug("Processing category {} in {} batches", category, totalBatches);
+
+        // Process each batch sequentially
+        for (int i = 0; i < batches.size(); i++) {
+            List<Post> batch = batches.get(i);
+
+            // Create batch request
+            PostBatchRequest request = PostBatchRequest.fromPosts(
+                category, batch, boxParams, i + 1, totalBatches
+            );
+
+            // Send to ML model
+            PostBatchResponse response = batchMLModelClient.rankPostBatch(request);
+
+            if (response != null && response.getRankedPosts() != null) {
+                allRankedPosts.addAll(response.toPosts());
+            } else {
+                // Fallback: add original batch with default scores
+                log.warn("ML model returned null for post batch {}/{} in category {}",
+                        i + 1, totalBatches, category);
+                allRankedPosts.addAll(batch);
+            }
+        }
+
+        // Sort all ranked posts by score (descending)
+        allRankedPosts.sort(Comparator.comparingDouble(Post::getScore).reversed());
+
+        return allRankedPosts;
     }
 }
 

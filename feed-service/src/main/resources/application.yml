@@ -1,0 +1,56 @@
+spring:
+  application:
+    name: feed-service
+
+server:
+  address: 0.0.0.0
+  port: 8083
+
+# Actuator endpoints for health checks
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+
+# Service Integration URLs
+feed:
+  ml:
+    base:
+      url: http://ml-model:5000
+  user:
+    base:
+      url: http://user-service:8081
+  media:
+    base:
+      url: http://media-service:8082
+
+# Webhook Configuration
+webhook:
+  secret: change-this-secret-in-production
+  validation:
+    enabled: true
+
+# Auth webhook secret
+auth:
+  webhook:
+    secret: default-webhook-secret-change-me-in-production
+  jwt:
+    secret: MySecureJwtKey2025-ChangeMeInProduction-64CharSecret12345
+
+# User sync webhook secret
+user:
+  sync:
+    webhook:
+      secret: default-webhook-secret-change-me
+
+# JWT Security Configuration
+app:
+  security:
+    enabled: true
+

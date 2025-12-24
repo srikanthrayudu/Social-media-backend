@@ -121,9 +121,8 @@ Preferences (optional sample):
 - `GET /users/{id}/preferences`
 - `PUT /users/{id}/preferences`
 
-Legacy priority endpoints (kept for compatibility):
-- `GET /users/{id}/priority`
-- `PUT /users/{id}/priority`
+**Note:** Legacy priority endpoints (`GET/PUT /users/{id}/priority`) have been removed.
+All category weight functionality is now available through the `/preferences/categories` endpoints.
 
 ## Quick Try (Dev)
 

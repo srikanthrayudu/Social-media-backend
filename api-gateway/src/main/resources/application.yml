@@ -1,432 +1,138 @@
 server:
   port: 8080
-  compression:
-    enabled: true
-    mime-types: application/json,application/xml,text/html,text/xml,text/plain,application/javascript,text/css
-    min-response-size: 1024
-  http2:
-    enabled: true
+  # Prevent automatic HTTP to HTTPS redirect and properly handle X-Forwarded headers
+  forward-headers-strategy: framework
+  # Disable SSL/TLS in development
+  ssl:
+    enabled: false
+  # Tomcat-specific settings to prevent redirects
+  tomcat:
+    redirect-context-root: false
+    use-relative-redirects: true
 
 spring:
   application:
     name: api-gateway
 
-  # Redis Configuration for distributed rate limiting
-  data:
-    redis:
-      host: ${REDIS_HOST:localhost}
-      port: ${REDIS_PORT:6379}
-      timeout: 2000ms
-      lettuce:
-        pool:
-          max-active: 8
-          max-idle: 8
-          min-idle: 2
-
-  servlet:
-    multipart:
-      max-file-size: 100MB
-      max-request-size: 100MB
-
-  codec:
-    max-in-memory-size: 10MB
-
+  # Spring Cloud Gateway MVC Configuration
   cloud:
     gateway:
-      server:
-        webmvc:
-          discovery:
-            locator:
-              # Discovery locator can unintentionally expose service endpoints.
-              # Keep manual routes authoritative; enable locator only when explicitly needed.
-              enabled: ${GATEWAY_DISCOVERY_LOCATOR_ENABLED:false}
-              lower-case-service-id: true
-          routes:
-            # ============================================
-            # Security hardening: never expose internal endpoints via gateway
-            # (This protects you even if discovery locator is enabled.)
-            # ============================================
-            - id: block-internal
-              uri: no://op
-              predicates:
-                - Path=/internal/**
-              filters:
-                - SetStatus=404
+      mvc:
+        routes:
+        # Auth Service Routes
+        - id: auth-service
+          uri: ${AUTH_SERVICE_URL:http://localhost:8084}
+          predicates:
+            - Path=/api/v1/auth/**, /api/v1/webauthn/**
+          filters:
+            - StripPrefix=1
 
-            # ============================================
-            # Auth Service Routes (API v1 ONLY)
-            # ============================================
-            - id: auth-service-v1
-              uri: http://auth-service:8084
-              predicates:
-                - Path=/api/v1/auth/**
-              filters:
-                - StripPrefix=1
+        # User Service Routes
+        - id: user-service
+          uri: ${USER_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/v1/users/**, /api/v1/accounts/**, /api/v1/profiles/**
+          filters:
+            - StripPrefix=1
 
-            - id: webauthn-service-v1
-              uri: http://auth-service:8084
-              predicates:
-                - Path=/api/v1/webauthn/**
-              filters:
-                - StripPrefix=1
+        # Media Service Routes
+        - id: media-service
+          uri: ${MEDIA_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/v1/media/**
+          filters:
+            - StripPrefix=1
 
-            # Legacy compatibility (optional): redirect old auth paths to v1
-            - id: auth-service-legacy-redirect
-              uri: no://op
-              predicates:
-                - Path=/api/auth/**
-              filters:
-                - RedirectTo=308,/api/v1/auth
+        # Feed Service Routes
+        - id: feed-service
+          uri: ${FEED_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/v1/feed/**
+          filters:
+            - StripPrefix=1
 
-            - id: webauthn-service-legacy-redirect
-              uri: no://op
-              predicates:
-                - Path=/api/webauthn/**
-              filters:
-                - RedirectTo=308,/api/v1/webauthn
+        # Messaging Service Routes (HTTP APIs only)
+        # Note: WebSocket connections (/ws/**) should connect directly to messaging-service
+        # See WEBSOCKET_GATEWAY_ANALYSIS.md for details
+        - id: messaging-service
+          uri: ${MESSAGING_SERVICE_URL:http://localhost:8087}
+          predicates:
+            - Path=/api/v1/conversations/**, /api/v1/messages/**
+          filters:
+            - StripPrefix=1
 
-            # ============================================
-            # User Service Routes (API v1 ONLY)
-            # CRITICAL: Most specific routes FIRST!
-            # Order matters - first match wins
-            # ============================================
+        # Comment Service Routes
+        - id: comment-service
+          uri: ${COMMENT_SERVICE_URL:http://localhost:8085}
+          predicates:
+            - Path=/api/v1/comments/**
+          filters:
+            - StripPrefix=1
 
-            # 1. Most specific: Settings (must come before general /users/**)
-            - id: user-settings-v1
-              uri: http://user-service:8081
-              predicates:
-                - Path=/api/v1/users/{userId}/settings/**
-              filters:
-                - StripPrefix=1
-              metadata:
-                response-timeout: 10000
-                connect-timeout: 5000
+        # Social Graph Service Routes
+        - id: social-graph-service
+          uri: ${SOCIAL_GRAPH_SERVICE_URL:http://localhost:8086}
+          predicates:
+            - Path=/api/v1/social-graph/**
+          filters:
+            - StripPrefix=1
 
-            # 2. Specific: Preferences (must come before general /users/**)
-            - id: user-preferences-v1
-              uri: http://user-service:8081
-              predicates:
-                - Path=/api/v1/users/{userId}/preferences/**
-              filters:
-                - StripPrefix=1
-              metadata:
-                response-timeout: 10000
-                connect-timeout: 5000
+# CORS Configuration
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
 
-            # 3. Specific: Priority (must come before general /users/**)
-            - id: user-priority-v1
-              uri: http://user-service:8081
-              predicates:
-                - Path=/api/v1/users/{userId}/priority/**
-              filters:
-                - StripPrefix=1
-              metadata:
-                response-timeout: 10000
-                connect-timeout: 5000
-
-            # 4. General: Users (catches remaining /users/** paths)
-            # This MUST come after all /users/{id}/xxx/** routes
-            - id: user-service-v1
-              uri: http://user-service:8081
-              predicates:
-                - Path=/api/v1/users/**
-              filters:
-                - StripPrefix=1
-              metadata:
-                response-timeout: 15000
-                connect-timeout: 5000
-
-            # 5. Independent: Profiles (no conflict with /users)
-            - id: user-profiles-v1
-              uri: http://user-service:8081
-              predicates:
-                - Path=/api/v1/profiles/**
-              filters:
-                - StripPrefix=1
-              metadata:
-                response-timeout: 10000
-                connect-timeout: 5000
-
-            # 6. Independent: Accounts (no conflict with /users)
-            - id: user-account-v1
-              uri: http://user-service:8081
-              predicates:
-                - Path=/api/v1/accounts/**
-              filters:
-                - StripPrefix=1
-              metadata:
-                response-timeout: 10000
-                connect-timeout: 5000
-
-            # ============================================
-            # Media Service Routes (API v1 ONLY)
-            # ============================================
-            - id: media-service-v1
-              uri: http://media-service:8082
-              predicates:
-                - Path=/api/v1/media/**
-              filters:
-                - StripPrefix=1
-              metadata:
-                response-timeout: 60000  # 60s for large uploads
-                connect-timeout: 10000
-
-            # ============================================
-            # Feed Service Routes (API v1 ONLY)
-            # ============================================
-            - id: feed-service-v1
-              uri: http://feed-service:8083
-              predicates:
-                - Path=/api/v1/feed/**
-              filters:
-                - StripPrefix=1
-              metadata:
-                response-timeout: 15000
-                connect-timeout: 5000
-
-            # ============================================
-            # Messaging Service Routes (API v1 ONLY)
-            # ============================================
-            - id: messaging-service-conversations-v1
-              uri: http://messaging-service:8087
-              predicates:
-                - Path=/api/v1/conversations/**
-              filters:
-                - StripPrefix=1
-              metadata:
-                response-timeout: 10000
-                connect-timeout: 5000
-
-            - id: messaging-service-messages-v1
-              uri: http://messaging-service:8087
-              predicates:
-                - Path=/api/v1/messages/**
-              filters:
-                - StripPrefix=1
-              metadata:
-                response-timeout: 10000
-                connect-timeout: 5000
-
-            # ============================================
-            # Social Graph Service Routes (API v1 ONLY)
-            # ============================================
-            - id: social-graph-service-v1
-              uri: http://social-graph-service:8086
-              predicates:
-                - Path=/api/v1/social/**
-              filters:
-                - StripPrefix=1
-              metadata:
-                response-timeout: 10000
-                connect-timeout: 5000
-
-            # ============================================
-            # Comment Service Routes (API v1 ONLY)
-            # ============================================
-            - id: comment-service-v1
-              uri: http://comment-service:8085
-              predicates:
-                - Path=/api/v1/comments/**
-              filters:
-                - StripPrefix=1
-              metadata:
-                response-timeout: 10000
-                connect-timeout: 5000
-
-            # ============================================
-            # WebSocket Routes - Not supported in Spring Cloud Gateway MVC
-            # Frontend should connect directly to ws://messaging-service:8087/ws
-            # ============================================
-
-      # HTTP Client Configuration
-      httpclient:
-        connect-timeout: 5000
-        response-timeout: 30s
-        pool:
-          type: ELASTIC
-          max-connections: 500
-          max-pending-acquires: 1000
-
-      # Load Balancer Configuration
-      loadbalancer:
-        ribbon:
-          enabled: false
-
-# ============================================
-# Security Configuration
-# ============================================
-security:
+# JWT Configuration - Centralized
+auth:
   jwt:
-    secret: ${JWT_SECRET:MySecureJwtKey2025-ChangeMeInProduction-64CharSecret12345}
+    secret: ${AUTH_JWT_SECRET:MySecureJwtKey2025-ChangeMeInProduction-64CharSecret12345}
+    expiration: ${JWT_EXPIRATION:86400000}
+
+# Security Configuration
+security:
   testing:
     enabled: ${TESTING_MODE_ENABLED:false}
     api-key: ${TESTING_API_KEY:}
 
-# ============================================
-# Resilience4j Configuration
-# ============================================
-resilience4j:
-  circuitbreaker:
-    configs:
-      default:
-        slidingWindowSize: 100
-        slidingWindowType: COUNT_BASED
-        failureRateThreshold: 50
-        slowCallRateThreshold: 50
-        slowCallDurationThreshold: 10000
-        waitDurationInOpenState: 30000
-        permittedNumberOfCallsInHalfOpenState: 10
-        automaticTransitionFromOpenToHalfOpenEnabled: true
-        recordExceptions:
-          - java.net.ConnectException
-          - java.net.SocketTimeoutException
-          - java.io.IOException
-    instances:
-      userService:
-        baseConfig: default
-        failureRateThreshold: 40
-      mediaService:
-        baseConfig: default
-        slowCallDurationThreshold: 30000  # Media operations can be slower
-        waitDurationInOpenState: 60000
-      feedService:
-        baseConfig: default
-        failureRateThreshold: 45
-      messagingService:
-        baseConfig: default
+# Redis Configuration
+spring.data.redis:
+  host: ${REDIS_HOST:localhost}
+  port: ${REDIS_PORT:6379}
+  password: ${REDIS_PASSWORD:}
+  timeout: 2000ms
+  lettuce:
+    pool:
+      max-active: 8
+      max-idle: 8
+      min-idle: 0
 
-  retry:
-    configs:
-      default:
-        maxAttempts: 3
-        waitDuration: 500
-        retryExceptions:
-          - java.net.ConnectException
-          - java.net.SocketTimeoutException
-        ignoreExceptions:
-          - org.springframework.web.client.HttpClientErrorException
-    instances:
-      userService:
-        baseConfig: default
-      mediaService:
-        maxAttempts: 2  # Don't retry large uploads
-      feedService:
-        baseConfig: default
-      messagingService:
-        baseConfig: default
-
-  ratelimiter:
-    configs:
-      default:
-        limitForPeriod: 100
-        limitRefreshPeriod: 60s
-        timeoutDuration: 5s
-    instances:
-      global:
-        baseConfig: default
-        limitForPeriod: 120
-      media:
-        baseConfig: default
-        limitForPeriod: 20  # Strict for uploads
-      messaging:
-        baseConfig: default
-        limitForPeriod: 200  # Higher for real-time messaging
-
-# ============================================
 # Rate Limiting Configuration
-# ============================================
-rateLimit:
-  perMinute: 120  # Global default
-  redis:
-    enabled: ${RATE_LIMIT_REDIS_ENABLED:true}
-    keyPrefix: "gateway:ratelimit:"
-  limits:
-    - endpoint: "/api/v1/media/upload"
-      requestsPerMinute: 10
-    - endpoint: "/api/v1/media/**"
-      requestsPerMinute: 30
-    - endpoint: "/api/v1/feed/**"
-      requestsPerMinute: 60
-    - endpoint: "/api/v1/conversations/**"
-      requestsPerMinute: 100
-    - endpoint: "/api/v1/messages/**"
-      requestsPerMinute: 150
-    - endpoint: "/api/v1/auth/**"
-      requestsPerMinute: 30
-    # Legacy path (kept for compatibility)
-    - endpoint: "/api/auth/**"
-      requestsPerMinute: 30
-    - endpoint: "/**"
-      requestsPerMinute: 120
+#rate-limit:
+#  default:
+#    capacity: ${RATE_LIMIT_CAPACITY:100}
+#    refill-tokens: ${RATE_LIMIT_REFILL:10}
+#    refill-period-seconds: ${RATE_LIMIT_REFILL_PERIOD:1}
 
-# ============================================
-# CORS Configuration (via environment)
-# ============================================
-cors:
-  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173,http://localhost:4200}
-  allowed-methods: GET,POST,PUT,DELETE,PATCH,OPTIONS
-  allowed-headers: Authorization,Content-Type,Accept,X-Correlation-ID,X-Request-ID,X-API-Key
-  exposed-headers: X-Correlation-ID,X-Request-ID
-  allow-credentials: true
-  max-age: 3600
-
-
-# ============================================
-# Actuator & Monitoring
-# ============================================
+# Actuator Configuration
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics,prometheus,gateway,circuitbreakers,ratelimiters
-      base-path: /actuator
+        include: health,info,metrics,prometheus
   endpoint:
     health:
       show-details: always
-      probes:
-        enabled: true
-    gateway:
+  health:
+    redis:
       enabled: true
-  metrics:
-    export:
-      prometheus:
-        enabled: true
-    distribution:
-      percentiles-histogram:
-        http.server.requests: true
-    tags:
-      application: ${spring.application.name}
-      environment: ${ENVIRONMENT:development}
-  tracing:
-    sampling:
-      probability: 1.0  # 100% in dev, reduce in production
 
-# ============================================
 # Logging Configuration
-# ============================================
 logging:
   level:
     root: INFO
     com.pm.apigateway: DEBUG
-    org.springframework.cloud.gateway: INFO
-    io.github.resilience4j: INFO
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.security: DEBUG
+    org.springframework.web: DEBUG
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
-    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
 
-# ============================================
-# Application Info
-# ============================================
-info:
-  app:
-    name: ${spring.application.name}
-    description: Production-Ready API Gateway for Social Media Platform
-    version: 1.0.0
-    features:
-      - Circuit Breaker Pattern
-      - Distributed Rate Limiting
-      - API Versioning
-      - Request Correlation
-      - Response Caching
-      - Compression
-      - Metrics & Monitoring

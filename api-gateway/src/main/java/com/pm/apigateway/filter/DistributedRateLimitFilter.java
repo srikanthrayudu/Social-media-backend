@@ -28,7 +28,7 @@ import java.util.Map;
  * - Per-endpoint custom limits
  * - Token bucket algorithm for burst tolerance
  */
-@Component
+// @Component - Rate limiting disabled
 public class DistributedRateLimitFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(DistributedRateLimitFilter.class);

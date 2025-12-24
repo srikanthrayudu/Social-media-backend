@@ -25,30 +25,42 @@ This service follows **DDD principles** with a layered architecture:
 
 ## 📚 Documentation
 
+### 🚀 Getting Started (START HERE!)
+- **[QUICKSTART.md](QUICKSTART.md)** - ⭐ **NEW!** Complete guide to run the service (JAR/Pickle explanation included)
+
 ### Architecture & Implementation
 - **[DDD_ARCHITECTURE.md](DDD_ARCHITECTURE.md)** - Comprehensive architecture guide
 - **[DDD_IMPLEMENTATION_SUMMARY.md](DDD_IMPLEMENTATION_SUMMARY.md)** - Implementation details
 - **[DDD_VISUAL_GUIDE.md](DDD_VISUAL_GUIDE.md)** - Visual diagrams and flow charts
 
-### Enhanced Features (⭐ NEW)
+### Enhanced Features
 - **[ENHANCED_MODEL_QUICKSTART.md](ENHANCED_MODEL_QUICKSTART.md)** - Quick start guide for enhanced models
 - **[FUTURE_IMPLEMENTATION.md](FUTURE_IMPLEMENTATION.md)** - Future roadmap and planned features
 
 ## 🚀 Quick Start
 
-### Prerequisites
-- Python 3.10+
-- pip
+**👉 For complete setup instructions, see [QUICKSTART.md](QUICKSTART.md)**
 
-### Installation
+### Easy Way (Recommended)
 ```bash
 cd ml-model
-pip install -r requirements.txt
+./start-ml-service.sh
 ```
 
-### Run the service
+### Manual Way
 ```bash
+cd ml-model
+python3 -m venv venv
+source venv/bin/activate
+pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
 python main.py
+```
+
+### Using Make
+```bash
+cd ml-model
+make install  # Install dependencies
+make run      # Start the service
 ```
 
 The service will start on `http://localhost:5000`

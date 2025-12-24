@@ -3,6 +3,9 @@ package com.pm.messagingservice.infrastructure.webhook;
 import java.time.Instant;
 import java.util.Map;
 
+/**
+ * Auth event payload received from auth-service
+ */
 public class AuthEventPayload {
     private String eventId;
     private AuthEventType eventType;

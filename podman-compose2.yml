@@ -1,5 +1,6 @@
-version: '3.8'
-
+networks:
+  social-backend-network:
+    driver: bridge
 
 services:
   # ============================================
@@ -9,7 +10,7 @@ services:
   # PostgreSQL for Auth Service
   postgres-auth:
     image: postgres:16-alpine
-    container_name: postgres-auth
+    container_name:  postgres-auth
     environment:
       POSTGRES_DB: authdb
       POSTGRES_USER: postgres
@@ -19,10 +20,12 @@ services:
     volumes:
       - postgres-auth-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test:  ["CMD-SHELL", "pg_isready -U postgres -d authdb"]
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - social-backend-network
 
   # PostgreSQL for User Service
   postgres-user:
@@ -30,17 +33,19 @@ services:
     container_name: postgres-user
     environment:
       POSTGRES_DB: userdb
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER:  postgres
+      POSTGRES_PASSWORD:  postgres
     ports:
       - "5433:5432"
     volumes:
       - postgres-user-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d userdb"]
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - social-backend-network
 
   # PostgreSQL for Media Service
   postgres-media:
@@ -55,14 +60,16 @@ services:
     volumes:
       - postgres-media-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test:  ["CMD-SHELL", "pg_isready -U postgres -d mediadb"]
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - social-backend-network
 
   # Redis
   redis:
-    image: redis:7-alpine
+    image:  redis:7-alpine
     container_name: redis
     ports:
       - "6379:6379"
@@ -73,13 +80,15 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - social-backend-network
 
   # MinIO (S3-compatible storage)
   minio:
     image: minio/minio:latest
-    container_name: minio
+    container_name:  minio
     environment:
-      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_USER:  minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
     ports:
       - "9000:9000"
@@ -88,35 +97,43 @@ services:
       - minio-data:/data
     command: server /data --console-address ":9001"
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      test: ["CMD-SHELL", "mc ready local 2>/dev/null || curl -sf http://localhost:9000/minio/health/live || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 10s
+    networks:
+      - social-backend-network
 
   # MongoDB for Comment Service
   mongodb:
     image: mongo:7-jammy
-    container_name: mongodb
+    container_name:  mongodb
     environment:
       MONGO_INITDB_ROOT_USERNAME: admin
-      MONGO_INITDB_ROOT_PASSWORD: admin123
+      MONGO_INITDB_ROOT_PASSWORD:  admin123
     ports:
       - "27017:27017"
     volumes:
       - mongodb-data:/data/db
     healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      test: ["CMD", "mongosh", "--eval", "db. adminCommand('ping')"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 30s
+    networks:
+      - social-backend-network
 
   # RabbitMQ
   rabbitmq:
     image: rabbitmq:3-management-alpine
     container_name: rabbitmq
     environment:
-      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_USER:  guest
       RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_ERLANG_COOKIE: "SWQOKODSQALRPCLNMEQG"
+      RABBITMQ_NODENAME: rabbit@rabbitmq
     ports:
       - "5672:5672"
       - "15672:15672"
@@ -127,6 +144,9 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 30s
+    networks:
+      - social-backend-network
 
   # ============================================
   # BACKEND SERVICES (Built from local JARs)
@@ -135,11 +155,11 @@ services:
   # Auth Service (Core - starts first, no service dependencies)
   auth-service:
     build:
-      context: ./auth-service
-      dockerfile: Containerfile2
+      context:  ./auth-service
+      dockerfile: Dockerfile
     container_name: auth-service
     environment:
-      SPRING_PROFILES_ACTIVE: container
+      SPRING_PROFILES_ACTIVE:  container
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-auth:5432/authdb
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: postgres
@@ -157,23 +177,25 @@ services:
       postgres-auth:
         condition: service_healthy
       redis:
-        condition: service_healthy
+        condition:  service_healthy
       rabbitmq:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8084/actuator/health"]
-      interval: 30s
+      test: ["CMD-SHELL", "curl -f http://localhost:8084/actuator/health || exit 1"]
+      interval:  30s
       timeout: 10s
       retries: 5
       start_period: 60s
     stop_grace_period: 30s
     restart: unless-stopped
+    networks:
+      - social-backend-network
 
   # User Service
   user-service:
     build:
       context: ./user-service
-      dockerfile: Containerfile2
+      dockerfile: Dockerfile
     container_name: user-service
     environment:
       SPRING_PROFILES_ACTIVE: container
@@ -185,7 +207,7 @@ services:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
       RABBITMQ_USERNAME: guest
-      RABBITMQ_PASSWORD: guest
+      RABBITMQ_PASSWORD:  guest
       AUTH_JWT_SECRET: MySecureJwtKey2025-ChangeMeInProduction-64CharSecret12345
       AUTH_SERVICE_URL: http://auth-service:8084
     ports:
@@ -198,21 +220,23 @@ services:
       rabbitmq:
         condition: service_healthy
       auth-service:
-        condition: service_started
+        condition:  service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      test: ["CMD-SHELL", "curl -f http://localhost:8081/actuator/health || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 5
       start_period: 60s
     stop_grace_period: 30s
     restart: unless-stopped
+    networks:
+      - social-backend-network
 
   # Media Service
   media-service:
     build:
       context: ./media-service
-      dockerfile: Containerfile2
+      dockerfile: Dockerfile
     container_name: media-service
     environment:
       SPRING_PROFILES_ACTIVE: container
@@ -225,11 +249,11 @@ services:
       RABBITMQ_PORT: 5672
       RABBITMQ_USERNAME: guest
       RABBITMQ_PASSWORD: guest
-      AUTH_JWT_SECRET: MySecureJwtKey2025-ChangeMeInProduction-64CharSecret12345
+      AUTH_JWT_SECRET:  MySecureJwtKey2025-ChangeMeInProduction-64CharSecret12345
       USER_SERVICE_URL: http://user-service:8081
-      MEDIA_S3_SIMULATE: "false"
+      MEDIA_S3_SIMULATE:  "false"
       MEDIA_S3_ENDPOINT: http://minio:9000
-      MEDIA_S3_ACCESS_KEY: minioadmin
+      MEDIA_S3_ACCESS_KEY:  minioadmin
       MEDIA_S3_SECRET_KEY: minioadmin
       MEDIA_S3_BUCKET_NAME: media-files
       MEDIA_S3_POSTS_BUCKET_NAME: post-files
@@ -246,21 +270,43 @@ services:
       minio:
         condition: service_healthy
       user-service:
-        condition: service_started
+        condition:  service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      test: ["CMD-SHELL", "curl -f http://localhost:8082/actuator/health || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 5
       start_period: 60s
     stop_grace_period: 30s
     restart: unless-stopped
+    networks:
+      - social-backend-network
+
+  # ML Model Service (Python) - Moved before feed-service since it depends on it
+  ml-model:
+    build:
+      context: ./ml-model
+      dockerfile: Containerfile
+    container_name: ml-model
+    environment:
+      PORT: 5000
+    ports:
+      - "5000:5000"
+    healthcheck:
+      test:  ["CMD-SHELL", "curl -f http://localhost:5000/health || exit 1"]
+      interval:  30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+    restart: unless-stopped
+    networks:
+      - social-backend-network
 
   # Feed Service (depends on media-service and ml-model)
   feed-service:
     build:
       context: ./feed-service
-      dockerfile: Containerfile2
+      dockerfile: Dockerfile
     container_name: feed-service
     environment:
       SPRING_PROFILES_ACTIVE: container
@@ -282,29 +328,31 @@ services:
       rabbitmq:
         condition: service_healthy
       user-service:
-        condition: service_started
+        condition: service_healthy
       media-service:
-        condition: service_started
+        condition: service_healthy
       ml-model:
-        condition: service_started
+        condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8083/actuator/health"]
+      test: ["CMD-SHELL", "curl -f http://localhost:8083/actuator/health || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 5
       start_period: 60s
     stop_grace_period: 30s
     restart: unless-stopped
+    networks:
+      - social-backend-network
 
   # Comment Service
   comment-service:
     build:
       context: ./comment-service
-      dockerfile: Containerfile2
+      dockerfile: Dockerfile
     container_name: comment-service
     environment:
       SPRING_PROFILES_ACTIVE: container
-      SPRING_DATA_MONGODB_URI: mongodb://admin:admin123@mongodb:27017/commentdb?authSource=admin
+      SPRING_DATA_MONGODB_URI: mongodb://admin:admin123@mongodb:27017/commentdb? authSource=admin
       REDIS_HOST: redis
       REDIS_PORT: 6379
       RABBITMQ_HOST: rabbitmq
@@ -319,25 +367,27 @@ services:
       mongodb:
         condition: service_healthy
       redis:
-        condition: service_healthy
+        condition:  service_healthy
       rabbitmq:
         condition: service_healthy
       user-service:
-        condition: service_started
+        condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8085/actuator/health"]
+      test: ["CMD-SHELL", "curl -f http://localhost:8085/actuator/health || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 5
       start_period: 60s
     stop_grace_period: 30s
     restart: unless-stopped
+    networks:
+      - social-backend-network
 
   # Social Graph Service
   social-graph-service:
     build:
       context: ./social-graph-service
-      dockerfile: Containerfile2
+      dockerfile: Dockerfile
     container_name: social-graph-service
     environment:
       SPRING_PROFILES_ACTIVE: container
@@ -356,25 +406,27 @@ services:
       mongodb:
         condition: service_healthy
       redis:
-        condition: service_healthy
+        condition:  service_healthy
       rabbitmq:
         condition: service_healthy
       user-service:
-        condition: service_started
+        condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8086/actuator/health"]
+      test: ["CMD-SHELL", "curl -f http://localhost:8086/actuator/health || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 5
       start_period: 60s
     stop_grace_period: 30s
     restart: unless-stopped
+    networks:
+      - social-backend-network
 
   # Messaging Service
   messaging-service:
     build:
       context: ./messaging-service
-      dockerfile: Containerfile2
+      dockerfile: Dockerfile
     container_name: messaging-service
     environment:
       SPRING_PROFILES_ACTIVE: container
@@ -385,7 +437,7 @@ services:
       RABBITMQ_PORT: 5672
       RABBITMQ_USERNAME: guest
       RABBITMQ_PASSWORD: guest
-      AUTH_JWT_SECRET: MySecureJwtKey2025-ChangeMeInProduction-64CharSecret12345
+      AUTH_JWT_SECRET:  MySecureJwtKey2025-ChangeMeInProduction-64CharSecret12345
       USER_SERVICE_URL: http://user-service:8081
     ports:
       - "8087:8087"
@@ -397,39 +449,23 @@ services:
       rabbitmq:
         condition: service_healthy
       user-service:
-        condition: service_started
+        condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8087/actuator/health"]
-      interval: 30s
+      test: ["CMD-SHELL", "curl -f http://localhost:8087/actuator/health || exit 1"]
+      interval:  30s
       timeout: 10s
       retries: 5
       start_period: 60s
     stop_grace_period: 30s
     restart: unless-stopped
-
-  # ML Model Service (Python)
-  ml-model:
-    build:
-      context: ./ml-model
-      dockerfile: Containerfile
-    container_name: ml-model
-    environment:
-      PORT: 5000
-    ports:
-      - "5000:5000"
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 40s
-    restart: unless-stopped
+    networks:
+      - social-backend-network
 
   # API Gateway
   api-gateway:
     build:
       context: ./api-gateway
-      dockerfile: Containerfile2
+      dockerfile: Dockerfile
     container_name: api-gateway
     environment:
       SPRING_PROFILES_ACTIVE: container
@@ -441,36 +477,35 @@ services:
       COMMENT_SERVICE_URL: http://comment-service:8085
       SOCIAL_GRAPH_SERVICE_URL: http://social-graph-service:8086
       MESSAGING_SERVICE_URL: http://messaging-service:8087
-      # JAVA_OPTS uses container-aware defaults from Containerfile2
-      # Uncomment to override: JAVA_OPTS: "-Xmx512m"
     ports:
       - "8080:8080"
     depends_on:
       auth-service:
-        condition: service_started
+        condition: service_healthy
       user-service:
-        condition: service_started
+        condition: service_healthy
       media-service:
-        condition: service_started
+        condition: service_healthy
       feed-service:
-        condition: service_started
+        condition: service_healthy
       comment-service:
-        condition: service_started
+        condition:  service_healthy
       social-graph-service:
-        condition: service_started
+        condition: service_healthy
       messaging-service:
-        condition: service_started
+        condition: service_healthy
       ml-model:
-        condition: service_started
+        condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/actuator/health || exit 1"]
       interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 60s
+      timeout:  10s
+      retries:  5
+      start_period:  60s
     stop_grace_period: 30s
     restart: unless-stopped
-
+    networks:
+      - social-backend-network
 
 volumes:
   postgres-auth-data:

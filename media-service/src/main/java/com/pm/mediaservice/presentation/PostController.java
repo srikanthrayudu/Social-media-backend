@@ -62,12 +62,12 @@ public class PostController {
                     ));
         }
 
-        String creatorId = authenticatedUser.getUserId();
-        log.info("Creating text post for authenticated creator: {}, title: {}", creatorId, request.title());
+        String userId = authenticatedUser.getUserId();
+        log.info("Creating text post for authenticated creator: {}, title: {}", userId, request.title());
 
         // Validate creator exists
-        if (!userServiceClient.userExists(creatorId)) {
-            log.warn("❌ Creator not found: {}", creatorId);
+        if (!userServiceClient.userExists(userId)) {
+            log.warn("❌ Creator not found: {}", userId);
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of(
                             "error", "Invalid creator",
@@ -76,7 +76,7 @@ public class PostController {
         }
 
         CreatePostCommand command = new CreatePostCommand(
-            creatorId,
+            userId,
             request.title(),
             request.content(),
             request.hashtags(),
@@ -118,12 +118,12 @@ public class PostController {
                     ));
         }
 
-        String creatorId = authenticatedUser.getUserId();
-        log.info("Creating image post for authenticated creator: {}, images: {}", creatorId, images.size());
+        String userId = authenticatedUser.getUserId();
+        log.info("Creating image post for authenticated creator: {}, images: {}", userId, images.size());
 
         // Validate creator exists
-        if (!userServiceClient.userExists(creatorId)) {
-            log.warn("❌ Creator not found: {}", creatorId);
+        if (!userServiceClient.userExists(userId)) {
+            log.warn("❌ Creator not found: {}", userId);
             return ResponseEntity.status(HttpStatus.FORBIDDEN)
                     .body(Map.of(
                             "error", "Invalid creator",
@@ -132,7 +132,7 @@ public class PostController {
         }
 
         CreatePostCommand command = new CreatePostCommand(
-            creatorId,
+            userId,
             title,
             content,
             hashtags,

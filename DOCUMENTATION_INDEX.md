@@ -1,5 +1,9 @@
 # 📚 Documentation Index
 
+> **📁 PROJECT FILES ORGANIZED!**  
+> All documentation, scripts, and configuration files have been reorganized into a cleaner structure.  
+> See [docs/FILE_ORGANIZATION.md](docs/FILE_ORGANIZATION.md) for the complete new structure and migration guide.
+
 ## 🎯 Overview
 
 This is the central documentation hub for the social media backend microservices platform. All documentation is organized by category for easy navigation.

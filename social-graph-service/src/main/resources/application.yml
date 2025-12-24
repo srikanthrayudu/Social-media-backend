@@ -1,31 +1,35 @@
 spring:
   application:
     name: social-graph-service
+  data:
+    mongodb:
+      uri: mongodb://admin:admin123@mongodb:27017/socialgraphdb?authSource=admin
 
 server:
+  address: 0.0.0.0
   port: 8086
 
 # Service Integration URLs
 services:
   user-service:
-    url: ${USER_SERVICE_URL:http://localhost:8081}
+    url: http://user-service:8081
   feed-service:
-    url: ${FEED_SERVICE_URL:http://localhost:8083}
+    url: http://feed-service:8083
 
 # Webhook Configuration
 webhook:
-  auth-secret: ${AUTH_WEBHOOK_SECRET:production-auth-webhook-secret-2025}
-  user-sync-secret: ${USER_SYNC_WEBHOOK_SECRET:production-user-sync-webhook-secret-2025}
+  auth-secret: default-webhook-secret-change-me-in-production
+  user-sync-secret: default-webhook-secret-change-me
 
 # Security Configuration
 app:
   security:
-    enabled: ${APP_SECURITY_ENABLED:false}
+    enabled: false
 
 # JWT Configuration
 auth:
   jwt:
-    secret: ${AUTH_JWT_SECRET:default-secret-key-change-me-please}
+    secret: MySecureJwtKey2025-ChangeMeInProduction-64CharSecret12345
 
 # Logging configuration
 logging:

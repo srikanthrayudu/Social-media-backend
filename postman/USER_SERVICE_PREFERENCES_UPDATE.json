@@ -1,0 +1,848 @@
+{
+  "info": {
+    "name": "User Service - Preferences & Settings (ENHANCED)",
+    "description": "Enhanced User Service endpoints with focus on Preferences API - GET/PUT for user preferences with category weights support",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "user-prefs-enhanced-001"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080", "type": "string" },
+    { "key": "api_v1", "value": "{{baseUrl}}/api/v1", "type": "string" },
+    { "key": "token", "value": "", "type": "string" },
+    { "key": "userId", "value": "1", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "⭐ User Preferences (Priority Endpoints)",
+      "description": "Core user preferences management including category weights for ML feed personalization",
+      "item": [
+        {
+          "name": "GET User Preferences (with Category Weights)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "",
+                  "var json = pm.response.json();",
+                  "",
+                  "pm.test('Response has required preference fields', function () {",
+                  "  pm.expect(json).to.have.property('userId');",
+                  "  pm.expect(json).to.have.property('language');",
+                  "  pm.expect(json).to.have.property('notificationsEnabled');",
+                  "  pm.expect(json).to.have.property('theme');",
+                  "  pm.expect(json).to.have.property('categoryWeights');",
+                  "  pm.expect(json).to.have.property('updatedAt');",
+                  "});",
+                  "",
+                  "pm.test('Category weights is an object', function () {",
+                  "  pm.expect(json.categoryWeights).to.be.an('object');",
+                  "});",
+                  "",
+                  "console.log('User Preferences:', JSON.stringify(json, null, 2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/users/{{userId}}/preferences",
+              "host": ["{{api_v1}}"],
+              "path": ["users", "{{userId}}", "preferences"]
+            },
+            "description": "**GET User Preferences**\n\nRetrieves complete user preferences including:\n- `language` (string): User's preferred language (e.g., \"en\", \"es\", \"fr\")\n- `notificationsEnabled` (boolean): Whether notifications are enabled\n- `theme` (string): UI theme preference (\"light\", \"dark\", \"auto\")\n- `otherSettingsJson` (string): Additional settings in JSON format\n- `categoryWeights` (object): Category interest weights for ML feed ranking (e.g., {\"Technology\": 0.8, \"Sports\": 0.6})\n- `updatedAt` (timestamp): Last update time\n\n**Response Example:**\n```json\n{\n  \"userId\": 1,\n  \"language\": \"en\",\n  \"notificationsEnabled\": true,\n  \"theme\": \"dark\",\n  \"otherSettingsJson\": \"{\\\"fontSize\\\":\\\"medium\\\"}\",\n  \"categoryWeights\": {\n    \"Technology\": 0.8,\n    \"Sports\": 0.6,\n    \"Music\": 0.4\n  },\n  \"updatedAt\": \"2025-12-26T10:30:00Z\"\n}\n```\n\n**Use Cases:**\n- Load user preferences on app startup\n- Display current preferences in settings screen\n- Get category weights for personalized content\n- Sync preferences across devices"
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Update User Preferences (Full Update)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "",
+                  "var json = pm.response.json();",
+                  "",
+                  "pm.test('Preferences updated successfully', function () {",
+                  "  pm.expect(json).to.have.property('userId');",
+                  "  pm.expect(json).to.have.property('updatedAt');",
+                  "});",
+                  "",
+                  "pm.test('Updated values match request', function () {",
+                  "  pm.expect(json.language).to.eql('es');",
+                  "  pm.expect(json.theme).to.eql('light');",
+                  "  pm.expect(json.notificationsEnabled).to.eql(false);",
+                  "});",
+                  "",
+                  "if (json.categoryWeights) {",
+                  "  pm.test('Category weights updated', function () {",
+                  "    pm.expect(json.categoryWeights).to.have.property('Technology');",
+                  "    pm.expect(json.categoryWeights.Technology).to.eql(0.9);",
+                  "  });",
+                  "}",
+                  "",
+                  "console.log('Updated Preferences:', JSON.stringify(json, null, 2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"es\",\n  \"notificationsEnabled\": false,\n  \"theme\": \"light\",\n  \"otherSettingsJson\": \"{\\\"fontSize\\\":\\\"large\\\",\\\"accessibility\\\":true}\",\n  \"categoryWeights\": {\n    \"Technology\": 0.9,\n    \"Sports\": 0.7,\n    \"Entertainment\": 0.5,\n    \"Gaming\": 0.8\n  },\n  \"replace\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{api_v1}}/users/{{userId}}/preferences",
+              "host": ["{{api_v1}}"],
+              "path": ["users", "{{userId}}", "preferences"]
+            },
+            "description": "**PUT Update User Preferences**\n\nUpdates user preferences with partial or full data. All fields are optional.\n\n**Request Body:**\n```json\n{\n  \"language\": \"es\",              // Optional: Language code\n  \"notificationsEnabled\": false,  // Optional: Enable/disable notifications\n  \"theme\": \"light\",               // Optional: UI theme\n  \"otherSettingsJson\": \"{...}\",   // Optional: Additional JSON settings\n  \"categoryWeights\": {             // Optional: Category interest weights\n    \"Technology\": 0.9,\n    \"Sports\": 0.7\n  },\n  \"replace\": false                 // Optional: If true, replaces category weights; if false, merges them\n}\n```\n\n**Category Weights:**\n- Values between 0.0 and 1.0\n- Higher values = stronger interest\n- Used by ML model for feed personalization\n- `replace: false` merges with existing weights (default)\n- `replace: true` completely replaces existing weights\n\n**Response:** Returns updated PreferencesResponse object"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Category Weights Only",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "",
+                  "var json = pm.response.json();",
+                  "",
+                  "pm.test('Response is category weights object', function () {",
+                  "  pm.expect(json).to.be.an('object');",
+                  "});",
+                  "",
+                  "pm.test('Category weights have valid values', function () {",
+                  "  Object.values(json).forEach(weight => {",
+                  "    pm.expect(weight).to.be.a('number');",
+                  "    pm.expect(weight).to.be.at.least(0);",
+                  "    pm.expect(weight).to.be.at.most(1);",
+                  "  });",
+                  "});",
+                  "",
+                  "console.log('Category Weights:', JSON.stringify(json, null, 2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/users/{{userId}}/preferences/categories",
+              "host": ["{{api_v1}}"],
+              "path": ["users", "{{userId}}", "preferences", "categories"]
+            },
+            "description": "**GET Category Weights Only**\n\nReturns just the category weights map without other preference data.\n\n**Response Example:**\n```json\n{\n  \"Technology\": 0.8,\n  \"Sports\": 0.6,\n  \"Music\": 0.4,\n  \"Gaming\": 0.7,\n  \"Education\": 0.5\n}\n```\n\n**Use Cases:**\n- Quick category weight retrieval for ML feed\n- Display user interests in profile\n- Category-based content filtering\n- Analytics and recommendations"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Update Category Weights (Merge)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "",
+                  "var json = pm.response.json();",
+                  "",
+                  "pm.test('Response contains updated preferences', function () {",
+                  "  pm.expect(json).to.have.property('categoryWeights');",
+                  "  pm.expect(json.categoryWeights).to.be.an('object');",
+                  "});",
+                  "",
+                  "pm.test('New categories merged successfully', function () {",
+                  "  pm.expect(json.categoryWeights).to.have.property('AI');",
+                  "  pm.expect(json.categoryWeights.AI).to.eql(0.95);",
+                  "});",
+                  "",
+                  "console.log('Updated Category Weights:', JSON.stringify(json.categoryWeights, null, 2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryWeights\": {\n    \"AI\": 0.95,\n    \"MachineLearning\": 0.9,\n    \"CloudComputing\": 0.85\n  },\n  \"replace\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{api_v1}}/users/{{userId}}/preferences/categories",
+              "host": ["{{api_v1}}"],
+              "path": ["users", "{{userId}}", "preferences", "categories"]
+            },
+            "description": "**POST Update Category Weights (Merge Mode)**\n\nUpdates category weights by merging with existing values. Existing categories not in the request remain unchanged.\n\n**Request Body:**\n```json\n{\n  \"categoryWeights\": {\n    \"AI\": 0.95,\n    \"MachineLearning\": 0.9\n  },\n  \"replace\": false  // false = merge (default), true = replace all\n}\n```\n\n**Behavior with `replace: false` (Merge):**\n- Existing: {\"Technology\": 0.8, \"Sports\": 0.6}\n- Request: {\"AI\": 0.95, \"Technology\": 0.9}\n- Result: {\"Technology\": 0.9, \"Sports\": 0.6, \"AI\": 0.95}\n\n**Use Cases:**\n- User shows interest in new category\n- Update specific category weights\n- Gradual learning of user preferences\n- ML model feedback loop"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Replace Category Weights (Full Replace)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "",
+                  "var json = pm.response.json();",
+                  "",
+                  "pm.test('Category weights completely replaced', function () {",
+                  "  pm.expect(json.categoryWeights).to.be.an('object');",
+                  "  pm.expect(Object.keys(json.categoryWeights).length).to.be.at.least(1);",
+                  "});",
+                  "",
+                  "console.log('Replaced Category Weights:', JSON.stringify(json.categoryWeights, null, 2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryWeights\": {\n    \"Technology\": 1.0,\n    \"Programming\": 0.95,\n    \"DevOps\": 0.9,\n    \"CloudNative\": 0.85\n  },\n  \"replace\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{api_v1}}/users/{{userId}}/preferences/categories",
+              "host": ["{{api_v1}}"],
+              "path": ["users", "{{userId}}", "preferences", "categories"]
+            },
+            "description": "**POST Replace Category Weights (Full Replace Mode)**\n\nCompletely replaces all category weights with the provided values. All previous categories are removed.\n\n**Request Body:**\n```json\n{\n  \"categoryWeights\": {\n    \"Technology\": 1.0,\n    \"Programming\": 0.95\n  },\n  \"replace\": true  // true = complete replacement\n}\n```\n\n**Behavior with `replace: true` (Replace):**\n- Existing: {\"Technology\": 0.8, \"Sports\": 0.6, \"Music\": 0.4}\n- Request with replace=true: {\"Tech\": 1.0, \"Programming\": 0.95}\n- Result: {\"Tech\": 1.0, \"Programming\": 0.95}  // Sports & Music removed\n\n**Use Cases:**\n- User resets preferences\n- Complete preference reconfiguration\n- Import preferences from another platform\n- Fresh start after onboarding"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "User Management",
+      "description": "Core user CRUD operations (admin/internal use)",
+      "item": [
+        {
+          "name": "GET User by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/users/{{userId}}",
+              "host": ["{{api_v1}}"],
+              "path": ["users", "{{userId}}"]
+            },
+            "description": "Get full user details by ID (admin/internal use)"
+          },
+          "response": []
+        },
+        {
+          "name": "GET User by Email",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/users/email/{{email}}",
+              "host": ["{{api_v1}}"],
+              "path": ["users", "email", "{{email}}"]
+            },
+            "description": "Get user by email (internal use)"
+          },
+          "response": []
+        },
+        {
+          "name": "GET User by Username",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/users/username/{{username}}",
+              "host": ["{{api_v1}}"],
+              "path": ["users", "username", "{{username}}"]
+            },
+            "description": "Get user by username (internal use)"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "User Settings",
+      "description": "Comprehensive user settings management (account, privacy, security, notifications, theme)",
+      "item": [
+        {
+          "name": "GET All Settings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/users/{{userId}}/settings",
+              "host": ["{{api_v1}}"],
+              "path": ["users", "{{userId}}", "settings"]
+            },
+            "description": "Get all user settings (account, privacy, security, notifications, theme)"
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Account Settings",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"en\",\n  \"timezone\": \"UTC\",\n  \"passwordChangeRequired\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{api_v1}}/users/{{userId}}/settings/account",
+              "host": ["{{api_v1}}"],
+              "path": ["users", "{{userId}}", "settings", "account"]
+            },
+            "description": "Update account settings"
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Privacy Settings",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"privateAccount\": false,\n  \"showActivityStatus\": true,\n  \"allowReelsRemix\": true,\n  \"commentSettings\": {\n    \"allowFromEveryone\": true,\n    \"allowFromFollowing\": true,\n    \"allowFromFollowers\": true\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{api_v1}}/users/{{userId}}/settings/privacy",
+              "host": ["{{api_v1}}"],
+              "path": ["users", "{{userId}}", "settings", "privacy"]
+            },
+            "description": "Update privacy settings"
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Security Settings",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"twoFactorAuthEnabled\": true,\n  \"twoFactorAuthMethod\": \"SMS\",\n  \"loginActivityNotifications\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{api_v1}}/users/{{userId}}/settings/security",
+              "host": ["{{api_v1}}"],
+              "path": ["users", "{{userId}}", "settings", "security"]
+            },
+            "description": "Update security settings"
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Notification Settings",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pushNotifications\": {\n    \"enabled\": true,\n    \"notifyOnLikes\": true,\n    \"notifyOnComments\": true,\n    \"notifyOnFollows\": true,\n    \"notifyOnMessages\": true\n  },\n  \"emailNotificationsEnabled\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{api_v1}}/users/{{userId}}/settings/notifications",
+              "host": ["{{api_v1}}"],
+              "path": ["users", "{{userId}}", "settings", "notifications"]
+            },
+            "description": "Update notification settings"
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Theme Settings",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"theme\": \"DARK\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{api_v1}}/users/{{userId}}/settings/theme",
+              "host": ["{{api_v1}}"],
+              "path": ["users", "{{userId}}", "settings", "theme"]
+            },
+            "description": "Update theme settings (LIGHT, DARK, AUTO)"
+          },
+          "response": []
+        },
+        {
+          "name": "POST Block User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userIdToBlock\": 42\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{api_v1}}/users/{{userId}}/settings/privacy/block",
+              "host": ["{{api_v1}}"],
+              "path": ["users", "{{userId}}", "settings", "privacy", "block"]
+            },
+            "description": "Block a user"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE Unblock User",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/users/{{userId}}/settings/privacy/block/42",
+              "host": ["{{api_v1}}"],
+              "path": ["users", "{{userId}}", "settings", "privacy", "block", "42"]
+            },
+            "description": "Unblock a user"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Profiles",
+      "description": "Public profile viewing with privacy controls",
+      "item": [
+        {
+          "name": "GET Public Profile by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/profiles/{{userId}}",
+              "host": ["{{api_v1}}"],
+              "path": ["profiles", "{{userId}}"]
+            },
+            "description": "Get public profile (excludes email, phone, birthdate)"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Public Profile by Username",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/profiles/username/{{username}}",
+              "host": ["{{api_v1}}"],
+              "path": ["profiles", "username", "{{username}}"]
+            },
+            "description": "Get public profile by username"
+          },
+          "response": []
+        },
+        {
+          "name": "GET My Profile (Private)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/profiles/me",
+              "host": ["{{api_v1}}"],
+              "path": ["profiles", "me"]
+            },
+            "description": "Get your own profile (includes private data)"
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Update My Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "X-User-Id",
+                "value": "{{userId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bio\": \"Software Engineer | Tech Enthusiast\",\n  \"avatarUrl\": \"https://example.com/avatar.jpg\",\n  \"displayName\": \"John Doe\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{api_v1}}/profiles/me",
+              "host": ["{{api_v1}}"],
+              "path": ["profiles", "me"]
+            },
+            "description": "Update your profile"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Accounts",
+      "description": "Account management APIs",
+      "item": [
+        {
+          "name": "POST Create Account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newuser@example.com\",\n  \"username\": \"newuser\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{api_v1}}/accounts",
+              "host": ["{{api_v1}}"],
+              "path": ["accounts"]
+            },
+            "description": "Create a new user account"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Account by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/accounts/{{userId}}",
+              "host": ["{{api_v1}}"],
+              "path": ["accounts", "{{userId}}"]
+            },
+            "description": "Get account by ID"
+          },
+          "response": []
+        },
+        {
+          "name": "GET Account by Email",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/accounts/email/{{email}}",
+              "host": ["{{api_v1}}"],
+              "path": ["accounts", "email", "{{email}}"]
+            },
+            "description": "Get account by email"
+          },
+          "response": []
+        },
+        {
+          "name": "PUT Update Account",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"updated@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{api_v1}}/accounts/{{userId}}",
+              "host": ["{{api_v1}}"],
+              "path": ["accounts", "{{userId}}"]
+            },
+            "description": "Update account"
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
+

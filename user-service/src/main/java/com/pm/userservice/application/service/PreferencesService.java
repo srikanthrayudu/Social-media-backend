@@ -42,18 +42,12 @@ public class PreferencesService {
         this.webhookService = webhookService;
     }
 
+    @Transactional
     @Cacheable(value = "userPreferences", key = "#userId")
     public PreferencesResponse get(Long userId) {
         UserPreferences prefs = preferencesRepository.findByUser_Id(userId)
-                .orElseGet(() -> createDefaultPreferences(userId));
-        return toResponse(userId, prefs);
-    }
-
-    @Transactional
-    private UserPreferences createDefaultPreferences(Long userId) {
-        // Double-check it doesn't exist (to avoid race conditions)
-        return preferencesRepository.findByUser_Id(userId)
                 .orElseGet(() -> {
+                    // Create default preferences on first access
                     User user = userRepository.findById(userId)
                             .orElseThrow(() -> new NotFoundException("User not found"));
                     UserPreferences p = new UserPreferences();
@@ -61,6 +55,7 @@ public class PreferencesService {
                     p.setCategoryWeights(new CategoryWeights());
                     return preferencesRepository.save(p);
                 });
+        return toResponse(userId, prefs);
     }
 
     @Transactional
@@ -172,6 +167,44 @@ public class PreferencesService {
 
         webhookService.sendToFeedService(event);
         log.debug("Webhook queued for user {} category weights update", userId);
+    }
+
+    /**
+     * Initialize default preferences for a newly created user.
+     * This ensures that users have default category weights set up immediately upon registration.
+     * Called during user creation/registration flow.
+     *
+     * @param userId The user ID
+     */
+    @Transactional
+    public void initializeDefaultPreferences(Long userId) {
+        try {
+            // Check if preferences already exist
+            if (preferencesRepository.findByUser_Id(userId).isPresent()) {
+                log.debug("Preferences already exist for user {}, skipping initialization", userId);
+                return;
+            }
+
+            User user = userRepository.findById(userId)
+                    .orElseThrow(() -> new NotFoundException("User not found"));
+
+            UserPreferences prefs = new UserPreferences();
+            prefs.setUser(user);
+            // CategoryWeights constructor automatically creates default 15 categories with equal weights
+            prefs.setCategoryWeights(new CategoryWeights());
+
+            preferencesRepository.save(prefs);
+
+            log.info("✅ Initialized default preferences with {} category weights for user {}",
+                    prefs.getCategoryWeights().getWeights().size(), userId);
+
+            // Notify feed service about the new user's default category weights
+            notifyFeedService(userId, prefs.getCategoryWeights().getWeights());
+
+        } catch (Exception e) {
+            log.error("❌ Failed to initialize default preferences for user {}: {}", userId, e.getMessage(), e);
+            // Don't throw - we don't want to fail user creation if preferences initialization fails
+        }
     }
 
     private static PreferencesResponse toResponse(Long userId, UserPreferences p) {

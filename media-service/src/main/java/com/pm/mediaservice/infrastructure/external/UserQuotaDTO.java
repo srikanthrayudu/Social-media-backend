@@ -3,24 +3,26 @@ package com.pm.mediaservice.infrastructure.external;
 /**
  * User Quota DTO
  * Defines upload limits for users
+ * Maps from user-service UserQuotaResponse (posts/reels) to media-service quota
  */
 public class UserQuotaDTO {
-    private long maxVideos;           // Maximum videos allowed
+    private long maxVideos;           // Maximum videos allowed (mapped from maxReels)
     private long maxStorageBytes;     // Maximum storage in bytes
     private long maxVideoSizeBytes;   // Maximum single video size
-    private long currentVideos;       // Current video count
+    private long currentVideos;       // Current video count (mapped from currentReels)
     private long currentStorageBytes; // Current storage used
 
     public UserQuotaDTO() {}
 
     /**
-     * Create default quota for users
+     * Create default quota for users (if user-service is unavailable)
+     * Updated to match new user-service defaults: 2000 posts/reels
      */
     public static UserQuotaDTO defaultQuota() {
         UserQuotaDTO quota = new UserQuotaDTO();
-        quota.maxVideos = 1000;                            // Increased from 100 to 1000
-        quota.maxStorageBytes = 50L * 1024 * 1024 * 1024; // Increased from 10GB to 50GB
-        quota.maxVideoSizeBytes = 500L * 1024 * 1024;     // Increased from 100MB to 500MB
+        quota.maxVideos = 2000;                            // Updated from 1000 to 2000 (matches user-service default)
+        quota.maxStorageBytes = 50L * 1024 * 1024 * 1024; // 50GB storage
+        quota.maxVideoSizeBytes = 500L * 1024 * 1024;     // 500MB per video
         quota.currentVideos = 0;
         quota.currentStorageBytes = 0;
         return quota;

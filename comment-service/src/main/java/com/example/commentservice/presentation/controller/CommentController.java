@@ -23,7 +23,7 @@ import java.util.List;
  * - Proper HTTP status codes
  */
 @RestController
-@RequestMapping("/api/v1/comments")
+@RequestMapping("/v1/comments")
 public class CommentController {
 
     private final CommentApplicationService commentApplicationService;
@@ -124,4 +124,3 @@ public class CommentController {
         return ResponseEntity.ok(thread);
     }
 }
-

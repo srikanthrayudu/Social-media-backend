@@ -152,6 +152,177 @@ public class BatchMLModelClient {
     }
 
     /**
+     * Send a post batch to ML model for ranking.
+     *
+     * @param request The batch request containing posts and params
+     * @return Response with ranked posts or fallback if ML call fails
+     */
+    public com.pm.feedservice.application.dto.PostBatchResponse rankPostBatch(
+            com.pm.feedservice.application.dto.PostBatchRequest request) {
+        if (request == null || request.getPosts() == null || request.getPosts().isEmpty()) {
+            return new com.pm.feedservice.application.dto.PostBatchResponse(
+                request != null ? request.getCategory() : "unknown",
+                List.of(), 0, 0);
+        }
+
+        log.debug("Sending post batch {}/{} for category {} with {} posts to ML model",
+                 request.getBatchNumber(), request.getTotalBatches(),
+                 request.getCategory(), request.size());
+
+        try {
+            MLPostBatchRequest mlRequest = createMLPostRequest(request);
+
+            MLPostBatchResponse mlResponse = webClient.post()
+                .uri("/rank/posts/batch")
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON)
+                .body(BodyInserters.fromValue(mlRequest))
+                .retrieve()
+                .bodyToMono(MLPostBatchResponse.class)
+                .blockOptional()
+                .orElse(null);
+
+            if (mlResponse != null && mlResponse.rankedPosts != null) {
+                log.debug("ML model returned {} ranked posts for category {}",
+                         mlResponse.rankedPosts.size(), request.getCategory());
+                return convertToPostResponse(mlResponse, request);
+            } else {
+                log.warn("ML model returned null response for posts, using fallback ranking");
+                return fallbackRankPosts(request);
+            }
+
+        } catch (Exception e) {
+            log.warn("ML model call failed for post category {}: {}, using fallback",
+                    request.getCategory(), e.getMessage());
+            return fallbackRankPosts(request);
+        }
+    }
+
+    /**
+     * Create ML-compatible request from post batch request.
+     */
+    private MLPostBatchRequest createMLPostRequest(com.pm.feedservice.application.dto.PostBatchRequest request) {
+        List<MLPostDto> mlPosts = request.getPosts().stream()
+            .map(this::toMLPost)
+            .collect(Collectors.toList());
+
+        MLBoxParams mlParams = new MLBoxParams(
+            request.getBoxParams().getWViews(),
+            request.getBoxParams().getWLikes(),
+            request.getBoxParams().getWWatchTime(),
+            request.getBoxParams().getWShares()
+        );
+
+        return new MLPostBatchRequest(
+            request.getCategory(),
+            mlPosts,
+            mlParams,
+            request.getBatchNumber(),
+            request.getTotalBatches()
+        );
+    }
+
+    private MLPostDto toMLPost(com.pm.feedservice.application.dto.PostMetadataDto dto) {
+        return new MLPostDto(
+            dto.getId(),
+            dto.getTitle(),
+            dto.getContent(),
+            dto.getPostType(),
+            dto.getImageCount(),
+            dto.getHashtagCount(),
+            dto.getViews(),
+            dto.getLikes(),
+            dto.getShares(),
+            dto.getComments()
+        );
+    }
+
+    /**
+     * Convert ML response to PostBatchResponse.
+     */
+    private com.pm.feedservice.application.dto.PostBatchResponse convertToPostResponse(
+            MLPostBatchResponse mlResponse, com.pm.feedservice.application.dto.PostBatchRequest request) {
+        List<com.pm.feedservice.application.dto.PostMetadataDto> rankedPosts = mlResponse.rankedPosts.stream()
+            .map(this::toPostMetadataDto)
+            .collect(Collectors.toList());
+
+        return new com.pm.feedservice.application.dto.PostBatchResponse(
+            request.getCategory(),
+            rankedPosts,
+            request.getBatchNumber(),
+            request.getTotalBatches()
+        );
+    }
+
+    private com.pm.feedservice.application.dto.PostMetadataDto toPostMetadataDto(MLPostDto ml) {
+        com.pm.feedservice.application.dto.PostMetadataDto dto = new com.pm.feedservice.application.dto.PostMetadataDto();
+        dto.setId(ml.id);
+        dto.setTitle(ml.title);
+        dto.setContent(ml.content);
+        dto.setPostType(ml.postType);
+        dto.setImageCount(ml.imageCount);
+        dto.setHashtagCount(ml.hashtagCount);
+        dto.setViews(ml.views);
+        dto.setLikes(ml.likes);
+        dto.setShares(ml.shares);
+        dto.setComments(ml.comments);
+        dto.setScore(ml.score);
+        return dto;
+    }
+
+    /**
+     * Fallback ranking for posts when ML model is unavailable.
+     * Uses weighted scoring based on box params.
+     */
+    private com.pm.feedservice.application.dto.PostBatchResponse fallbackRankPosts(
+            com.pm.feedservice.application.dto.PostBatchRequest request) {
+        List<com.pm.feedservice.application.dto.PostMetadataDto> posts = request.getPosts();
+        BoxParams p = request.getBoxParams();
+
+        // Find max values for normalization
+        long maxViews = posts.stream().mapToLong(r -> r.getViews()).max().orElse(1);
+        long maxLikes = posts.stream().mapToLong(r -> r.getLikes()).max().orElse(1);
+        long maxShares = posts.stream().mapToLong(r -> r.getShares()).max().orElse(1);
+        long maxComments = posts.stream().mapToLong(r -> r.getComments()).max().orElse(1);
+
+        List<com.pm.feedservice.application.dto.PostMetadataDto> scored = new ArrayList<>(posts.size());
+
+        for (com.pm.feedservice.application.dto.PostMetadataDto dto : posts) {
+            double score = p.getWViews() * ((double) dto.getViews() / maxViews)
+                         + p.getWLikes() * ((double) dto.getLikes() / maxLikes)
+                         + p.getWShares() * ((double) dto.getShares() / maxShares)
+                         + p.getWWatchTime() * ((double) dto.getComments() / maxComments); // Use comments as engagement metric
+
+            com.pm.feedservice.application.dto.PostMetadataDto ranked = new com.pm.feedservice.application.dto.PostMetadataDto();
+            ranked.setId(dto.getId());
+            ranked.setTitle(dto.getTitle());
+            ranked.setContent(dto.getContent());
+            ranked.setCreatorId(dto.getCreatorId());
+            ranked.setPostType(dto.getPostType());
+            ranked.setImageCount(dto.getImageCount());
+            ranked.setHashtagCount(dto.getHashtagCount());
+            ranked.setCategory(dto.getCategory());
+            ranked.setViews(dto.getViews());
+            ranked.setLikes(dto.getLikes());
+            ranked.setShares(dto.getShares());
+            ranked.setComments(dto.getComments());
+            ranked.setScore(score);
+
+            scored.add(ranked);
+        }
+
+        // Sort by score descending
+        scored.sort(Comparator.comparingDouble(com.pm.feedservice.application.dto.PostMetadataDto::getScore).reversed());
+
+        return new com.pm.feedservice.application.dto.PostBatchResponse(
+            request.getCategory(),
+            scored,
+            request.getBatchNumber(),
+            request.getTotalBatches()
+        );
+    }
+
+    /**
      * Fallback ranking when ML model is unavailable.
      * Uses weighted scoring based on box params.
      */
@@ -260,6 +431,72 @@ public class BatchMLModelClient {
             this.wLikes = wLikes;
             this.wWatchTime = wWatchTime;
             this.wShares = wShares;
+        }
+    }
+
+    /**
+     * ML request for post batch.
+     */
+    private static class MLPostBatchRequest {
+        public String category;
+        public List<MLPostDto> posts;
+        public MLBoxParams boxParams;
+        public int batchNumber;
+        public int totalBatches;
+
+        public MLPostBatchRequest(String category, List<MLPostDto> posts, MLBoxParams boxParams,
+                                 int batchNumber, int totalBatches) {
+            this.category = category;
+            this.posts = posts;
+            this.boxParams = boxParams;
+            this.batchNumber = batchNumber;
+            this.totalBatches = totalBatches;
+        }
+    }
+
+    /**
+     * ML response for post batch.
+     */
+    private static class MLPostBatchResponse {
+        public String category;
+        public List<MLPostDto> rankedPosts;
+        public int batchNumber;
+        public int totalBatches;
+    }
+
+    /**
+     * Post DTO for ML model.
+     */
+    private static class MLPostDto {
+        public String id;
+        public String title;
+        public String content;
+        public String postType;
+        public int imageCount;
+        public int hashtagCount;
+        public long views;
+        public long likes;
+        public long shares;
+        public long comments;
+        public double score;
+
+        public MLPostDto() {
+        }
+
+        public MLPostDto(String id, String title, String content, String postType,
+                        int imageCount, int hashtagCount, long views, long likes,
+                        long shares, long comments) {
+            this.id = id;
+            this.title = title;
+            this.content = content;
+            this.postType = postType;
+            this.imageCount = imageCount;
+            this.hashtagCount = hashtagCount;
+            this.views = views;
+            this.likes = likes;
+            this.shares = shares;
+            this.comments = comments;
+            this.score = 0.0;
         }
     }
 }

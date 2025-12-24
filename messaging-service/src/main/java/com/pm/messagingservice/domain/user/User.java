@@ -8,7 +8,14 @@ import java.time.Instant;
 
 /**
  * User entity for messaging service
- * Stores minimal user information needed for messaging
+ * Stores ONLY minimal user information needed for message display
+ *
+ * Design: Store only essential display fields for performance
+ * - userId: Reference to user-service
+ * - username: Display name in messages (cached for performance)
+ * - avatarUrl: Profile picture for chat UI (cached for performance)
+ *
+ * For full user details (email, bio, etc.), fetch from user-service
  */
 @Document(collection = "users")
 public class User {
@@ -17,16 +24,12 @@ public class User {
     private String id; // MongoDB ObjectId
 
     @Indexed(unique = true)
-    private Long userId; // User ID from auth-service
+    private Long userId; // User ID from user-service (reference)
 
     @Indexed
-    private String username;
+    private String username; // Username for display in messages (cached)
 
-    private String name;
-
-    private String email;
-
-    private boolean active; // true if user can send/receive messages
+    private String avatarUrl; // Avatar URL for chat display (cached)
 
     private Instant createdAt;
 
@@ -37,13 +40,11 @@ public class User {
     }
 
     // Factory method for new user
-    public static User create(Long userId, String username, String email, String name) {
+    public static User create(Long userId, String username, String avatarUrl) {
         User user = new User();
         user.userId = userId;
         user.username = username;
-        user.email = email;
-        user.name = name;
-        user.active = true;
+        user.avatarUrl = avatarUrl;
         user.createdAt = Instant.now();
         user.updatedAt = Instant.now();
         return user;
@@ -62,16 +63,8 @@ public class User {
         return username;
     }
 
-    public String getName() {
-        return name;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public boolean isActive() {
-        return active;
+    public String getAvatarUrl() {
+        return avatarUrl;
     }
 
     public Instant getCreatedAt() {
@@ -83,35 +76,12 @@ public class User {
     }
 
     // Business methods
-    public void disable() {
-        this.active = false;
-        this.updatedAt = Instant.now();
-    }
-
-    public void enable() {
-        this.active = true;
-        this.updatedAt = Instant.now();
-    }
-
-    public void updateProfile(String name, String email) {
-        if (name != null && !name.isBlank()) {
-            this.name = name;
-        }
-        if (email != null && !email.isBlank()) {
-            this.email = email;
-        }
-        this.updatedAt = Instant.now();
-    }
-
-    public void updateInfo(String username, String name, String email) {
+    public void updateProfile(String username, String avatarUrl) {
         if (username != null && !username.isBlank()) {
             this.username = username;
         }
-        if (name != null && !name.isBlank()) {
-            this.name = name;
-        }
-        if (email != null && !email.isBlank()) {
-            this.email = email;
+        if (avatarUrl != null) {
+            this.avatarUrl = avatarUrl;
         }
         this.updatedAt = Instant.now();
     }

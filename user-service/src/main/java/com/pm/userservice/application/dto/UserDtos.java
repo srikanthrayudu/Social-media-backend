@@ -66,11 +66,6 @@ public class UserDtos {
         public String otherSettingsJson;
     }
 
-    public record PriorityItem(String category, double weight, Instant lastUpdated) {}
-    public record PriorityResponse(Long userId, List<PriorityItem> priorities) {}
-    public static class UpdatePriorityRequest { public List<PriorityUpsertItem> priorities; }
-    public static class PriorityUpsertItem { public String category; public double weight; }
-    public static class UpdateWeightRequest { public double weight; }
 
     public record CategoryWeightsResponse(Long userId, Map<String, Double> categoryWeights) {}
     public static class UpdateCategoryWeightsRequest {

@@ -1,5 +1,7 @@
 package com.pm.feedservice.infrastructure.external;
 
+import com.pm.feedservice.domain.content.Post;
+import com.pm.feedservice.domain.content.PostType;
 import com.pm.feedservice.domain.content.Reel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,7 +16,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * Client for Media Service to fetch reels, optionally filtered by category.
+ * Client for Media Service to fetch reels and posts, optionally filtered by category.
  */
 @Component
 public class MediaServiceClient {
@@ -152,6 +154,159 @@ public class MediaServiceClient {
         }
     }
 
+    /**
+     * Fetch posts by category from media-service.
+     * Maps to internal Post model with all interaction stats.
+     */
+    public List<Post> fetchPostsByCategory(String category, int page, int size) {
+        try {
+            MediaPostDto[] resp = webClient.get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/internal/posts/category/{category}")
+                            .queryParam("page", Math.max(0, page))
+                            .queryParam("size", Math.max(1, size))
+                            .build(category))
+                    .accept(MediaType.APPLICATION_JSON)
+                    .retrieve()
+                    .bodyToMono(MediaPostDto[].class)
+                    .blockOptional().orElse(null);
+
+            if (resp == null || resp.length == 0) return Collections.emptyList();
+
+            List<Post> out = new ArrayList<>(resp.length);
+            for (MediaPostDto p : resp) {
+                if (p == null || p.id == null) continue;
+
+                // Determine primary category from categories list
+                String cat = (p.categories != null && !p.categories.isEmpty())
+                        ? p.categories.get(0)
+                        : (category != null && !category.isBlank() ? category : "General");
+
+                // Map media service PostType to feed service PostType
+                PostType postType = mapPostType(p.postType);
+
+                out.add(Post.builder()
+                        .id(String.valueOf(p.id))
+                        .title(Objects.requireNonNullElse(p.title, "Untitled"))
+                        .content(p.content)
+                        .creatorId(p.creatorId)
+                        .postType(postType)
+                        .imageUrls(p.imageUrls != null ? p.imageUrls : Collections.emptyList())
+                        .hashtags(p.hashtags != null ? p.hashtags : Collections.emptyList())
+                        .categories(p.categories != null ? p.categories : Collections.emptyList())
+                        .views(p.views != null ? p.views : 0L)
+                        .likes(p.likes != null ? p.likes : 0L)
+                        .shares(p.shares != null ? p.shares : 0L)
+                        .category(cat)
+                        .score(p.score != null ? p.score : 0.0)
+                        .visibility(p.visibility)
+                        .language(p.language)
+                        .location(p.location)
+                        .build());
+            }
+
+            log.info("Fetched {} posts for category {} from media-service", out.size(), category);
+            return out;
+        } catch (Exception e) {
+            log.warn("Failed to fetch posts for category {}: {}", category, e.getMessage());
+            return Collections.emptyList();
+        }
+    }
+
+    /**
+     * Fetch latest posts without category filter.
+     */
+    public List<Post> fetchLatestPosts(int page, int size) {
+        try {
+            MediaPostDto[] resp = webClient.get()
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/internal/posts")
+                            .queryParam("page", Math.max(0, page))
+                            .queryParam("size", Math.max(1, size))
+                            .build())
+                    .accept(MediaType.APPLICATION_JSON)
+                    .retrieve()
+                    .bodyToMono(MediaPostDto[].class)
+                    .blockOptional().orElse(null);
+
+            if (resp == null || resp.length == 0) return Collections.emptyList();
+
+            List<Post> out = new ArrayList<>(resp.length);
+            for (MediaPostDto p : resp) {
+                if (p == null || p.id == null) continue;
+
+                String cat = (p.categories != null && !p.categories.isEmpty())
+                        ? p.categories.get(0) : "General";
+
+                PostType postType = mapPostType(p.postType);
+
+                out.add(Post.builder()
+                        .id(String.valueOf(p.id))
+                        .title(Objects.requireNonNullElse(p.title, "Untitled"))
+                        .content(p.content)
+                        .creatorId(p.creatorId)
+                        .postType(postType)
+                        .imageUrls(p.imageUrls != null ? p.imageUrls : Collections.emptyList())
+                        .hashtags(p.hashtags != null ? p.hashtags : Collections.emptyList())
+                        .categories(p.categories != null ? p.categories : Collections.emptyList())
+                        .views(p.views != null ? p.views : 0L)
+                        .likes(p.likes != null ? p.likes : 0L)
+                        .shares(p.shares != null ? p.shares : 0L)
+                        .category(cat)
+                        .score(p.score != null ? p.score : 0.0)
+                        .visibility(p.visibility)
+                        .language(p.language)
+                        .location(p.location)
+                        .build());
+            }
+
+            log.info("Fetched {} latest posts from media-service", out.size());
+            return out;
+        } catch (Exception e) {
+            log.warn("Failed to fetch latest posts: {}", e.getMessage());
+            return Collections.emptyList();
+        }
+    }
+
+    /**
+     * Map media service PostType enum to feed service PostType enum.
+     */
+    private PostType mapPostType(String postType) {
+        if (postType == null) return PostType.TEXT_ONLY;
+        try {
+            return PostType.valueOf(postType);
+        } catch (IllegalArgumentException e) {
+            log.warn("Unknown post type: {}, defaulting to TEXT_ONLY", postType);
+            return PostType.TEXT_ONLY;
+        }
+    }
+
+    /**
+     * DTO for posts from media-service.
+     */
+    private static class MediaPostDto {
+        public Long id;
+        public String creatorId;
+        public String title;
+        public String content;
+        public String postType;  // TEXT_ONLY, IMAGE, IMAGES, MIXED
+        public List<String> imageUrls;
+        public List<String> hashtags;
+        public List<String> tags;
+        public List<String> categories;
+        public Long views;
+        public Long likes;
+        public Long shares;
+        public Double score;
+        public String visibility;
+        public String language;
+        public String location;
+        public String status;
+    }
+
+    /**
+     * DTO for reels from media-service.
+     */
     private static class MediaReelDto {
         public Long id;
         public String title;

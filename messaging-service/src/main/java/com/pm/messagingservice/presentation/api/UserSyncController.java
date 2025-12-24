@@ -27,11 +27,9 @@ public class UserSyncController {
         try {
             Long userId = Long.valueOf(payload.get("userId").toString());
             String username = (String) payload.get("username");
-            String email = (String) payload.get("email");
-            String name = (String) payload.get("name");
-            String action = (String) payload.get("action");
+            String avatarUrl = (String) payload.get("avatarUrl"); // avatarUrl instead of email
 
-            userSyncService.syncUser(userId, username, email, name, action);
+            userSyncService.syncUser(userId, username, avatarUrl);
             return ResponseEntity.ok().build();
         } catch (Exception e) {
             log.error("Failed to process user sync webhook", e);

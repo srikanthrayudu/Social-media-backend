@@ -4,9 +4,10 @@ import java.util.List;
 
 /**
  * Application DTO for uploading reels
+ * Uses userId for consistency across services
  */
 public record UploadReelCommand(
-        String creatorId,
+        String userId,
         String title,
         String description,
         List<String> hashtags,

@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Messaging Service Test Client</title>
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7/bundles/stomp.umd.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        h1 { color: #333; }
+        h2 { color: #666; font-size: 18px; border-bottom: 2px solid #007bff; padding-bottom: 10px; }
+        .status {
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+        .status.connected { background: #d4edda; color: #155724; }
+        .status.disconnected { background: #f8d7da; color: #721c24; }
+        .status.connecting { background: #fff3cd; color: #856404; }
+        input, textarea {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px 5px 5px 0;
+        }
+        button:hover { background: #0056b3; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        .log {
+            background: #f8f9fa;
+            padding: 10px;
+            border: 1px solid #dee2e6;
+            border-radius: 4px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        .log-entry {
+            padding: 5px;
+            margin: 2px 0;
+            border-left: 3px solid #007bff;
+            padding-left: 10px;
+        }
+        .log-entry.error { border-left-color: #dc3545; background: #f8d7da; }
+        .log-entry.success { border-left-color: #28a745; background: #d4edda; }
+        .log-entry.info { border-left-color: #17a2b8; background: #d1ecf1; }
+        .message {
+            background: #e9ecef;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 4px;
+        }
+        .message.sent { background: #cfe2ff; }
+        .message.received { background: #d1e7dd; }
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 768px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <h1>🚀 Messaging Service Test Client</h1>
+
+    <div class="container">
+        <h2>1️⃣ Authentication</h2>
+        <input type="text" id="jwtToken" placeholder="Enter JWT Token (from login)" />
+        <input type="text" id="userId" placeholder="Enter Your User ID" />
+        <button onclick="saveAuth()">Save Authentication</button>
+        <div id="authStatus" class="status disconnected">Not authenticated</div>
+    </div>
+
+    <div class="grid">
+        <div class="container">
+            <h2>2️⃣ REST API Tests</h2>
+
+            <h3>Get Conversations</h3>
+            <button onclick="getConversations()">Fetch Conversations</button>
+
+            <h3>Create Conversation</h3>
+            <input type="text" id="participantIds" placeholder="Participant IDs (comma-separated)" />
+            <input type="text" id="conversationTitle" placeholder="Conversation Title (optional)" />
+            <button onclick="createConversation()">Create</button>
+
+            <h3>Send Message</h3>
+            <input type="text" id="conversationId" placeholder="Conversation ID" />
+            <textarea id="messageContent" placeholder="Message content" rows="3"></textarea>
+            <button onclick="sendMessage()">Send Message</button>
+
+            <h3>Get Messages</h3>
+            <input type="text" id="getConvId" placeholder="Conversation ID" />
+            <button onclick="getMessages()">Fetch Messages</button>
+        </div>
+
+        <div class="container">
+            <h2>3️⃣ WebSocket Connection</h2>
+            <div id="wsStatus" class="status disconnected">Disconnected</div>
+            <button onclick="connectWebSocket()" id="connectBtn">Connect WebSocket</button>
+            <button onclick="disconnectWebSocket()" id="disconnectBtn" disabled>Disconnect</button>
+
+            <h3>Subscribe to Conversation</h3>
+            <input type="text" id="subscribeConvId" placeholder="Conversation ID" />
+            <button onclick="subscribeToConversation()" id="subscribeBtn" disabled>Subscribe</button>
+
+            <h3>Send Typing Indicator</h3>
+            <input type="text" id="typingConvId" placeholder="Conversation ID" />
+            <button onclick="sendTyping(true)" id="typingBtn" disabled>Start Typing</button>
+            <button onclick="sendTyping(false)" id="typingBtn2" disabled>Stop Typing</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <h2>📊 Activity Log</h2>
+        <button onclick="clearLog()">Clear Log</button>
+        <div id="log" class="log"></div>
+    </div>
+
+    <div class="container">
+        <h2>💬 Received Messages</h2>
+        <button onclick="clearMessages()">Clear Messages</button>
+        <div id="messages"></div>
+    </div>
+
+    <script>
+        const API_GATEWAY = 'http://localhost:8080/api/v1';
+        const WS_URL = 'http://localhost:8087/ws/messages';
+
+        let stompClient = null;
+        let jwtToken = localStorage.getItem('jwt_token') || '';
+        let userId = localStorage.getItem('user_id') || '';
+        let subscriptions = {};
+
+        // Initialize
+        document.getElementById('jwtToken').value = jwtToken;
+        document.getElementById('userId').value = userId;
+        if (jwtToken && userId) {
+            updateAuthStatus(true);
+        }
+
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logDiv.insertBefore(entry, logDiv.firstChild);
+        }
+
+        function saveAuth() {
+            jwtToken = document.getElementById('jwtToken').value;
+            userId = document.getElementById('userId').value;
+            localStorage.setItem('jwt_token', jwtToken);
+            localStorage.setItem('user_id', userId);
+            updateAuthStatus(true);
+            log('Authentication saved', 'success');
+        }
+
+        function updateAuthStatus(authenticated) {
+            const status = document.getElementById('authStatus');
+            if (authenticated && jwtToken && userId) {
+                status.className = 'status connected';
+                status.textContent = `✓ Authenticated as User: ${userId}`;
+            } else {
+                status.className = 'status disconnected';
+                status.textContent = '✗ Not authenticated';
+            }
+        }
+
+        async function apiCall(endpoint, method = 'GET', body = null) {
+            if (!jwtToken) {
+                log('Error: No JWT token. Please authenticate first.', 'error');
+                return null;
+            }
+
+            try {
+                const options = {
+                    method,
+                    headers: {
+                        'Authorization': `Bearer ${jwtToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                };
+
+                if (body) {
+                    options.body = JSON.stringify(body);
+                }
+
+                log(`${method} ${endpoint}`, 'info');
+                const response = await fetch(`${API_GATEWAY}${endpoint}`, options);
+
+                if (!response.ok) {
+                    const error = await response.text();
+                    log(`Error: ${response.status} - ${error}`, 'error');
+                    return null;
+                }
+
+                const data = await response.json();
+                log(`Success: ${JSON.stringify(data, null, 2)}`, 'success');
+                return data;
+            } catch (error) {
+                log(`Error: ${error.message}`, 'error');
+                return null;
+            }
+        }
+
+        async function getConversations() {
+            await apiCall('/conversations');
+        }
+
+        async function createConversation() {
+            const participantIds = document.getElementById('participantIds').value.split(',').map(id => id.trim());
+            const title = document.getElementById('conversationTitle').value;
+
+            const body = {
+                participantIds,
+                isGroup: participantIds.length > 1
+            };
+
+            if (title) body.title = title;
+
+            await apiCall('/conversations', 'POST', body);
+        }
+
+        async function sendMessage() {
+            const conversationId = document.getElementById('conversationId').value;
+            const content = document.getElementById('messageContent').value;
+
+            if (!conversationId || !content) {
+                log('Error: Conversation ID and content are required', 'error');
+                return;
+            }
+
+            await apiCall(`/conversations/${conversationId}/messages`, 'POST', {
+                content,
+                contentType: 'TEXT'
+            });
+
+            document.getElementById('messageContent').value = '';
+        }
+
+        async function getMessages() {
+            const conversationId = document.getElementById('getConvId').value;
+            if (!conversationId) {
+                log('Error: Conversation ID is required', 'error');
+                return;
+            }
+
+            await apiCall(`/conversations/${conversationId}/messages?page=0&size=50`);
+        }
+
+        function connectWebSocket() {
+            if (!jwtToken) {
+                log('Error: No JWT token. Please authenticate first.', 'error');
+                return;
+            }
+
+            const wsStatus = document.getElementById('wsStatus');
+            wsStatus.className = 'status connecting';
+            wsStatus.textContent = '🔄 Connecting...';
+
+            log('Connecting to WebSocket...', 'info');
+
+            stompClient = new StompJs.Client({
+                webSocketFactory: () => new SockJS(WS_URL),
+                connectHeaders: {
+                    Authorization: `Bearer ${jwtToken}`
+                },
+                debug: (str) => {
+                    console.log('[STOMP]', str);
+                },
+                reconnectDelay: 5000,
+                heartbeatIncoming: 4000,
+                heartbeatOutgoing: 4000,
+            });
+
+            stompClient.onConnect = (frame) => {
+                log('WebSocket connected!', 'success');
+                wsStatus.className = 'status connected';
+                wsStatus.textContent = '🟢 Connected';
+
+                document.getElementById('connectBtn').disabled = true;
+                document.getElementById('disconnectBtn').disabled = false;
+                document.getElementById('subscribeBtn').disabled = false;
+                document.getElementById('typingBtn').disabled = false;
+                document.getElementById('typingBtn2').disabled = false;
+            };
+
+            stompClient.onStompError = (frame) => {
+                log(`WebSocket error: ${frame.headers.message}`, 'error');
+                wsStatus.className = 'status disconnected';
+                wsStatus.textContent = '🔴 Error';
+            };
+
+            stompClient.activate();
+        }
+
+        function disconnectWebSocket() {
+            if (stompClient) {
+                stompClient.deactivate();
+                log('WebSocket disconnected', 'info');
+
+                const wsStatus = document.getElementById('wsStatus');
+                wsStatus.className = 'status disconnected';
+                wsStatus.textContent = '🔴 Disconnected';
+
+                document.getElementById('connectBtn').disabled = false;
+                document.getElementById('disconnectBtn').disabled = true;
+                document.getElementById('subscribeBtn').disabled = true;
+                document.getElementById('typingBtn').disabled = true;
+                document.getElementById('typingBtn2').disabled = true;
+            }
+        }
+
+        function subscribeToConversation() {
+            const conversationId = document.getElementById('subscribeConvId').value;
+            if (!conversationId) {
+                log('Error: Conversation ID is required', 'error');
+                return;
+            }
+
+            if (!stompClient || !stompClient.connected) {
+                log('Error: WebSocket not connected', 'error');
+                return;
+            }
+
+            // Unsubscribe from previous conversation if any
+            if (subscriptions.messages) {
+                subscriptions.messages.unsubscribe();
+            }
+            if (subscriptions.typing) {
+                subscriptions.typing.unsubscribe();
+            }
+
+            // Subscribe to messages
+            subscriptions.messages = stompClient.subscribe(
+                `/topic/conversations/${conversationId}/messages`,
+                (message) => {
+                    const msg = JSON.parse(message.body);
+                    log(`New message in ${conversationId}: ${msg.content}`, 'success');
+                    displayMessage(msg);
+                }
+            );
+
+            // Subscribe to typing indicators
+            subscriptions.typing = stompClient.subscribe(
+                `/topic/conversations/${conversationId}/typing`,
+                (message) => {
+                    const data = JSON.parse(message.body);
+                    log(`Typing: ${data.userId} is ${data.isTyping ? 'typing' : 'not typing'}`, 'info');
+                }
+            );
+
+            log(`Subscribed to conversation: ${conversationId}`, 'success');
+        }
+
+        function sendTyping(isTyping) {
+            const conversationId = document.getElementById('typingConvId').value;
+            if (!conversationId) {
+                log('Error: Conversation ID is required', 'error');
+                return;
+            }
+
+            if (!stompClient || !stompClient.connected) {
+                log('Error: WebSocket not connected', 'error');
+                return;
+            }
+
+            stompClient.publish({
+                destination: `/app/conversations/${conversationId}/typing`,
+                body: JSON.stringify({ userId, isTyping })
+            });
+
+            log(`Sent typing indicator: ${isTyping}`, 'info');
+        }
+
+        function displayMessage(msg) {
+            const messagesDiv = document.getElementById('messages');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = msg.senderId === userId ? 'message sent' : 'message received';
+            msgDiv.innerHTML = `
+                <strong>${msg.senderId === userId ? 'You' : msg.senderId}</strong>
+                <br>${msg.content}
+                <br><small>${new Date(msg.timestamp).toLocaleString()}</small>
+            `;
+            messagesDiv.insertBefore(msgDiv, messagesDiv.firstChild);
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        function clearMessages() {
+            document.getElementById('messages').innerHTML = '';
+        }
+
+        log('Test client initialized. Please authenticate to begin.', 'info');
+    </script>
+</body>
+</html>
+
