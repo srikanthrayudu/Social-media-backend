@@ -26,7 +26,7 @@ public class AccuracyAnalyzer {
         // Calculate actual distribution
         Map<String, Long> actualCounts = feed.stream()
             .collect(Collectors.groupingBy(
-                r -> r.category != null ? r.category : "Unknown",
+                r -> r.category() != null ? r.category() : "Unknown",
                 Collectors.counting()
             ));
 

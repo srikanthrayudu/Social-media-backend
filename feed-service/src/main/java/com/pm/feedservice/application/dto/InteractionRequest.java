@@ -11,50 +11,34 @@ import java.time.OffsetDateTime;
 /**
  * Request body to record a user interaction with a reel.
  */
-public class InteractionRequest {
+public record InteractionRequest(
+        @Schema(description = "User identifier", example = "u123") @NotBlank(message = "userId is required") String userId,
 
-    @Schema(description = "User identifier", example = "u123")
-    @NotBlank(message = "userId is required")
-    private String userId;
+        @Schema(description = "Reel identifier", example = "r987") @NotBlank(message = "reelId is required") String reelId,
 
-    @Schema(description = "Reel identifier", example = "r987")
-    @NotBlank(message = "reelId is required")
-    private String reelId;
+        @Schema(description = "Type of interaction", example = "LIKE") @NotNull(message = "type is required") InteractionType type,
 
-    @Schema(description = "Type of interaction", example = "LIKE")
-    @NotNull(message = "type is required")
-    private InteractionType type;
+        @Schema(description = "Optional numeric value (e.g., seconds watched)", example = "37") @Min(value = 0, message = "value must be >= 0") Long value,
 
-    @Schema(description = "Optional numeric value (e.g., seconds watched)", example = "37")
-    @Min(value = 0, message = "value must be >= 0")
-    private Long value;
-
-    @Schema(description = "Client timestamp of the interaction", example = "2025-10-23T10:15:30Z")
-    private OffsetDateTime timestamp;
-
-    public InteractionRequest() {}
-
-    public InteractionRequest(String userId, String reelId, InteractionType type, Long value, OffsetDateTime timestamp) {
-        this.userId = userId;
-        this.reelId = reelId;
-        this.type = type;
-        this.value = value;
-        this.timestamp = timestamp;
+        @Schema(description = "Client timestamp of the interaction", example = "2025-10-23T10:15:30Z") OffsetDateTime timestamp) {
+    // For compatibility with code using getters if any (but prefer direct access)
+    public String getUserId() {
+        return userId();
     }
 
-    public String getUserId() { return userId; }
-    public void setUserId(String userId) { this.userId = userId; }
+    public String getReelId() {
+        return reelId();
+    }
 
-    public String getReelId() { return reelId; }
-    public void setReelId(String reelId) { this.reelId = reelId; }
+    public InteractionType getType() {
+        return type();
+    }
 
-    public InteractionType getType() { return type; }
-    public void setType(InteractionType type) { this.type = type; }
+    public Long getValue() {
+        return value();
+    }
 
-    public Long getValue() { return value; }
-    public void setValue(Long value) { this.value = value; }
-
-    public OffsetDateTime getTimestamp() { return timestamp; }
-    public void setTimestamp(OffsetDateTime timestamp) { this.timestamp = timestamp; }
+    public OffsetDateTime getTimestamp() {
+        return timestamp();
+    }
 }
-

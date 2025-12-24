@@ -11,9 +11,11 @@ import java.util.stream.Collectors;
  * Domain Service for computing mutual connections and graph-based queries.
  *
  * DDD PRINCIPLES:
- * - This is a DOMAIN SERVICE - contains domain logic that doesn't naturally fit in entities
+ * - This is a DOMAIN SERVICE - contains domain logic that doesn't naturally fit
+ * in entities
  * - Stateless and operates on domain abstractions
- * - Implements algorithms using domain concepts (User, Relationship, SocialGraph)
+ * - Implements algorithms using domain concepts (User, Relationship,
+ * SocialGraph)
  *
  * DOMAIN RESPONSIBILITY:
  * Compute relationships between users that involve multiple aggregates:
@@ -91,7 +93,7 @@ public class MutualConnectionsService {
      */
     public boolean areMutualFollowers(UserId userAId, UserId userBId) {
         return socialGraphRepository.hasEdge(userAId, userBId, RelationshipType.FOLLOWS) &&
-               socialGraphRepository.hasEdge(userBId, userAId, RelationshipType.FOLLOWS);
+                socialGraphRepository.hasEdge(userBId, userAId, RelationshipType.FOLLOWS);
     }
 
     /**
@@ -116,7 +118,7 @@ public class MutualConnectionsService {
      * 4. Return recommendations sorted by frequency
      *
      * @param userId The user to find suggestions for
-     * @param limit Maximum number of suggestions
+     * @param limit  Maximum number of suggestions
      * @return Ordered list of suggested user IDs
      */
     public List<UserId> suggestConnections(UserId userId, int limit) {
@@ -127,26 +129,27 @@ public class MutualConnectionsService {
         Map<UserId, Integer> suggestionScores = new HashMap<>();
 
         for (UserId followedUser : userFollows) {
-            Set<UserId> secondDegree = socialGraphRepository.getOutgoingNeighbors(followedUser, RelationshipType.FOLLOWS);
+            Set<UserId> secondDegree = socialGraphRepository.getOutgoingNeighbors(followedUser,
+                    RelationshipType.FOLLOWS);
 
             for (UserId candidate : secondDegree) {
                 // Skip self, already followed, and blocked users
                 if (candidate.equals(userId) ||
-                    userFollows.contains(candidate) ||
-                    blockedUsers.contains(candidate)) {
+                        userFollows.contains(candidate) ||
+                        blockedUsers.contains(candidate)) {
                     continue;
                 }
 
-                suggestionScores.merge(candidate, 1, Integer::sum);
+                suggestionScores.merge(candidate, 1, (a, b) -> b == null ? a : a + b);
             }
         }
 
         // Sort by score descending and limit
         return suggestionScores.entrySet().stream()
-            .sorted(Map.Entry.<UserId, Integer>comparingByValue().reversed())
-            .limit(limit)
-            .map(Map.Entry::getKey)
-            .collect(Collectors.toList());
+                .sorted(Map.Entry.<UserId, Integer>comparingByValue().reversed())
+                .limit(limit)
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toList());
     }
 
     /**
@@ -157,7 +160,7 @@ public class MutualConnectionsService {
      *
      * @param sourceUserId Starting user
      * @param targetUserId Target user
-     * @param maxDepth Maximum depth to search
+     * @param maxDepth     Maximum depth to search
      * @return Degree of separation, or -1 if not connected
      */
     public int calculateDegreeOfSeparation(UserId sourceUserId, UserId targetUserId, int maxDepth) {
@@ -207,4 +210,3 @@ public class MutualConnectionsService {
         return result;
     }
 }
-

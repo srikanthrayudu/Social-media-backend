@@ -33,8 +33,8 @@ public class BatchProcessingService {
      * Process reels in category-wise batches and get ranked results.
      *
      * @param reelsByCategory Map of category to list of reels
-     * @param userMetadata User metadata including category weights
-     * @param targetFeedSize Target number of reels in final feed
+     * @param userMetadata    User metadata including category weights
+     * @param targetFeedSize  Target number of reels in final feed
      * @return Map of category to ranked reels
      */
     public Map<String, List<Reel>> processInBatches(
@@ -62,7 +62,7 @@ public class BatchProcessingService {
 
             rankedByCategory.put(category, rankedReels);
             log.debug("Processed category {} with {} reels, got {} ranked",
-                     category, categoryReels.size(), rankedReels.size());
+                    category, categoryReels.size(), rankedReels.size());
         }
 
         return rankedByCategory;
@@ -86,13 +86,12 @@ public class BatchProcessingService {
 
             // Create batch request
             CategoryBatchRequest request = CategoryBatchRequest.fromReels(
-                category, batch, boxParams, i + 1, totalBatches
-            );
+                    category, batch, boxParams, i + 1, totalBatches);
 
             // Send to ML model
             CategoryBatchResponse response = batchMLModelClient.rankBatch(request);
 
-            if (response != null && response.getRankedReels() != null) {
+            if (response != null && response.rankedReels() != null) {
                 allRankedReels.addAll(response.toReels());
             } else {
                 // Fallback: add original batch with default scores
@@ -132,31 +131,27 @@ public class BatchProcessingService {
 
         // Customize based on category (example customizations)
         switch (category.toLowerCase()) {
-            case "music":
-            case "gaming":
+            case "music", "gaming" -> {
                 // These categories favor watch time more
                 wWatchTime = 4.0;
                 wLikes = 2.5;
-                break;
-            case "news":
-            case "politics":
+            }
+            case "news", "politics" -> {
                 // These categories favor shares and views
                 wShares = 2.5;
                 wViews = 2.0;
                 wWatchTime = 2.0;
-                break;
-            case "education":
-            case "science":
+            }
+            case "education", "science" -> {
                 // Educational content favors watch time completion
                 wWatchTime = 4.5;
                 wLikes = 1.5;
-                break;
-            case "sports":
-            case "health":
+            }
+            case "sports", "health" -> {
                 // Engagement-focused
                 wLikes = 3.0;
                 wShares = 2.0;
-                break;
+            }
         }
 
         return new BoxParams(wViews, wLikes, wWatchTime, wShares);
@@ -168,8 +163,8 @@ public class BatchProcessingService {
      * not grouped by category.
      *
      * @param rankedByCategory Map of category to ranked reels
-     * @param userMetadata User metadata with category weights
-     * @param targetCount Target number of reels for final feed
+     * @param userMetadata     User metadata with category weights
+     * @param targetCount      Target number of reels for final feed
      * @return List of reels selected and mixed from all categories
      */
     public List<Reel> selectByWeights(
@@ -181,7 +176,7 @@ public class BatchProcessingService {
             return List.of();
         }
 
-        Map<String, Double> weights = userMetadata.getCategoryWeights();
+        Map<String, Double> weights = userMetadata.categoryWeights();
         if (weights == null || weights.isEmpty()) {
             // Equal distribution if no weights
             weights = createEqualWeights(rankedByCategory.keySet());
@@ -206,7 +201,7 @@ public class BatchProcessingService {
                 int actualCount = Math.min(count, categoryReels.size());
                 selectedByCategory.put(category, new ArrayList<>(categoryReels.subList(0, actualCount)));
                 log.debug("Selected {} reels from category {} (requested: {})",
-                         actualCount, category, count);
+                        actualCount, category, count);
             }
         }
 
@@ -229,19 +224,20 @@ public class BatchProcessingService {
      *
      * Algorithm:
      * 1. Sort categories by weight (highest first)
-     * 2. Use weighted round-robin: categories with higher weights get picked more often
+     * 2. Use weighted round-robin: categories with higher weights get picked more
+     * often
      * 3. Result: varied feed with natural mixing of all categories
      */
     private List<Reel> interleaveCategoryReels(Map<String, List<Reel>> selectedByCategory,
-                                                Map<String, Double> weights) {
+            Map<String, Double> weights) {
         if (selectedByCategory.isEmpty()) {
             return List.of();
         }
 
         // Calculate total reels to interleave
         int totalReels = selectedByCategory.values().stream()
-            .mapToInt(List::size)
-            .sum();
+                .mapToInt(List::size)
+                .sum();
 
         List<Reel> interleaved = new ArrayList<>(totalReels);
 
@@ -259,11 +255,10 @@ public class BatchProcessingService {
 
         // Sort categories by weight (descending) for priority
         List<String> sortedCategories = weights.entrySet().stream()
-            .filter(e -> iterators.containsKey(e.getKey()))
-            .sorted(Map.Entry.<String, Double>comparingByValue().reversed())
-            .map(Map.Entry::getKey)
-            .collect(Collectors.toList());
-
+                .filter(e -> iterators.containsKey(e.getKey()))
+                .sorted(Map.Entry.<String, Double>comparingByValue().reversed())
+                .map(Map.Entry::getKey)
+                .collect(Collectors.toList());
 
         // Track how many we've taken from each category for fair distribution
         Map<String, Integer> taken = new HashMap<>();
@@ -322,7 +317,7 @@ public class BatchProcessingService {
         }
 
         log.debug("Interleaved {} reels from {} categories: {}",
-                 interleaved.size(), taken.size(), taken);
+                interleaved.size(), taken.size(), taken);
 
         return interleaved;
     }
@@ -330,7 +325,7 @@ public class BatchProcessingService {
     private Map<String, Double> createEqualWeights(Set<String> categories) {
         double equalWeight = 1.0 / categories.size();
         return categories.stream()
-            .collect(Collectors.toMap(c -> c, c -> equalWeight));
+                .collect(Collectors.toMap(c -> c, c -> equalWeight));
     }
 
     private Map<String, Double> normalizeWeights(Map<String, Double> weights, Set<String> presentCategories) {
@@ -371,8 +366,8 @@ public class BatchProcessingService {
         // Distribute remaining by largest fractional parts
         int remaining = targetCount - allocated;
         List<Map.Entry<String, Double>> sortedFractions = fractions.entrySet().stream()
-            .sorted(Map.Entry.<String, Double>comparingByValue().reversed())
-            .collect(Collectors.toList());
+                .sorted(Map.Entry.<String, Double>comparingByValue().reversed())
+                .collect(Collectors.toList());
 
         for (int i = 0; i < remaining && i < sortedFractions.size(); i++) {
             String category = sortedFractions.get(i).getKey();
@@ -384,8 +379,8 @@ public class BatchProcessingService {
 
     private void fillRemaining(List<Reel> selected, Map<String, List<Reel>> rankedByCategory, int targetCount) {
         Set<String> selectedIds = selected.stream()
-            .map(Reel::getId)
-            .collect(Collectors.toSet());
+                .map(Reel::getId)
+                .collect(Collectors.toSet());
 
         // Round-robin through categories to fill remaining slots
         int[] indices = new int[rankedByCategory.size()];
@@ -410,4 +405,3 @@ public class BatchProcessingService {
         }
     }
 }
-

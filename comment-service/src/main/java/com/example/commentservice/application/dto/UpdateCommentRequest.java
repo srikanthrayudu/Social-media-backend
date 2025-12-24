@@ -1,25 +1,11 @@
 package com.example.commentservice.application.dto;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 /**
  * Data Transfer Object for updating comment content.
  */
-public class UpdateCommentRequest {
-
-    private String content;
-
-    public UpdateCommentRequest() {
-    }
-
-    public UpdateCommentRequest(String content) {
-        this.content = content;
-    }
-
-    public String getContent() {
-        return content;
-    }
-
-    public void setContent(String content) {
-        this.content = content;
-    }
-}
-
+public record UpdateCommentRequest(
+        @NotBlank(message = "Content is required") @Size(max = 5000, message = "Content must not exceed 5000 characters") String content
+) {}

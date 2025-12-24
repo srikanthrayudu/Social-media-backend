@@ -1,5 +1,8 @@
 package com.example.commentservice.application.dto;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
 /**
  * Data Transfer Object for creating a new top-level comment.
  *
@@ -8,44 +11,8 @@ package com.example.commentservice.application.dto;
  * - Validation happens at the presentation layer
  * - Converted to domain objects by application services
  */
-public class CreateCommentRequest {
-
-    private String postId;
-    private String authorId;
-    private String content;
-
-    // Default constructor for JSON deserialization
-    public CreateCommentRequest() {
-    }
-
-    public CreateCommentRequest(String postId, String authorId, String content) {
-        this.postId = postId;
-        this.authorId = authorId;
-        this.content = content;
-    }
-
-    public String getPostId() {
-        return postId;
-    }
-
-    public void setPostId(String postId) {
-        this.postId = postId;
-    }
-
-    public String getAuthorId() {
-        return authorId;
-    }
-
-    public void setAuthorId(String authorId) {
-        this.authorId = authorId;
-    }
-
-    public String getContent() {
-        return content;
-    }
-
-    public void setContent(String content) {
-        this.content = content;
-    }
-}
-
+public record CreateCommentRequest(
+        @NotBlank(message = "Post ID is required") String postId,
+        @NotBlank(message = "Author ID is required") String authorId,
+        @NotBlank(message = "Content is required") @Size(max = 5000, message = "Content must not exceed 5000 characters") String content
+) {}

@@ -20,7 +20,7 @@ public class ChunkedUploadSession {
     private String tempFilePath;
 
     public ChunkedUploadSession(String uploadId, String creatorId, String fileName,
-                                long totalSize, int totalChunks) {
+            long totalSize, int totalChunks) {
         this.uploadId = uploadId;
         this.creatorId = creatorId;
         this.fileName = fileName;
@@ -94,28 +94,10 @@ public class ChunkedUploadSession {
         this.tempFilePath = tempFilePath;
     }
 
-    public static class ChunkInfo {
-        private final int chunkNumber;
-        private final long size;
-        private final String etag;
-
-        public ChunkInfo(int chunkNumber, long size, String etag) {
-            this.chunkNumber = chunkNumber;
-            this.size = size;
-            this.etag = etag;
-        }
-
-        public int getChunkNumber() {
-            return chunkNumber;
-        }
-
-        public long getSize() {
-            return size;
-        }
-
-        public String getEtag() {
-            return etag;
-        }
+    public record ChunkInfo(
+            int chunkNumber,
+            long size,
+            String etag) {
     }
 
     public enum UploadStatus {
@@ -125,4 +107,3 @@ public class ChunkedUploadSession {
         CANCELLED
     }
 }
-

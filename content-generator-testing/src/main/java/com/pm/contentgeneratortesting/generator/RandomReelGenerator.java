@@ -22,21 +22,21 @@ public class RandomReelGenerator {
     // Use all 15 categories from ContentCategory enum
     private static final String[] CATEGORIES = ContentCategory.getAllCategoryNamesArray();
 
-    private static final String[] WORDS = new String[]{
+    private static final String[] WORDS = new String[] {
             "adventure", "coding", "spring", "music", "travel", "fitness", "coffee",
             "nature", "sunset", "tutorial", "pranks", "life", "hacks", "comedy",
             "dance", "art", "gaming", "food", "pets", "motivation", "workflow"
     };
 
-    private static final String[] LANGUAGES = new String[]{
+    private static final String[] LANGUAGES = new String[] {
             "en", "es", "fr", "de", "hi", "ja", "zh", "ar", "pt", "ru"
     };
 
-    private static final String[] VISIBILITIES = new String[]{
-            "PUBLIC", "PUBLIC", "PUBLIC", "PRIVATE", "UNLISTED"  // More PUBLIC for realistic data
+    private static final String[] VISIBILITIES = new String[] {
+            "PUBLIC", "PUBLIC", "PUBLIC", "PRIVATE", "UNLISTED" // More PUBLIC for realistic data
     };
 
-    private static final String[] LOCATIONS = new String[]{
+    private static final String[] LOCATIONS = new String[] {
             "New York, USA", "Los Angeles, USA", "London, UK", "Paris, France",
             "Tokyo, Japan", "Mumbai, India", "Berlin, Germany", "Sydney, Australia",
             "Toronto, Canada", "Dubai, UAE", "Singapore", "Seoul, South Korea",
@@ -59,8 +59,8 @@ public class RandomReelGenerator {
     public Payload next(String creatorId) throws IOException {
         // Use provided creatorId or generate random one if not provided
         String actualCreatorId = (creatorId != null && !creatorId.isBlank())
-            ? creatorId
-            : "user-" + (1000 + rnd.nextInt(9000));
+                ? creatorId
+                : "user-" + (1000 + rnd.nextInt(9000));
 
         // Select 1-2 categories from the 15 available
         List<String> categories = new ArrayList<>();
@@ -96,15 +96,16 @@ public class RandomReelGenerator {
         String filename = "video-" + System.currentTimeMillis() + ".mp4";
 
         // Check if sample file is provided
-        if (props.getSampleFile() != null && !props.getSampleFile().isBlank()) {
-            Path p = Path.of(props.getSampleFile());
+        if (props.sampleFile() != null && !props.sampleFile().isBlank()) {
+            Path p = Path.of(props.sampleFile());
             bytes = Files.readAllBytes(p);
             String name = p.getFileName().toString();
-            if (name.contains(".")) filename = name;
-            log.info("Using sample file: {}", props.getSampleFile());
+            if (name.contains("."))
+                filename = name;
+            log.info("Using sample file: {}", props.sampleFile());
         } else {
             // Generate a video with configured duration (default: 60 seconds = 1 minute)
-            int durationSeconds = props.getVideoDurationSeconds();
+            int durationSeconds = props.videoDurationSeconds();
             log.info("Generating {}s ({} minute) test video", durationSeconds, durationSeconds / 60.0);
             Path videoPath = videoGenerator.generateTestVideo(durationSeconds);
             bytes = Files.readAllBytes(videoPath);
@@ -113,18 +114,24 @@ public class RandomReelGenerator {
         }
 
         return new Payload(bytes, filename, actualCreatorId, title, description,
-                          hashtags, tags, categories, language, visibility, location);
+                hashtags, tags, categories, language, visibility, location);
     }
 
     private List<String> randomList(String seed, int min, int max) {
         int n = min + rnd.nextInt(max - min + 1);
         List<String> out = new ArrayList<>();
-        for (int i = 0; i < n; i++) out.add(seed.replace(word(), word()));
+        for (int i = 0; i < n; i++)
+            out.add(seed.replace(word(), word()));
         return out;
     }
 
-    private String word() { return WORDS[rnd.nextInt(WORDS.length)]; }
-    private String capital(String s) { return s.substring(0,1).toUpperCase() + s.substring(1); }
+    private String word() {
+        return WORDS[rnd.nextInt(WORDS.length)];
+    }
+
+    private String capital(String s) {
+        return s.substring(0, 1).toUpperCase() + s.substring(1);
+    }
 
     public record Payload(
             byte[] bytes,
@@ -137,7 +144,6 @@ public class RandomReelGenerator {
             List<String> categoryBoxes,
             String language,
             String visibility,
-            String location
-    ) {}
+            String location) {
+    }
 }
-

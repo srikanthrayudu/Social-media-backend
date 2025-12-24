@@ -99,7 +99,7 @@ public class Message extends Entity {
 
     // Factory method
     public static Message create(String conversationId, ParticipantId sender,
-                                MessageContent content, MessageType type, String mediaUrl, boolean encrypted) {
+            MessageContent content, MessageType type, String mediaUrl, boolean encrypted) {
         Message message = new Message();
         message.conversationId = conversationId;
         message.sender = sender;
@@ -119,7 +119,7 @@ public class Message extends Entity {
     // Business logic methods
     public void addReadReceipt(ParticipantId reader) {
         // Remove existing receipt from this reader
-        readReceipts.removeIf(r -> r.getReader().equals(reader));
+        readReceipts.removeIf(r -> r.reader().equals(reader));
 
         // Add new receipt
         readReceipts.add(ReadReceipt.create(reader));
@@ -131,14 +131,14 @@ public class Message extends Entity {
         }
 
         // Remove existing reaction from this user
-        reactions.removeIf(r -> r.getReactor().equals(reactor));
+        reactions.removeIf(r -> r.reactor().equals(reactor));
 
         // Add new reaction
         reactions.add(Reaction.create(reactor, emoji));
     }
 
     public void removeReaction(ParticipantId reactor) {
-        reactions.removeIf(r -> r.getReactor().equals(reactor));
+        reactions.removeIf(r -> r.reactor().equals(reactor));
     }
 
     public void markAsDeleted() {
@@ -148,7 +148,7 @@ public class Message extends Entity {
 
     public boolean isReadBy(ParticipantId participant) {
         return readReceipts.stream()
-                .anyMatch(r -> r.getReader().equals(participant));
+                .anyMatch(r -> r.reader().equals(participant));
     }
 
     public boolean canBeDeletedBy(ParticipantId participant) {
@@ -159,4 +159,3 @@ public class Message extends Entity {
         this.replyToMessageId = messageId;
     }
 }
-

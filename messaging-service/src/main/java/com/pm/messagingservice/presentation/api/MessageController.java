@@ -49,12 +49,10 @@ public class MessageController {
                     .body(Map.of(
                             "error", "Invalid user",
                             "message", "User does not exist or is inactive",
-                            "userId", userId
-                    ));
+                            "userId", userId));
         }
 
-        command.setConversationId(conversationId);
-        command.setSenderId(userId);
+        command = command.withConversationAndSender(conversationId, userId);
 
         MessageDTO response = messageApplicationService.sendMessage(command);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -119,4 +117,3 @@ public class MessageController {
         return ResponseEntity.noContent().build();
     }
 }
-

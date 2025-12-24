@@ -1,25 +1,23 @@
 package com.example.socialgraphservice.domain.model;
 
-import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Value Object representing a User's unique identity in the social graph domain.
+ * Value Object representing a User's unique identity in the social graph
+ * domain.
  *
- * DDD PRINCIPLE: Value Objects are immutable and defined by their attributes, not identity.
+ * DDD PRINCIPLE: Value Objects are immutable and defined by their attributes,
+ * not identity.
  * Two UserIds with the same value are considered equal.
  *
- * This class is FRAMEWORK-AGNOSTIC - no Spring, JPA, or infrastructure concerns.
+ * This class is FRAMEWORK-AGNOSTIC - no Spring, JPA, or infrastructure
+ * concerns.
  */
-public final class UserId {
-
-    private final String value;
-
-    private UserId(String value) {
+public record UserId(String value) {
+    public UserId {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException("UserId cannot be null or empty");
         }
-        this.value = value;
     }
 
     /**
@@ -36,26 +34,8 @@ public final class UserId {
         return new UserId(UUID.randomUUID().toString());
     }
 
-    public String getValue() {
-        return value;
-    }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        UserId userId = (UserId) o;
-        return Objects.equals(value, userId.value);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(value);
-    }
-
     @Override
     public String toString() {
         return value;
     }
 }
-

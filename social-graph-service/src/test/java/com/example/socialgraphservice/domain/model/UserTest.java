@@ -16,7 +16,7 @@ class UserTest {
         User user = User.create(userId);
 
         assertNotNull(user);
-        assertEquals(userId, user.getUserId());
+        assertEquals(userId, user.userId());
         assertTrue(user.getOutgoingRelationships().isEmpty());
     }
 
@@ -43,7 +43,7 @@ class UserTest {
         User user = User.create(userId);
 
         assertThrows(IllegalArgumentException.class,
-            () -> user.addRelationship(userId, RelationshipType.FOLLOWS));
+                () -> user.addRelationship(userId, RelationshipType.FOLLOWS));
     }
 
     @Test
@@ -56,7 +56,7 @@ class UserTest {
 
         // Try to follow - should fail
         assertThrows(IllegalStateException.class,
-            () -> user.addRelationship(targetId, RelationshipType.FOLLOWS));
+                () -> user.addRelationship(targetId, RelationshipType.FOLLOWS));
     }
 
     @Test
@@ -135,4 +135,3 @@ class UserTest {
         assertFalse(user.hasRelationship(targetId, RelationshipType.BLOCKS));
     }
 }
-

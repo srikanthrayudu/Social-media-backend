@@ -1,16 +1,14 @@
 package com.pm.authservice.infrastructure.webhook;
 
+import com.pm.authservice.config.AuthProperties;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.micrometer.observation.annotation.Observed;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -21,24 +19,24 @@ import java.util.*;
  * Service for sending auth events to other microservices via webhooks
  */
 @Service
+@Observed(name = "auth.webhook.service")
 public class AuthEventWebhookService {
 
     private static final Logger log = LoggerFactory.getLogger(AuthEventWebhookService.class);
 
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final ObjectMapper objectMapper;
-    private final String webhookSecret;
+    private final AuthProperties authProperties;
     private final List<String> targetServices;
 
     public AuthEventWebhookService(
-            RestTemplate restTemplate,
+            RestClient restClient,
             ObjectMapper objectMapper,
-            @Value("${auth.webhook.secret:default-webhook-secret-change-me}") String webhookSecret,
-            @Value("${auth.webhook.target-services:}") String targetServicesStr) {
-        this.restTemplate = restTemplate;
+            AuthProperties authProperties) {
+        this.restClient = restClient;
         this.objectMapper = objectMapper;
-        this.webhookSecret = webhookSecret;
-        this.targetServices = parseTargetServices(targetServicesStr);
+        this.authProperties = authProperties;
+        this.targetServices = parseTargetServices(authProperties.webhook().targetServices());
     }
 
     private List<String> parseTargetServices(String servicesStr) {
@@ -48,8 +46,7 @@ public class AuthEventWebhookService {
                     "http://user-service:8081/internal/auth-events",
                     "http://media-service:8082/internal/auth-events",
                     "http://feed-service:8083/internal/auth-events",
-                    "http://messaging-service:8087/internal/auth-events"
-            );
+                    "http://messaging-service:8087/internal/auth-events");
         }
         return Arrays.asList(servicesStr.split(","));
     }
@@ -59,7 +56,7 @@ public class AuthEventWebhookService {
      */
     @Async
     public void sendAuthEvent(AuthEventPayload event) {
-        log.info("🔔 Broadcasting auth event: {} for user: {}", event.getEventType(), event.getUserId());
+        log.info("🔔 Broadcasting auth event: {} for user: {}", event.eventType(), event.userId());
 
         for (String serviceUrl : targetServices) {
             try {
@@ -82,21 +79,21 @@ public class AuthEventWebhookService {
             try {
                 String signature = generateSignature(event);
 
-                HttpHeaders headers = new HttpHeaders();
-                headers.setContentType(MediaType.APPLICATION_JSON);
-                headers.set("X-Webhook-Signature", signature);
-                headers.set("X-Event-Type", event.getEventType().name());
-                headers.set("X-Event-Id", event.getEventId());
-
-                HttpEntity<AuthEventPayload> request = new HttpEntity<>(event, headers);
-
-                restTemplate.postForEntity(serviceUrl, request, Void.class);
+                restClient.post()
+                        .uri(serviceUrl)
+                        .header("X-Webhook-Signature", signature)
+                        .header("X-Event-Type", event.eventType().name())
+                        .header("X-Event-Id", event.eventId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body(event)
+                        .retrieve()
+                        .toBodilessEntity();
 
                 log.info("✅ Auth event sent to {} (attempt {}): {}",
-                        serviceUrl, attempt, event.getEventType());
+                        serviceUrl, attempt, event.eventType());
                 return; // Success
 
-            } catch (RestClientException e) {
+            } catch (Exception e) {
                 log.warn("⚠️ Failed to send to {} (attempt {}/{}): {}",
                         serviceUrl, attempt, maxRetries, e.getMessage());
 
@@ -123,9 +120,8 @@ public class AuthEventWebhookService {
 
             Mac mac = Mac.getInstance("HmacSHA256");
             SecretKeySpec secretKeySpec = new SecretKeySpec(
-                    webhookSecret.getBytes(StandardCharsets.UTF_8),
-                    "HmacSHA256"
-            );
+                    authProperties.webhook().secret().getBytes(StandardCharsets.UTF_8),
+                    "HmacSHA256");
             mac.init(secretKeySpec);
 
             byte[] hash = mac.doFinal(payload.getBytes(StandardCharsets.UTF_8));
@@ -141,57 +137,67 @@ public class AuthEventWebhookService {
      * Convenience methods for common events
      */
     public void sendUserDeletedEvent(String userId) {
-        AuthEventPayload event = AuthEventPayload.builder()
-                .eventType(AuthEventType.USER_DELETED)
-                .userId(userId)
-                .metadata("reason", "User requested account deletion")
-                .build();
+        AuthEventPayload event = new AuthEventPayload(
+                UUID.randomUUID().toString(),
+                AuthEventType.USER_DELETED,
+                userId,
+                java.time.Instant.now(),
+                Map.of("reason", "User requested account deletion"));
         sendAuthEvent(event);
     }
 
     public void sendPasswordChangedEvent(String userId) {
-        AuthEventPayload event = AuthEventPayload.builder()
-                .eventType(AuthEventType.PASSWORD_CHANGED)
-                .userId(userId)
-                .build();
+        AuthEventPayload event = new AuthEventPayload(
+                UUID.randomUUID().toString(),
+                AuthEventType.PASSWORD_CHANGED,
+                userId,
+                java.time.Instant.now(),
+                Collections.emptyMap());
         sendAuthEvent(event);
     }
 
     public void sendAccountLockedEvent(String userId, String reason) {
-        AuthEventPayload event = AuthEventPayload.builder()
-                .eventType(AuthEventType.ACCOUNT_LOCKED)
-                .userId(userId)
-                .metadata("reason", reason)
-                .build();
+        AuthEventPayload event = new AuthEventPayload(
+                UUID.randomUUID().toString(),
+                AuthEventType.ACCOUNT_LOCKED,
+                userId,
+                java.time.Instant.now(),
+                Map.of("reason", reason));
         sendAuthEvent(event);
     }
 
     public void sendAccountDisabledEvent(String userId, String reason) {
-        AuthEventPayload event = AuthEventPayload.builder()
-                .eventType(AuthEventType.ACCOUNT_DISABLED)
-                .userId(userId)
-                .metadata("reason", reason)
-                .build();
+        AuthEventPayload event = new AuthEventPayload(
+                UUID.randomUUID().toString(),
+                AuthEventType.ACCOUNT_DISABLED,
+                userId,
+                java.time.Instant.now(),
+                Map.of("reason", reason));
         sendAuthEvent(event);
     }
 
     public void sendSessionTerminatedEvent(String userId) {
-        AuthEventPayload event = AuthEventPayload.builder()
-                .eventType(AuthEventType.SESSION_TERMINATED)
-                .userId(userId)
-                .build();
+        AuthEventPayload event = new AuthEventPayload(
+                UUID.randomUUID().toString(),
+                AuthEventType.SESSION_TERMINATED,
+                userId,
+                java.time.Instant.now(),
+                Collections.emptyMap());
         sendAuthEvent(event);
     }
 
     public void sendUserRegisteredEvent(String userId, String username, String email, String name) {
-        AuthEventPayload event = AuthEventPayload.builder()
-                .eventType(AuthEventType.USER_REGISTERED)
-                .userId(userId)
-                .metadata("username", username)
-                .metadata("email", email)
-                .metadata("name", name)
-                .build();
+        Map<String, Object> metadata = new HashMap<>();
+        metadata.put("username", username);
+        metadata.put("email", email);
+        metadata.put("name", name);
+
+        AuthEventPayload event = new AuthEventPayload(
+                UUID.randomUUID().toString(),
+                AuthEventType.USER_REGISTERED,
+                userId,
+                java.time.Instant.now(),
+                metadata);
         sendAuthEvent(event);
     }
 }
-

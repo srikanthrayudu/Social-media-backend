@@ -1,9 +1,10 @@
 package com.pm.mediaservice.infrastructure.webhook;
 
 import com.pm.mediaservice.infrastructure.persistence.ReelJpaRepository;
+import io.micrometer.observation.annotation.Observed;
+import jakarta.annotation.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +16,7 @@ import java.util.Map;
  * Handles auth events received from auth-service
  */
 @Service
+@Observed(name = "media.auth.event.handler")
 public class AuthEventHandler {
 
     private static final Logger log = LoggerFactory.getLogger(AuthEventHandler.class);
@@ -24,7 +26,7 @@ public class AuthEventHandler {
 
     public AuthEventHandler(
             ReelJpaRepository reelRepository,
-            @Autowired(required = false) UserSyncReceiverController userCache) {
+            @Nullable UserSyncReceiverController userCache) {
         this.reelRepository = reelRepository;
         this.userCache = userCache;
     }
@@ -34,34 +36,22 @@ public class AuthEventHandler {
      */
     @Transactional
     public void handleAuthEvent(AuthEventPayload event) {
-        log.info("📥 Received auth event: {} for user: {}", event.getEventType(), event.getUserId());
+        log.info("📥 Received auth event: {} for user: {}", event.eventType(), event.userId());
 
         try {
-            switch (event.getEventType()) {
-                case USER_DELETED:
-                    handleUserDeleted(event);
-                    break;
-                case ACCOUNT_DISABLED:
-                    handleAccountDisabled(event);
-                    break;
-                case ACCOUNT_ENABLED:
-                    handleAccountEnabled(event);
-                    break;
-                case USER_REGISTERED:
-                    handleUserRegistered(event);
-                    break;
-                case PASSWORD_CHANGED:
-                case EMAIL_VERIFIED:
-                case TOKEN_REVOKED:
-                case SESSION_TERMINATED:
+            switch (event.eventType()) {
+                case USER_DELETED -> handleUserDeleted(event);
+                case ACCOUNT_DISABLED -> handleAccountDisabled(event);
+                case ACCOUNT_ENABLED -> handleAccountEnabled(event);
+                case USER_REGISTERED -> handleUserRegistered(event);
+                case PASSWORD_CHANGED, EMAIL_VERIFIED, TOKEN_REVOKED, SESSION_TERMINATED -> {
                     // No action needed for media service
-                    log.debug("ℹ️ Event {} received but no action needed", event.getEventType());
-                    break;
-                default:
-                    log.debug("No specific handler for event type: {}", event.getEventType());
+                    log.debug("ℹ️ Event {} received but no action needed", event.eventType());
+                }
+                default -> log.debug("No specific handler for event type: {}", event.eventType());
             }
         } catch (Exception e) {
-            log.error("❌ Failed to handle auth event {}: {}", event.getEventType(), e.getMessage(), e);
+            log.error("❌ Failed to handle auth event {}: {}", event.eventType(), e.getMessage(), e);
             throw e;
         }
     }
@@ -75,8 +65,8 @@ public class AuthEventHandler {
             return;
         }
 
-        String userId = event.getUserId();
-        Map<String, Object> metadata = event.getMetadata();
+        String userId = event.userId();
+        Map<String, Object> metadata = event.metadata();
 
         if (metadata == null) {
             log.warn("⚠️ No metadata in USER_REGISTERED event for user: {}", userId);
@@ -91,12 +81,12 @@ public class AuthEventHandler {
         userData.put("active", true); // Newly registered users are active
 
         // Manually cache the user data using the UserSyncEventPayload structure
-        UserSyncEventPayload syncEvent = new UserSyncEventPayload();
-        syncEvent.setEventId(event.getEventId());
-        syncEvent.setEventType(UserSyncEventType.USER_CREATED);
-        syncEvent.setUserId(userId);
-        syncEvent.setTimestamp(event.getTimestamp());
-        syncEvent.setUserData(userData);
+        UserSyncEventPayload syncEvent = new UserSyncEventPayload(
+                event.eventId(),
+                UserSyncEventType.USER_CREATED,
+                userId,
+                event.timestamp(),
+                userData);
 
         // Process the sync event to cache the user
         userCache.handleUserSyncEventDirectly(syncEvent);
@@ -108,7 +98,7 @@ public class AuthEventHandler {
      * Handle user deletion - delete all media from deleted user (GDPR compliance)
      */
     private void handleUserDeleted(AuthEventPayload event) {
-        String userId = event.getUserId();
+        String userId = event.userId();
 
         log.info("🗑️ Processing USER_DELETED event for user: {}", userId);
 
@@ -132,7 +122,7 @@ public class AuthEventHandler {
      * Handle account disabled - could mark reels as private/hidden
      */
     private void handleAccountDisabled(AuthEventPayload event) {
-        String userId = event.getUserId();
+        String userId = event.userId();
 
         log.info("⛔ Account disabled for user: {}", userId);
 
@@ -151,7 +141,7 @@ public class AuthEventHandler {
      * Handle account enabled - could restore reel visibility
      */
     private void handleAccountEnabled(AuthEventPayload event) {
-        String userId = event.getUserId();
+        String userId = event.userId();
 
         log.info("✅ Account enabled for user: {}", userId);
 
@@ -165,4 +155,3 @@ public class AuthEventHandler {
         log.info("ℹ️ User {} has {} reels that may need visibility restored", userId, reelCount);
     }
 }
-

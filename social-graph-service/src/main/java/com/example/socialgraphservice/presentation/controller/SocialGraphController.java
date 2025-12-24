@@ -34,10 +34,10 @@ public class SocialGraphController {
     private final GetMutualConnectionsUseCase getMutualConnectionsUseCase;
 
     public SocialGraphController(FollowUserUseCase followUserUseCase,
-                                UnfollowUserUseCase unfollowUserUseCase,
-                                BlockUserUseCase blockUserUseCase,
-                                GetUserConnectionsUseCase getUserConnectionsUseCase,
-                                GetMutualConnectionsUseCase getMutualConnectionsUseCase) {
+            UnfollowUserUseCase unfollowUserUseCase,
+            BlockUserUseCase blockUserUseCase,
+            GetUserConnectionsUseCase getUserConnectionsUseCase,
+            GetMutualConnectionsUseCase getMutualConnectionsUseCase) {
         this.followUserUseCase = followUserUseCase;
         this.unfollowUserUseCase = unfollowUserUseCase;
         this.blockUserUseCase = blockUserUseCase;
@@ -52,8 +52,8 @@ public class SocialGraphController {
     @PostMapping("/follow")
     public ResponseEntity<String> followUser(@RequestBody FollowRequest request) {
         try {
-            UserId followerId = UserId.of(request.getFollowerId());
-            UserId followeeId = UserId.of(request.getFolloweeId());
+            UserId followerId = UserId.of(request.followerId());
+            UserId followeeId = UserId.of(request.followeeId());
 
             followUserUseCase.execute(followerId, followeeId);
 
@@ -72,8 +72,8 @@ public class SocialGraphController {
     @PostMapping("/unfollow")
     public ResponseEntity<String> unfollowUser(@RequestBody FollowRequest request) {
         try {
-            UserId followerId = UserId.of(request.getFollowerId());
-            UserId followeeId = UserId.of(request.getFolloweeId());
+            UserId followerId = UserId.of(request.followerId());
+            UserId followeeId = UserId.of(request.followeeId());
 
             unfollowUserUseCase.execute(followerId, followeeId);
 
@@ -90,8 +90,8 @@ public class SocialGraphController {
     @PostMapping("/block")
     public ResponseEntity<String> blockUser(@RequestBody FollowRequest request) {
         try {
-            UserId blockerId = UserId.of(request.getFollowerId());
-            UserId blockedId = UserId.of(request.getFolloweeId());
+            UserId blockerId = UserId.of(request.followerId());
+            UserId blockedId = UserId.of(request.followeeId());
 
             blockUserUseCase.execute(blockerId, blockedId);
 
@@ -114,24 +114,17 @@ public class SocialGraphController {
         try {
             UserId userIdObj = UserId.of(userId);
 
-            UserConnectionsResponse response = new UserConnectionsResponse();
-            response.setUserId(userId);
-
             // Convert domain types to DTOs
-            response.setFollowing(convertToStringSet(
-                getUserConnectionsUseCase.getFollowing(userIdObj)));
-            response.setFollowers(convertToStringSet(
-                getUserConnectionsUseCase.getFollowers(userIdObj)));
-            response.setBlockedUsers(convertToStringSet(
-                getUserConnectionsUseCase.getBlockedUsers(userIdObj)));
-            response.setTrustedUsers(convertToStringSet(
-                getUserConnectionsUseCase.getTrustedUsers(userIdObj)));
-            response.setSuggestedConnections(
-                getUserConnectionsUseCase.getSuggestedConnections(userIdObj, suggestionsLimit)
-                    .stream()
-                    .map(UserId::getValue)
-                    .collect(Collectors.toList())
-            );
+            UserConnectionsResponse response = new UserConnectionsResponse(
+                    userId,
+                    convertToStringSet(getUserConnectionsUseCase.getFollowing(userIdObj)),
+                    convertToStringSet(getUserConnectionsUseCase.getFollowers(userIdObj)),
+                    convertToStringSet(getUserConnectionsUseCase.getBlockedUsers(userIdObj)),
+                    convertToStringSet(getUserConnectionsUseCase.getTrustedUsers(userIdObj)),
+                    getUserConnectionsUseCase.getSuggestedConnections(userIdObj, suggestionsLimit)
+                            .stream()
+                            .map(UserId::value)
+                            .collect(Collectors.toList()));
 
             return ResponseEntity.ok(response);
         } catch (IllegalArgumentException e) {
@@ -151,19 +144,15 @@ public class SocialGraphController {
             UserId userA = UserId.of(userAId);
             UserId userB = UserId.of(userBId);
 
-            MutualConnectionsResponse response = new MutualConnectionsResponse();
-            response.setUserAId(userAId);
-            response.setUserBId(userBId);
-
             Set<UserId> mutualFollows = getMutualConnectionsUseCase.execute(userA, userB);
-            response.setMutualFollows(convertToStringSet(mutualFollows));
-            response.setMutualFollowsCount(mutualFollows.size());
 
-            response.setCommonFollowers(convertToStringSet(
-                getMutualConnectionsUseCase.getCommonFollowers(userA, userB)));
-
-            response.setAreMutualFollowers(
-                getMutualConnectionsUseCase.areMutualFollowers(userA, userB));
+            MutualConnectionsResponse response = new MutualConnectionsResponse(
+                    userAId,
+                    userBId,
+                    convertToStringSet(mutualFollows),
+                    convertToStringSet(getMutualConnectionsUseCase.getCommonFollowers(userA, userB)),
+                    getMutualConnectionsUseCase.areMutualFollowers(userA, userB),
+                    mutualFollows.size());
 
             return ResponseEntity.ok(response);
         } catch (IllegalArgumentException e) {
@@ -225,8 +214,7 @@ public class SocialGraphController {
      */
     private Set<String> convertToStringSet(Set<UserId> userIds) {
         return userIds.stream()
-            .map(UserId::getValue)
-            .collect(Collectors.toSet());
+                .map(UserId::value)
+                .collect(Collectors.toSet());
     }
 }
-

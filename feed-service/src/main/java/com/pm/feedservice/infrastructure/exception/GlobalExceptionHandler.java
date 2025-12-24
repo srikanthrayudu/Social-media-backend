@@ -9,9 +9,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import org.springframework.web.reactive.function.client.WebClientRequestException;
-import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -50,14 +50,14 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, "Bad request", ex.getMessage(), req);
     }
 
-    @ExceptionHandler(WebClientResponseException.class)
-    public ResponseEntity<ApiError> onUpstreamError(WebClientResponseException ex, HttpServletRequest req) {
+    @ExceptionHandler(RestClientResponseException.class)
+    public ResponseEntity<ApiError> onUpstreamError(RestClientResponseException ex, HttpServletRequest req) {
         log.warn("Upstream service error: status={}, body={}", ex.getStatusCode().value(), ex.getResponseBodyAsString());
         return build(HttpStatus.BAD_GATEWAY, "Upstream service error", "External service responded with error", req);
     }
 
-    @ExceptionHandler(WebClientRequestException.class)
-    public ResponseEntity<ApiError> onUpstreamRequestError(WebClientRequestException ex, HttpServletRequest req) {
+    @ExceptionHandler(ResourceAccessException.class)
+    public ResponseEntity<ApiError> onUpstreamRequestError(ResourceAccessException ex, HttpServletRequest req) {
         log.warn("Upstream service request error: {}", ex.getMessage());
         return build(HttpStatus.GATEWAY_TIMEOUT, "Upstream timeout", "External service request failed or timed out", req);
     }

@@ -6,6 +6,7 @@ import com.example.commentservice.domain.aggregate.Comment;
 import com.example.commentservice.domain.repository.CommentRepository;
 import com.example.commentservice.domain.service.KeywordDetectionService;
 import com.example.commentservice.domain.valueobject.*;
+import io.micrometer.observation.annotation.Observed;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -26,6 +27,7 @@ import java.util.stream.Collectors;
  * They delegate to domain objects for business logic.
  */
 @Service
+@Observed(name = "comment.application.service")
 public class CommentApplicationService {
 
     private final CommentRepository commentRepository;
@@ -58,9 +60,9 @@ public class CommentApplicationService {
         validateCreateCommentRequest(request);
 
         // Transform to domain value objects
-        PostId postId = PostId.of(request.getPostId());
-        UserId authorId = UserId.of(request.getAuthorId());
-        Content content = Content.of(request.getContent());
+        PostId postId = PostId.of(request.postId());
+        UserId authorId = UserId.of(request.authorId());
+        Content content = Content.of(request.content());
 
         // Apply domain service: Check for prohibited keywords
         KeywordDetectionService.DetectionResult detection =
@@ -98,10 +100,10 @@ public class CommentApplicationService {
         validateCreateReplyRequest(request);
 
         // Transform to domain value objects
-        PostId postId = PostId.of(request.getPostId());
-        CommentId parentCommentId = CommentId.of(request.getParentCommentId());
-        UserId authorId = UserId.of(request.getAuthorId());
-        Content content = Content.of(request.getContent());
+        PostId postId = PostId.of(request.postId());
+        CommentId parentCommentId = CommentId.of(request.parentCommentId());
+        UserId authorId = UserId.of(request.authorId());
+        Content content = Content.of(request.content());
 
         // Check for prohibited keywords
         KeywordDetectionService.DetectionResult detection =
@@ -144,12 +146,12 @@ public class CommentApplicationService {
         if (commentId == null || commentId.trim().isEmpty()) {
             throw new IllegalArgumentException("Comment ID cannot be null or empty");
         }
-        if (request == null || request.getContent() == null) {
+        if (request == null || request.content() == null) {
             throw new IllegalArgumentException("Content cannot be null");
         }
 
         CommentId id = CommentId.of(commentId);
-        Content newContent = Content.of(request.getContent());
+        Content newContent = Content.of(request.content());
 
         // Check for prohibited keywords
         KeywordDetectionService.DetectionResult detection =
@@ -297,13 +299,13 @@ public class CommentApplicationService {
         if (request == null) {
             throw new IllegalArgumentException("Request cannot be null");
         }
-        if (request.getPostId() == null || request.getPostId().trim().isEmpty()) {
+        if (request.postId() == null || request.postId().trim().isEmpty()) {
             throw new IllegalArgumentException("Post ID cannot be null or empty");
         }
-        if (request.getAuthorId() == null || request.getAuthorId().trim().isEmpty()) {
+        if (request.authorId() == null || request.authorId().trim().isEmpty()) {
             throw new IllegalArgumentException("Author ID cannot be null or empty");
         }
-        if (request.getContent() == null) {
+        if (request.content() == null) {
             throw new IllegalArgumentException("Content cannot be null");
         }
     }
@@ -312,16 +314,16 @@ public class CommentApplicationService {
         if (request == null) {
             throw new IllegalArgumentException("Request cannot be null");
         }
-        if (request.getPostId() == null || request.getPostId().trim().isEmpty()) {
+        if (request.postId() == null || request.postId().trim().isEmpty()) {
             throw new IllegalArgumentException("Post ID cannot be null or empty");
         }
-        if (request.getParentCommentId() == null || request.getParentCommentId().trim().isEmpty()) {
+        if (request.parentCommentId() == null || request.parentCommentId().trim().isEmpty()) {
             throw new IllegalArgumentException("Parent comment ID cannot be null or empty");
         }
-        if (request.getAuthorId() == null || request.getAuthorId().trim().isEmpty()) {
+        if (request.authorId() == null || request.authorId().trim().isEmpty()) {
             throw new IllegalArgumentException("Author ID cannot be null or empty");
         }
-        if (request.getContent() == null) {
+        if (request.content() == null) {
             throw new IllegalArgumentException("Content cannot be null");
         }
     }

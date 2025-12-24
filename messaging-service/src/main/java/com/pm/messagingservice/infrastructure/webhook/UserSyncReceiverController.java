@@ -42,7 +42,7 @@ public class UserSyncReceiverController {
             @RequestHeader(value = "X-Event-Id", required = false) String eventId,
             @RequestBody UserSyncEventPayload payload) {
 
-        log.info("📨 Received user sync event: {} for user: {}", eventType, payload.getUserId());
+        log.info("📨 Received user sync event: {} for user: {}", eventType, payload.userId());
 
         try {
             if (!verifySignature(payload, signature)) {
@@ -63,25 +63,23 @@ public class UserSyncReceiverController {
     }
 
     private void handleEvent(UserSyncEventPayload event) {
-        String userId = event.getUserId();
+        String userId = event.userId();
 
-        switch (event.getEventType()) {
-            case USER_CREATED:
-            case USER_UPDATED:
-            case USER_AVATAR_UPDATED:
-                userCache.put(userId, event.getUserData());
+        switch (event.eventType()) {
+            case USER_CREATED, USER_UPDATED, USER_AVATAR_UPDATED -> {
+                userCache.put(userId, event.userData());
                 log.info("✅ User {} cached", userId);
-                break;
-            case USER_ACTIVATED:
+            }
+            case USER_ACTIVATED -> {
                 if (userCache.containsKey(userId)) {
                     userCache.get(userId).put("active", true);
                 }
-                break;
-            case USER_DEACTIVATED:
+            }
+            case USER_DEACTIVATED -> {
                 if (userCache.containsKey(userId)) {
                     userCache.get(userId).put("active", false);
                 }
-                break;
+            }
         }
     }
 
@@ -109,4 +107,3 @@ public class UserSyncReceiverController {
         return userCache.get(userId);
     }
 }
-

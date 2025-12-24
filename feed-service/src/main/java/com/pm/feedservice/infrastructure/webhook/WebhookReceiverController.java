@@ -44,28 +44,29 @@ public class WebhookReceiverController {
         if (!signatureValidator.validateSignature(signature, eventId, timestamp, eventType)) {
             log.warn("Webhook signature validation failed: eventId={}, source={}", eventId, source);
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(new WebhookResponse(false, "Invalid webhook signature"));
+                    .body(new WebhookResponse(false, "Invalid webhook signature"));
         }
 
         try {
-            boolean replace = payload.replace != null ? payload.replace : false;
+            boolean replace = payload.replace() != null ? payload.replace() : false;
 
             if (replace) {
-                categoryWeightsStore.replace(userId, payload.categoryWeights);
+                categoryWeightsStore.replace(userId, payload.categoryWeights());
             } else {
-                categoryWeightsStore.merge(userId, payload.categoryWeights);
+                categoryWeightsStore.merge(userId, payload.categoryWeights());
             }
 
             log.info("Webhook processed: event={}, source={}, userId={}, replace={}, weights={}",
-                eventType, source, userId, replace, payload.categoryWeights != null ? payload.categoryWeights.size() : 0);
+                    eventType, source, userId, replace,
+                    payload.categoryWeights() != null ? payload.categoryWeights().size() : 0);
 
             return ResponseEntity.ok(new WebhookResponse(true, "Category weights updated successfully"));
 
         } catch (Exception e) {
             log.error("Error processing webhook: eventId={}, userId={}, error={}",
-                eventId, userId, e.getMessage(), e);
+                    eventId, userId, e.getMessage(), e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new WebhookResponse(false, "Error processing webhook: " + e.getMessage()));
+                    .body(new WebhookResponse(false, "Error processing webhook: " + e.getMessage()));
         }
     }
 
@@ -84,7 +85,7 @@ public class WebhookReceiverController {
 
         if (!signatureValidator.validateSignature(signature, eventId, timestamp, eventType)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(new WebhookResponse(false, "Invalid webhook signature"));
+                    .body(new WebhookResponse(false, "Invalid webhook signature"));
         }
 
         log.info("Profile update webhook received: userId={}, eventId={}", userId, eventId);
@@ -109,7 +110,7 @@ public class WebhookReceiverController {
 
         if (!signatureValidator.validateSignature(signature, eventId, timestamp, eventType)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(new WebhookResponse(false, "Invalid webhook signature"));
+                    .body(new WebhookResponse(false, "Invalid webhook signature"));
         }
 
         try {
@@ -123,19 +124,19 @@ public class WebhookReceiverController {
         } catch (Exception e) {
             log.error("Error processing user deletion webhook: userId={}, error={}", userId, e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new WebhookResponse(false, "Error processing deletion: " + e.getMessage()));
+                    .body(new WebhookResponse(false, "Error processing deletion: " + e.getMessage()));
         }
     }
 
     // DTOs
-    public static class CategoryWeightsWebhookPayload {
-        public Map<String, Double> categoryWeights;
-        public Boolean replace;
-        public String eventId;
-        public String eventType;
-        public String timestamp;
+    public record CategoryWeightsWebhookPayload(
+            Map<String, Double> categoryWeights,
+            Boolean replace,
+            String eventId,
+            String eventType,
+            String timestamp) {
     }
 
-    public record WebhookResponse(boolean success, String message) {}
+    public record WebhookResponse(boolean success, String message) {
+    }
 }
-

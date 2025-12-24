@@ -9,6 +9,7 @@ import com.pm.feedservice.application.feed.FeedService;
 import com.pm.feedservice.application.recommendation.RecommendationService;
 import com.pm.feedservice.application.interaction.InteractionService;
 import com.pm.feedservice.infrastructure.cache.CategoryWeightsStore;
+import io.micrometer.observation.annotation.Observed;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -32,6 +33,7 @@ import java.util.stream.Collectors;
 @RequestMapping("/v1/feed")
 @Validated
 @Tag(name = "Feed", description = "Ranked feed API")
+@Observed(name = "feed.controller")
 public class FeedController {
     private static final Logger log = LoggerFactory.getLogger(FeedController.class);
 
@@ -41,7 +43,7 @@ public class FeedController {
     private final CategoryWeightsStore categoryWeightsStore;
 
     public FeedController(FeedService feedService, RecommendationService recommendationService,
-                         InteractionService interactionService, CategoryWeightsStore categoryWeightsStore) {
+            InteractionService interactionService, CategoryWeightsStore categoryWeightsStore) {
         this.feedService = feedService;
         this.recommendationService = recommendationService;
         this.interactionService = interactionService;
@@ -52,8 +54,7 @@ public class FeedController {
     @GetMapping
     public ResponseEntity<List<ReelDto>> getFeed(
             @Parameter(description = "User identifier") @RequestParam("userId") @NotBlank String userId,
-            @Parameter(description = "Number of items to return (1-200)") @RequestParam(value = "count", defaultValue = "100") @Min(1) @Max(200) int count
-    ) {
+            @Parameter(description = "Number of items to return (1-200)") @RequestParam(value = "count", defaultValue = "100") @Min(1) @Max(200) int count) {
         long start = System.currentTimeMillis();
         log.info("Received feed request userId={}, count={}", userId, count);
         List<Reel> feed = feedService.getFeed(userId, count);
@@ -66,8 +67,7 @@ public class FeedController {
     @GetMapping("/recommend")
     public ResponseEntity<List<ReelDto>> recommend(
             @Parameter(description = "User identifier") @RequestParam("userId") @NotBlank String userId,
-            @Parameter(description = "Number of items to return (1-200)") @RequestParam(value = "count", defaultValue = "100") @Min(1) @Max(200) int count
-    ) {
+            @Parameter(description = "Number of items to return (1-200)") @RequestParam(value = "count", defaultValue = "100") @Min(1) @Max(200) int count) {
         long start = System.currentTimeMillis();
         log.info("Received recommend request userId={}, count={}", userId, count);
         List<Reel> feed = recommendationService.getRecommendations(userId, count);
@@ -89,17 +89,15 @@ public class FeedController {
             @PathVariable("userId") Long userId,
             @RequestBody CategoryWeightsUpdateRequest req,
             @RequestHeader(value = "X-Webhook-Event", required = false) String webhookEvent,
-            @RequestHeader(value = "X-Webhook-Source", required = false) String webhookSource
-    ) {
-        boolean replace = req != null && req.replace != null ? req.replace : false;
+            @RequestHeader(value = "X-Webhook-Source", required = false) String webhookSource) {
+        boolean replace = req != null && req.replace() != null ? req.replace() : false;
         if (replace) {
-            categoryWeightsStore.replace(userId, req != null ? req.categoryWeights : null);
+            categoryWeightsStore.replace(userId, req != null ? req.categoryWeights() : null);
         } else {
-            categoryWeightsStore.merge(userId, req != null ? req.categoryWeights : null);
+            categoryWeightsStore.merge(userId, req != null ? req.categoryWeights() : null);
         }
         log.info("Webhook received: event={}, source={}, user={}, replace={}",
-                 webhookEvent, webhookSource, userId, replace);
+                webhookEvent, webhookSource, userId, replace);
         return ResponseEntity.accepted().build();
     }
 }
-

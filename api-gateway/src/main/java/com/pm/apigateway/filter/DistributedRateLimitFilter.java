@@ -1,12 +1,12 @@
 package com.pm.apigateway.filter;
 
+import com.pm.apigateway.config.GatewayProperties;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -15,7 +15,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.time.Duration;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -41,23 +40,13 @@ public class DistributedRateLimitFilter extends OncePerRequestFilter {
 
     public DistributedRateLimitFilter(
             RedisTemplate<String, String> redisTemplate,
-            @Value("${rateLimit.redis.enabled:true}") boolean redisEnabled,
-            @Value("${rateLimit.redis.keyPrefix:gateway:ratelimit:}") String keyPrefix,
-            @Value("${rateLimit.perMinute:120}") int defaultLimitPerMinute) {
+            GatewayProperties gatewayProperties) {
         this.redisTemplate = redisTemplate;
-        this.redisEnabled = redisEnabled;
-        this.keyPrefix = keyPrefix;
-        this.defaultLimitPerMinute = defaultLimitPerMinute;
-
-        // Initialize endpoint-specific limits
-        this.endpointLimits = Map.of(
-            "/api/v1/media/upload", 10,
-            "/api/v1/media", 30,
-            "/api/v1/feed", 60,
-            "/api/v1/conversations", 100,
-            "/api/v1/messages", 150,
-            "/api/auth", 30
-        );
+        GatewayProperties.RateLimitConfig rateLimitConfig = gatewayProperties.rateLimit();
+        this.redisEnabled = rateLimitConfig.redis().enabled();
+        this.keyPrefix = rateLimitConfig.redis().keyPrefix();
+        this.defaultLimitPerMinute = rateLimitConfig.perMinute();
+        this.endpointLimits = rateLimitConfig.endpointLimits();
     }
 
     @Override
@@ -141,7 +130,7 @@ public class DistributedRateLimitFilter extends OncePerRequestFilter {
 
         if (!allowed) {
             log.warn("Rate limit exceeded for key: {} | Current: {} | Limit: {}",
-                key, currentCount, limit);
+                    key, currentCount, limit);
         }
 
         return allowed;
@@ -157,12 +146,11 @@ public class DistributedRateLimitFilter extends OncePerRequestFilter {
         response.setHeader("Retry-After", "60");
 
         String errorBody = String.format(
-            "{\"error\":\"rate_limit_exceeded\"," +
-            "\"message\":\"Too many requests. Please try again later.\"," +
-            "\"limit\":%d," +
-            "\"retryAfter\":60}",
-            limit
-        );
+                "{\"error\":\"rate_limit_exceeded\"," +
+                        "\"message\":\"Too many requests. Please try again later.\"," +
+                        "\"limit\":%d," +
+                        "\"retryAfter\":60}",
+                limit);
 
         response.getWriter().write(errorBody);
     }
@@ -174,4 +162,3 @@ public class DistributedRateLimitFilter extends OncePerRequestFilter {
         return path.startsWith("/actuator/") || path.startsWith("/health");
     }
 }
-

@@ -4,7 +4,6 @@ import com.pm.userservice.application.dto.SettingsDtos.*;
 import com.pm.userservice.application.service.SettingsService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,8 +12,11 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "Settings", description = "User settings management APIs")
 public class SettingsController {
 
-    @Autowired
-    private SettingsService settingsService;
+    private final SettingsService settingsService;
+
+    public SettingsController(SettingsService settingsService) {
+        this.settingsService = settingsService;
+    }
 
     @GetMapping
     @Operation(summary = "Get user settings", description = "Retrieve all settings for a user")
@@ -67,7 +69,7 @@ public class SettingsController {
     public ResponseEntity<SettingsResponse> blockUser(
             @PathVariable Long userId,
             @RequestBody BlockUserRequest request) {
-        return ResponseEntity.ok(settingsService.blockUser(userId, request.getUserIdToBlock()));
+        return ResponseEntity.ok(settingsService.blockUser(userId, request.userIdToBlock()));
     }
 
     @DeleteMapping("/privacy/block/{userIdToUnblock}")
@@ -83,7 +85,7 @@ public class SettingsController {
     public ResponseEntity<SettingsResponse> restrictUser(
             @PathVariable Long userId,
             @RequestBody RestrictUserRequest request) {
-        return ResponseEntity.ok(settingsService.restrictUser(userId, request.getUserIdToRestrict()));
+        return ResponseEntity.ok(settingsService.restrictUser(userId, request.userIdToRestrict()));
     }
 
     @DeleteMapping("/privacy/restrict/{userIdToUnrestrict}")

@@ -1,10 +1,10 @@
 package com.pm.apigateway.security;
 
+import com.pm.apigateway.config.GatewayProperties;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -24,8 +24,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     private final int perMinute;
 
-    public RateLimitFilter(@Value("${rateLimit.perMinute:60}") int perMinute) {
-        this.perMinute = perMinute;
+    public RateLimitFilter(GatewayProperties gatewayProperties) {
+        this.perMinute = gatewayProperties.rateLimit().perMinute();
     }
 
     private static class Counter { volatile long windowStart; volatile int count; }
@@ -71,4 +71,3 @@ public class RateLimitFilter extends OncePerRequestFilter {
         return "0.0.0.0"; // kept simple; could inspect X-Forwarded-For if behind proxies
     }
 }
-

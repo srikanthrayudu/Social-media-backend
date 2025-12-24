@@ -45,8 +45,8 @@ public class ConversationController {
         // Validate all participants exist (LOCAL_ONLY: check MongoDB user read-model)
         List<String> allParticipants = new ArrayList<>();
         allParticipants.add(userId); // Creator
-        if (command.getParticipantIds() != null) {
-            allParticipants.addAll(command.getParticipantIds());
+        if (command.participantIds() != null) {
+            allParticipants.addAll(command.participantIds());
         }
 
         List<String> invalidUsers = participantDirectory.validateUsers(allParticipants);
@@ -56,12 +56,12 @@ public class ConversationController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Map.of(
                             "error", "Invalid participants",
-                            "message", "One or more users do not exist in messaging service yet. Ensure auth-service webhooks have created them.",
-                            "invalidUserIds", invalidUsers
-                    ));
+                            "message",
+                            "One or more users do not exist in messaging service yet. Ensure auth-service webhooks have created them.",
+                            "invalidUserIds", invalidUsers));
         }
 
-        command.setCreatorId(userId);
+        command = command.withCreatorId(userId);
         ConversationDTO response = conversationApplicationService.createConversation(command);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -99,9 +99,9 @@ public class ConversationController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Map.of(
                             "error", "Invalid participant",
-                            "message", "User does not exist in messaging service yet. Ensure auth-service webhooks have created them.",
-                            "userId", participantId
-                    ));
+                            "message",
+                            "User does not exist in messaging service yet. Ensure auth-service webhooks have created them.",
+                            "userId", participantId));
         }
 
         conversationApplicationService.addParticipant(conversationId, userId, participantId);

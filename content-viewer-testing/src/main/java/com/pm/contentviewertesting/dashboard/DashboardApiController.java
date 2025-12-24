@@ -55,7 +55,7 @@ public class DashboardApiController {
         } catch (Exception e) {
             log.error("Failed to fetch feed: {}", e.getMessage());
             reels = List.of();
-            error = e.getMessage();
+            // error = e.getMessage(); // Removed unused assignment
         }
 
         long elapsedMs = Duration.between(start, Instant.now()).toMillis();
@@ -176,7 +176,7 @@ public class DashboardApiController {
         } catch (Exception e) {
             log.error("Failed to fetch feed: {}", e.getMessage());
             return ResponseEntity.ok(new AccuracyComparisonResponse(
-                userId, count, 0, new ArrayList<>(), e.getMessage()));
+                    userId, count, 0, new ArrayList<>(), e.getMessage()));
         }
 
         long elapsedMs = Duration.between(start, Instant.now()).toMillis();
@@ -188,20 +188,19 @@ public class DashboardApiController {
         for (Map.Entry<String, ViewerPreferences> entry : profiles.entrySet()) {
             AccuracyAnalyzer.AccuracyResult result = AccuracyAnalyzer.analyze(reels, entry.getValue());
             summaries.add(new ProfileAccuracySummary(
-                entry.getKey(),
-                entry.getValue().getViewerName(),
-                entry.getValue().getDescription(),
-                result.overallAccuracy,
-                result.weightedAccuracy,
-                result.summary
-            ));
+                    entry.getKey(),
+                    entry.getValue().getViewerName(),
+                    entry.getValue().getDescription(),
+                    result.overallAccuracy,
+                    result.weightedAccuracy,
+                    result.summary));
         }
 
         // Sort by weighted accuracy (best first)
         summaries.sort((a, b) -> Double.compare(b.weightedAccuracy, a.weightedAccuracy));
 
         AccuracyComparisonResponse response = new AccuracyComparisonResponse(
-            userId, count, elapsedMs, summaries, null);
+                userId, count, elapsedMs, summaries, error);
         response.actualCount = reels.size();
         response.timestamp = Instant.now().toString();
 
@@ -269,16 +268,16 @@ public class DashboardApiController {
         }
 
         Map<String, Long> categoryCount = reels.stream()
-                .collect(Collectors.groupingBy(r -> r.category != null ? r.category : "Unknown", Collectors.counting()));
+                .collect(
+                        Collectors.groupingBy(r -> r.category() != null ? r.category() : "Unknown", Collectors.counting()));
 
         Map<String, Double> categoryPercentage = new LinkedHashMap<>();
         int total = reels.size();
-        categoryCount.forEach((cat, cnt) ->
-            categoryPercentage.put(cat, Math.round(cnt * 1000.0 / total) / 10.0));
+        categoryCount.forEach((cat, cnt) -> categoryPercentage.put(cat, Math.round(cnt * 1000.0 / total) / 10.0));
 
         // Check interleaving quality
         List<String> categorySequence = reels.stream()
-                .map(r -> r.category != null ? r.category : "Unknown")
+                .map(r -> r.category() != null ? r.category() : "Unknown")
                 .collect(Collectors.toList());
 
         int consecutiveCount = countConsecutiveSameCategory(categorySequence);
@@ -310,51 +309,45 @@ public class DashboardApiController {
 
         // Step 1: User Request
         simulation.steps.add(new FlowStep(
-            1, "Client Request",
-            "User requests personalized feed",
-            "GET /feed?userId=" + userId + "&count=" + count,
-            "pending"
-        ));
+                1, "Client Request",
+                "User requests personalized feed",
+                "GET /feed?userId=" + userId + "&count=" + count,
+                "pending"));
 
         // Step 2: User Metadata
         simulation.steps.add(new FlowStep(
-            2, "Fetch User Metadata",
-            "Feed service fetches user preferences from User Service",
-            "GET /users/" + userId + "/categories → { categoryWeights: {...} }",
-            "pending"
-        ));
+                2, "Fetch User Metadata",
+                "Feed service fetches user preferences from User Service",
+                "GET /users/" + userId + "/categories → { categoryWeights: {...} }",
+                "pending"));
 
         // Step 3: Fetch Reels
         simulation.steps.add(new FlowStep(
-            3, "Fetch Reels by Category",
-            "Feed service fetches reels from Media Service for all 15 categories (WAITS FOR ALL)",
-            "GET /media/reels?category=X&size=100 × 15 categories",
-            "pending"
-        ));
+                3, "Fetch Reels by Category",
+                "Feed service fetches reels from Media Service for all 15 categories (WAITS FOR ALL)",
+                "GET /media/reels?category=X&size=100 × 15 categories",
+                "pending"));
 
         // Step 4: ML Ranking
         simulation.steps.add(new FlowStep(
-            4, "ML Model Ranking",
-            "Reels sent to ML model in batches (category by category)",
-            "POST /rank/batch → { ranked_reels with scores }",
-            "pending"
-        ));
+                4, "ML Model Ranking",
+                "Reels sent to ML model in batches (category by category)",
+                "POST /rank/batch → { ranked_reels with scores }",
+                "pending"));
 
         // Step 5: Weight Selection
         simulation.steps.add(new FlowStep(
-            5, "Weight-based Selection",
-            "Select reels proportionally based on user's category weights",
-            "Tech=30%, Music=25%, Sports=20%... → allocate reels",
-            "pending"
-        ));
+                5, "Weight-based Selection",
+                "Select reels proportionally based on user's category weights",
+                "Tech=30%, Music=25%, Sports=20%... → allocate reels",
+                "pending"));
 
         // Step 6: Interleaving
         simulation.steps.add(new FlowStep(
-            6, "Interleave & Build Feed",
-            "Mix reels from different categories (NOT grouped)",
-            "[Tech, Music, Sports, Tech, Gaming...] NOT [Tech,Tech,Music,Music]",
-            "pending"
-        ));
+                6, "Interleave & Build Feed",
+                "Mix reels from different categories (NOT grouped)",
+                "[Tech, Music, Sports, Tech, Gaming...] NOT [Tech,Tech,Music,Music]",
+                "pending"));
 
         // Now actually fetch the feed
         Instant start = Instant.now();
@@ -415,25 +408,25 @@ public class DashboardApiController {
         // Category distribution
         analysis.categoryDistribution = reels.stream()
                 .collect(Collectors.groupingBy(
-                    r -> r.category != null ? r.category : "Unknown",
-                    Collectors.counting()));
+                        r -> r.category() != null ? r.category() : "Unknown",
+                        Collectors.counting()));
 
         // Score statistics
         DoubleSummaryStatistics scoreStats = reels.stream()
-                .mapToDouble(r -> r.score)
+                .mapToDouble(r -> r.score())
                 .summaryStatistics();
         analysis.avgScore = Math.round(scoreStats.getAverage() * 1000) / 1000.0;
         analysis.maxScore = scoreStats.getMax();
         analysis.minScore = scoreStats.getMin();
 
         // Engagement statistics
-        analysis.totalViews = reels.stream().mapToLong(r -> r.views).sum();
-        analysis.totalLikes = reels.stream().mapToLong(r -> r.likes).sum();
-        analysis.totalShares = reels.stream().mapToLong(r -> r.shares).sum();
+        analysis.totalViews = reels.stream().mapToLong(r -> r.views()).sum();
+        analysis.totalLikes = reels.stream().mapToLong(r -> r.likes()).sum();
+        analysis.totalShares = reels.stream().mapToLong(r -> r.shares()).sum();
 
         // Interleaving analysis
         List<String> categories = reels.stream()
-                .map(r -> r.category != null ? r.category : "Unknown")
+                .map(r -> r.category() != null ? r.category() : "Unknown")
                 .collect(Collectors.toList());
         analysis.consecutiveSameCategory = countConsecutiveSameCategory(categories);
         analysis.interleavingScore = 100.0 - (analysis.consecutiveSameCategory * 100.0 / Math.max(1, reels.size() - 1));
@@ -446,7 +439,8 @@ public class DashboardApiController {
     }
 
     private int countConsecutiveSameCategory(List<String> categories) {
-        if (categories.size() < 2) return 0;
+        if (categories.size() < 2)
+            return 0;
         int count = 0;
         for (int i = 1; i < categories.size(); i++) {
             if (categories.get(i).equals(categories.get(i - 1))) {
@@ -547,7 +541,7 @@ public class DashboardApiController {
         public String timestamp;
 
         public AccuracyComparisonResponse(String userId, int requestedCount, long fetchTimeMs,
-                                         List<ProfileAccuracySummary> profileSummaries, String error) {
+                List<ProfileAccuracySummary> profileSummaries, String error) {
             this.userId = userId;
             this.requestedCount = requestedCount;
             this.fetchTimeMs = fetchTimeMs;
@@ -565,7 +559,7 @@ public class DashboardApiController {
         public String summary;
 
         public ProfileAccuracySummary(String profileId, String profileName, String description,
-                                     double overallAccuracy, double weightedAccuracy, String summary) {
+                double overallAccuracy, double weightedAccuracy, String summary) {
             this.profileId = profileId;
             this.profileName = profileName;
             this.description = description;
@@ -575,4 +569,3 @@ public class DashboardApiController {
         }
     }
 }
-

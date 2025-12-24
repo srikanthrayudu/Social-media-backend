@@ -1,6 +1,7 @@
 package com.pm.messagingservice.domain.conversation;
 
 import com.pm.messagingservice.domain.message.Message;
+import io.micrometer.observation.annotation.Observed;
 import org.springframework.stereotype.Service;
 
 /**
@@ -8,6 +9,7 @@ import org.springframework.stereotype.Service;
  * Contains logic that doesn't naturally fit in a single aggregate
  */
 @Service
+@Observed(name = "conversation.domain.service")
 public class ConversationDomainService {
 
     private final ConversationRepository conversationRepository;

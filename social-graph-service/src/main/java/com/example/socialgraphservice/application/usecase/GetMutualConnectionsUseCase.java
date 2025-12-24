@@ -2,6 +2,8 @@ package com.example.socialgraphservice.application.usecase;
 
 import com.example.socialgraphservice.domain.model.UserId;
 import com.example.socialgraphservice.domain.service.MutualConnectionsService;
+import io.micrometer.observation.annotation.Observed;
+import org.springframework.stereotype.Component;
 
 import java.util.Set;
 
@@ -12,6 +14,8 @@ import java.util.Set;
  * - Delegate to domain service for complex graph algorithms
  * - Provide a clean interface for presentation layer
  */
+@Component
+@Observed(name = "get.mutual.connections.usecase")
 public class GetMutualConnectionsUseCase {
 
     private final MutualConnectionsService mutualConnectionsService;

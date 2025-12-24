@@ -36,9 +36,8 @@ import java.util.Map;
 @RestController
 @RequestMapping("/v1/media/reels")
 @Validated
-@CrossOrigin(origins = {"http://localhost:3000", "http://localhost:5173"},
-             allowedHeaders = "*",
-             methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE, RequestMethod.OPTIONS})
+@CrossOrigin(origins = { "http://localhost:3000", "http://localhost:5173" }, allowedHeaders = "*", methods = {
+        RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE, RequestMethod.OPTIONS })
 @Tag(name = "Reels", description = "Upload and retrieve reels")
 public class MediaController {
 
@@ -49,15 +48,16 @@ public class MediaController {
     private final UserServiceClient userServiceClient;
 
     public MediaController(ReelApplicationService applicationService,
-                          ChunkedUploadService chunkedUploadService,
-                          UserServiceClient userServiceClient) {
+            ChunkedUploadService chunkedUploadService,
+            UserServiceClient userServiceClient) {
         this.applicationService = applicationService;
         this.chunkedUploadService = chunkedUploadService;
         this.userServiceClient = userServiceClient;
     }
 
     /**
-     * Upload a new reel. Accepts multipart/form-data with the video file and metadata fields.
+     * Upload a new reel. Accepts multipart/form-data with the video file and
+     * metadata fields.
      * The creator ID is automatically extracted from the JWT token.
      */
     @Operation(summary = "Upload a reel", description = "Uploads a video and generates a thumbnail")
@@ -72,16 +72,14 @@ public class MediaController {
             @RequestParam(value = "categoryBoxes", required = false) List<String> categoryBoxes,
             @RequestParam(value = "language", required = false) String language,
             @RequestParam(value = "visibility", required = false, defaultValue = "PUBLIC") String visibility,
-            @RequestParam(value = "location", required = false) String location
-    ) {
+            @RequestParam(value = "location", required = false) String location) {
         // Security: Get creator ID from authenticated user (JWT token)
         if (authenticatedUser == null) {
             log.warn("❌ Unauthenticated upload attempt");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of(
                             "error", "Authentication required",
-                            "message", "You must be logged in to upload content"
-                    ));
+                            "message", "You must be logged in to upload content"));
         }
 
         String creatorId = authenticatedUser.getUserId();
@@ -90,43 +88,40 @@ public class MediaController {
         // ✅ Validate creator exists (should always pass since user is authenticated)
         if (!userServiceClient.userExists(creatorId)) {
             log.warn("❌ Authenticated creator not found in user service: {}", creatorId);
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body(Map.of(
-                            "error", "Invalid creator",
-                            "message", "Creator does not exist or is inactive",
-                            "creatorId", creatorId
-                    ));
+            Map<String, Object> error = new HashMap<>();
+            error.put("error", "Invalid creator");
+            error.put("message", "Creator does not exist or is inactive");
+            error.put("creatorId", creatorId);
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
         }
 
         // ✅ Check quota
         UserQuotaDTO quota = userServiceClient.getUserQuota(creatorId);
         if (!quota.canUpload(file.getSize())) {
             log.warn("❌ Upload quota exceeded for creator: {}. {}", creatorId, quota.getRemainingQuotaInfo());
-            return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
+            return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
                     .body(Map.of(
                             "error", "Quota exceeded",
                             "message", "Upload quota limit reached",
                             "quota", quota.getRemainingQuotaInfo(),
                             "requestedSize", file.getSize(),
-                            "maxVideoSize", quota.getMaxVideoSizeBytes()
-                    ));
+                            "maxVideoSize", quota.maxVideoSizeBytes()));
         }
 
         UploadReelCommand command = new UploadReelCommand(
                 creatorId, title, description, hashtags, tags, categoryBoxes,
-                language, visibility, location
-        );
+                language, visibility, location);
         ReelResponse created = applicationService.uploadReel(file, command);
         return ResponseEntity.created(URI.create("/media/reels/" + created.id())).body(created);
     }
 
     /**
      * Create reel with metadata only - reuse existing video URLs from MinIO.
-     * This saves storage by allowing multiple reels to reference the same video file.
+     * This saves storage by allowing multiple reels to reference the same video
+     * file.
      * The creator ID is automatically extracted from the JWT token.
      */
-    @Operation(summary = "Create reel (metadata only)",
-               description = "Creates a reel using existing video URLs from MinIO - no file upload needed")
+    @Operation(summary = "Create reel (metadata only)", description = "Creates a reel using existing video URLs from MinIO - no file upload needed")
     @PostMapping(value = "/metadata", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     public ResponseEntity<?> uploadMetadataOnly(
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
@@ -140,20 +135,19 @@ public class MediaController {
             @RequestParam(value = "location", required = false) String location,
             @RequestParam("mediaUrl") @NotBlank String mediaUrl,
             @RequestParam(value = "thumbnailUrl", required = false) String thumbnailUrl,
-            @RequestParam(value = "duration", required = false) Long duration
-    ) {
+            @RequestParam(value = "duration", required = false) Long duration) {
         // Security: Get creator ID from authenticated user (JWT token)
         if (authenticatedUser == null) {
             log.warn("❌ Unauthenticated metadata-only upload attempt");
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of(
                             "error", "Authentication required",
-                            "message", "You must be logged in to create content"
-                    ));
+                            "message", "You must be logged in to create content"));
         }
 
         String creatorId = authenticatedUser.getUserId();
-        log.info("✨ Metadata-only upload for authenticated creator: {}, title: {}, mediaUrl: {}", creatorId, title, mediaUrl);
+        log.info("✨ Metadata-only upload for authenticated creator: {}, title: {}, mediaUrl: {}", creatorId, title,
+                mediaUrl);
 
         // ✅ Validate creator exists
         if (!userServiceClient.userExists(creatorId)) {
@@ -162,18 +156,15 @@ public class MediaController {
                     .body(Map.of(
                             "error", "Invalid creator",
                             "message", "Creator does not exist or is inactive",
-                            "creatorId", creatorId
-                    ));
+                            "creatorId", creatorId));
         }
 
         UploadReelCommand command = new UploadReelCommand(
                 creatorId, title, description, hashtags, tags, categoryBoxes,
-                language, visibility, location
-        );
+                language, visibility, location);
 
         ReelResponse created = applicationService.createReelMetadataOnly(
-                command, mediaUrl, thumbnailUrl, duration != null ? duration : 60L
-        );
+                command, mediaUrl, thumbnailUrl, duration != null ? duration : 60L);
 
         return ResponseEntity.created(URI.create("/media/reels/" + created.id())).body(created);
     }
@@ -190,8 +181,7 @@ public class MediaController {
             @RequestParam(value = "category", required = false) String category,
             @RequestParam(value = "creatorId", required = false) String creatorId,
             @RequestParam(value = "page", defaultValue = "0") @Min(0) int page,
-            @RequestParam(value = "size", defaultValue = "20") @Min(1) @Max(100) int size
-    ) {
+            @RequestParam(value = "size", defaultValue = "20") @Min(1) @Max(100) int size) {
         List<ReelResponse> data;
         if (creatorId != null && !creatorId.isBlank()) {
             data = applicationService.listReelsByCreator(creatorId, page, size);
@@ -207,10 +197,9 @@ public class MediaController {
     @PostMapping("/{id}/interaction")
     public ResponseEntity<Void> interaction(
             @PathVariable("id") Long id,
-            @RequestParam("type") @NotBlank String type
-    ) {
-        RecordInteractionCommand.InteractionType interactionType =
-                RecordInteractionCommand.InteractionType.valueOf(type.toUpperCase());
+            @RequestParam("type") @NotBlank String type) {
+        RecordInteractionCommand.InteractionType interactionType = RecordInteractionCommand.InteractionType
+                .valueOf(type.toUpperCase());
         RecordInteractionCommand command = new RecordInteractionCommand(id, interactionType);
         applicationService.recordInteraction(command);
         return ResponseEntity.accepted().build();
@@ -218,21 +207,20 @@ public class MediaController {
 
     @Operation(summary = "Auto-generate demo media", description = "Creates N demo entries with simulated CDN URLs")
     @PostMapping("/autogen")
-    public ResponseEntity<List<ReelResponse>> autogen(@RequestParam(name = "count", defaultValue = "20") @Min(1) @Max(1000) int count) {
+    public ResponseEntity<List<ReelResponse>> autogen(
+            @RequestParam(name = "count", defaultValue = "20") @Min(1) @Max(1000) int count) {
         return ResponseEntity.ok(applicationService.autoGenerateReels(count));
     }
 
     // ========== CHUNKED UPLOAD ENDPOINTS ==========
 
-    @Operation(summary = "Initialize chunked upload",
-               description = "Start a chunked upload session for large video files")
+    @Operation(summary = "Initialize chunked upload", description = "Start a chunked upload session for large video files")
     @PostMapping("/upload/init")
     public ResponseEntity<Map<String, Object>> initChunkedUpload(
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
             @RequestParam("fileName") @NotBlank String fileName,
             @RequestParam("totalSize") long totalSize,
-            @RequestParam("totalChunks") int totalChunks
-    ) {
+            @RequestParam("totalChunks") int totalChunks) {
         // Security: Get creator ID from authenticated user
         if (authenticatedUser == null) {
             Map<String, Object> error = new HashMap<>();
@@ -251,14 +239,12 @@ public class MediaController {
         return ResponseEntity.ok(response);
     }
 
-    @Operation(summary = "Upload a chunk",
-               description = "Upload a single chunk of a large video file")
+    @Operation(summary = "Upload a chunk", description = "Upload a single chunk of a large video file")
     @PostMapping("/upload/{uploadId}/chunk")
     public ResponseEntity<Map<String, Object>> uploadChunk(
             @PathVariable("uploadId") String uploadId,
             @RequestParam("chunkNumber") int chunkNumber,
-            @RequestPart("chunk") MultipartFile chunk
-    ) {
+            @RequestPart("chunk") MultipartFile chunk) {
         try {
             chunkedUploadService.uploadChunk(uploadId, chunkNumber, chunk);
             ChunkedUploadSession session = chunkedUploadService.getSession(uploadId);
@@ -276,8 +262,7 @@ public class MediaController {
         }
     }
 
-    @Operation(summary = "Complete chunked upload",
-               description = "Finalize the upload and process the video")
+    @Operation(summary = "Complete chunked upload", description = "Finalize the upload and process the video")
     @PostMapping("/upload/{uploadId}/complete")
     public ResponseEntity<?> completeChunkedUpload(
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
@@ -289,15 +274,13 @@ public class MediaController {
             @RequestParam(value = "categoryBoxes", required = false) List<String> categoryBoxes,
             @RequestParam(value = "language", required = false) String language,
             @RequestParam(value = "visibility", required = false, defaultValue = "PUBLIC") String visibility,
-            @RequestParam(value = "location", required = false) String location
-    ) {
+            @RequestParam(value = "location", required = false) String location) {
         // Security: Get creator ID from authenticated user
         if (authenticatedUser == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of(
                             "error", "Authentication required",
-                            "message", "You must be logged in to complete upload"
-                    ));
+                            "message", "You must be logged in to complete upload"));
         }
 
         String creatorId = authenticatedUser.getUserId();
@@ -309,8 +292,7 @@ public class MediaController {
             // Create the upload command
             UploadReelCommand command = new UploadReelCommand(
                     creatorId, title, description, hashtags, tags, categoryBoxes,
-                    language, visibility, location
-            );
+                    language, visibility, location);
 
             // Create a MultipartFile wrapper from the assembled file
             MultipartFile multipartFile = createMultipartFileFromPath(assembledFile);
@@ -321,7 +303,8 @@ public class MediaController {
             // Cleanup the chunked upload session
             chunkedUploadService.cleanupSession(uploadId);
 
-            return ResponseEntity.created(URI.create("/media/reels/" + created.id())).body(created);
+            return ResponseEntity.created(java.net.URI.create("/v1/media/reels/" + created.id()))
+                    .body(created);
         } catch (Exception e) {
             log.error("Failed to complete chunked upload", e);
             return ResponseEntity.status(500).build();
@@ -385,8 +368,7 @@ public class MediaController {
         };
     }
 
-    @Operation(summary = "Get upload progress",
-               description = "Check the progress of a chunked upload")
+    @Operation(summary = "Get upload progress", description = "Check the progress of a chunked upload")
     @GetMapping("/upload/{uploadId}/progress")
     public ResponseEntity<Map<String, Object>> getUploadProgress(@PathVariable("uploadId") String uploadId) {
         ChunkedUploadSession session = chunkedUploadService.getSession(uploadId);
@@ -406,8 +388,7 @@ public class MediaController {
         return ResponseEntity.ok(response);
     }
 
-    @Operation(summary = "Cancel chunked upload",
-               description = "Cancel an ongoing chunked upload")
+    @Operation(summary = "Cancel chunked upload", description = "Cancel an ongoing chunked upload")
     @DeleteMapping("/upload/{uploadId}")
     public ResponseEntity<Void> cancelChunkedUpload(@PathVariable("uploadId") String uploadId) {
         chunkedUploadService.cancelUpload(uploadId);
@@ -416,34 +397,28 @@ public class MediaController {
 
     // ========== SEARCH & DISCOVERY ENDPOINTS ==========
 
-    @Operation(summary = "Search reels",
-               description = "Search reels by keywords in title, description, or hashtags")
+    @Operation(summary = "Search reels", description = "Search reels by keywords in title, description, or hashtags")
     @GetMapping("/search")
     public ResponseEntity<List<ReelResponse>> search(
             @RequestParam("q") @NotBlank String query,
             @RequestParam(value = "page", defaultValue = "0") @Min(0) int page,
-            @RequestParam(value = "size", defaultValue = "20") @Min(1) @Max(100) int size
-    ) {
+            @RequestParam(value = "size", defaultValue = "20") @Min(1) @Max(100) int size) {
         List<ReelResponse> results = applicationService.searchReels(query, page, size);
         return ResponseEntity.ok(results);
     }
 
-    @Operation(summary = "Get trending reels",
-               description = "Get trending reels based on recent engagement")
+    @Operation(summary = "Get trending reels", description = "Get trending reels based on recent engagement")
     @GetMapping("/trending")
     public ResponseEntity<List<ReelResponse>> trending(
-            @RequestParam(value = "limit", defaultValue = "20") @Min(1) @Max(100) int limit
-    ) {
+            @RequestParam(value = "limit", defaultValue = "20") @Min(1) @Max(100) int limit) {
         List<ReelResponse> trending = applicationService.getTrendingReels(limit);
         return ResponseEntity.ok(trending);
     }
 
-    @Operation(summary = "Get reel analytics",
-               description = "Get detailed analytics for a specific reel")
+    @Operation(summary = "Get reel analytics", description = "Get detailed analytics for a specific reel")
     @GetMapping("/{id}/analytics")
     public ResponseEntity<Map<String, Object>> getAnalytics(@PathVariable("id") Long id) {
         Map<String, Object> analytics = applicationService.getReelAnalytics(id);
         return ResponseEntity.ok(analytics);
     }
 }
-

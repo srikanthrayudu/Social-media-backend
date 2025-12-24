@@ -1,5 +1,7 @@
 package com.pm.authservice.service;
 
+import com.pm.authservice.domain.AuthenticationResult;
+import com.pm.authservice.domain.FailureReason;
 import com.pm.authservice.infrastructure.webhook.AuthEventWebhookService;
 import com.pm.authservice.exception.InvalidCredentialsException;
 import com.pm.authservice.exception.UserAlreadyExistsException;
@@ -13,16 +15,19 @@ import com.pm.authservice.repository.PasswordHistoryRepository;
 import com.pm.authservice.security.JwtUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.pm.authservice.config.AuthProperties;
+import com.pm.authservice.config.ServicesProperties;
+import io.micrometer.observation.annotation.Observed;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 @Service
+@Observed(name = "auth.service")
 public class AuthService {
 
     private static final Logger log = LoggerFactory.getLogger(AuthService.class);
@@ -38,28 +43,21 @@ public class AuthService {
     private final SessionManagementService sessionManagementService;
     private final AuthEventWebhookService authEventWebhookService;
 
-    @Value("${auth.email-verification.enforce-login:false}")
-    private boolean enforceEmailVerification;
-
-    @Value("${auth.password.history-count:5}")
-    private int passwordHistoryCount;
-
-    @Value("${auth.account.password-expiry-days:90}")
-    private int passwordExpiryDays;
-
-    @Value("${services.user-service.sync-enabled:true}")
-    private boolean userServiceSyncEnabled;
+    private final AuthProperties authProperties;
+    private final ServicesProperties servicesProperties;
 
     public AuthService(AppUserRepository userRepo,
-                      AuthUserRepository authUserRepo,
-                      PasswordHistoryRepository passwordHistoryRepo,
-                      PasswordEncoder passwordEncoder,
-                      JwtUtil jwtUtil,
-                      EmailVerificationService emailVerificationService,
-                      PasswordValidationService passwordValidationService,
-                      AccountSecurityService accountSecurityService,
-                      SessionManagementService sessionManagementService,
-                      AuthEventWebhookService authEventWebhookService) {
+            AuthUserRepository authUserRepo,
+            PasswordHistoryRepository passwordHistoryRepo,
+            PasswordEncoder passwordEncoder,
+            JwtUtil jwtUtil,
+            EmailVerificationService emailVerificationService,
+            PasswordValidationService passwordValidationService,
+            AccountSecurityService accountSecurityService,
+            SessionManagementService sessionManagementService,
+            AuthEventWebhookService authEventWebhookService,
+            AuthProperties authProperties,
+            ServicesProperties servicesProperties) {
         this.userRepo = userRepo;
         this.authUserRepo = authUserRepo;
         this.passwordHistoryRepo = passwordHistoryRepo;
@@ -70,6 +68,8 @@ public class AuthService {
         this.accountSecurityService = accountSecurityService;
         this.sessionManagementService = sessionManagementService;
         this.authEventWebhookService = authEventWebhookService;
+        this.authProperties = authProperties;
+        this.servicesProperties = servicesProperties;
     }
 
     @Transactional
@@ -85,8 +85,8 @@ public class AuthService {
 
         // Validate password if provided
         if (rawPassword != null && !rawPassword.isBlank()) {
-            PasswordValidationService.PasswordValidationResult validationResult =
-                passwordValidationService.validate(rawPassword);
+            PasswordValidationService.PasswordValidationResult validationResult = passwordValidationService
+                    .validate(rawPassword);
             if (!validationResult.isValid()) {
                 throw new IllegalArgumentException("Password validation failed: " + validationResult.getErrorMessage());
             }
@@ -106,7 +106,7 @@ public class AuthService {
             String encodedPassword = passwordEncoder.encode(rawPassword);
             u.setPasswordHash(encodedPassword);
             u.setLastPasswordChange(Instant.now());
-            u.setPasswordExpiryDate(Instant.now().plus(passwordExpiryDays, ChronoUnit.DAYS));
+            u.setPasswordExpiryDate(Instant.now().plus(authProperties.account().passwordExpiryDays(), ChronoUnit.DAYS));
 
             // Save to password history
             savePasswordHistory(au.getId(), encodedPassword);
@@ -121,7 +121,7 @@ public class AuthService {
         }
 
         // ⭐ Sync user to User Service
-        if (userServiceSyncEnabled) {
+        if (servicesProperties.userService().syncEnabled()) {
             // Derive a proper display name from username (e.g., "john_doe" -> "John Doe")
             String displayName = deriveDisplayName(uname);
             syncUserToUserService(au.getId(), uname, normEmail, displayName);
@@ -132,62 +132,69 @@ public class AuthService {
     }
 
     @Transactional
+    public AuthenticationResult loginWithResult(String username, String password) {
+        return loginWithResult(username, password, null, null);
+    }
+
+    @Transactional
     public String login(String username, String password) {
         return login(username, password, null, null);
     }
 
+    /**
+     * Modern login method returning sealed AuthenticationResult.
+     * Replaces exception-based control flow with type-safe result handling.
+     */
     @Transactional
-    public String login(String username, String password, String ipAddress, String userAgent) {
+    public AuthenticationResult loginWithResult(String username, String password, String ipAddress, String userAgent) {
         // Check if account is locked
         if (accountSecurityService.isAccountLocked(username)) {
             long remainingSeconds = accountSecurityService.getLockoutRemainingSeconds(username);
             accountSecurityService.recordLoginAttempt(username, ipAddress, userAgent, false, "ACCOUNT_LOCKED");
-            throw new InvalidCredentialsException(
-                "Account is locked due to too many failed login attempts. Try again in " +
-                (remainingSeconds / 60) + " minutes."
-            );
+            return new AuthenticationResult.AccountLocked(remainingSeconds);
         }
 
-        AppUser user = userRepo.findByUsername(username)
-                .orElseThrow(() -> {
-                    accountSecurityService.recordLoginAttempt(username, ipAddress, userAgent, false, "USER_NOT_FOUND");
-                    return new InvalidCredentialsException("Invalid credentials");
-                });
+        AppUser user = userRepo.findByUsername(username).orElse(null);
+        if (user == null) {
+            accountSecurityService.recordLoginAttempt(username, ipAddress, userAgent, false, "USER_NOT_FOUND");
+            return new AuthenticationResult.Failure(FailureReason.USER_NOT_FOUND, "Invalid credentials");
+        }
 
         // Check if user is enabled
         if (!user.isEnabled()) {
             accountSecurityService.recordLoginAttempt(username, ipAddress, userAgent, false, "ACCOUNT_DISABLED");
-            throw new InvalidCredentialsException("Account is disabled");
+            return new AuthenticationResult.Failure(FailureReason.ACCOUNT_DISABLED, "Account is disabled");
         }
 
         // Validate password
         if (password == null || password.isBlank()) {
             accountSecurityService.recordLoginAttempt(username, ipAddress, userAgent, false, "EMPTY_PASSWORD");
-            throw new InvalidCredentialsException("Invalid credentials");
+            return new AuthenticationResult.Failure(FailureReason.EMPTY_PASSWORD, "Invalid credentials");
         }
 
         if (user.getPasswordHash() == null || !passwordEncoder.matches(password, user.getPasswordHash())) {
             accountSecurityService.recordLoginAttempt(username, ipAddress, userAgent, false, "INVALID_PASSWORD");
-            throw new InvalidCredentialsException("Invalid credentials");
+            return new AuthenticationResult.Failure(FailureReason.INVALID_PASSWORD, "Invalid credentials");
         }
 
         // Check email verification if enforced
-        if (enforceEmailVerification && user.getEmail() != null && !user.getEmail().isBlank() && !user.isEmailVerified()) {
+        if (authProperties.emailVerification().enforceLogin() && user.getEmail() != null && !user.getEmail().isBlank()
+                && !user.isEmailVerified()) {
             accountSecurityService.recordLoginAttempt(username, ipAddress, userAgent, false, "EMAIL_NOT_VERIFIED");
-            throw new EmailNotVerifiedException("email_not_verified");
+            return new AuthenticationResult.EmailNotVerified(user.getEmail());
         }
 
         // Check password expiry
         if (user.getPasswordExpiryDate() != null && Instant.now().isAfter(user.getPasswordExpiryDate())) {
             accountSecurityService.recordLoginAttempt(username, ipAddress, userAgent, false, "PASSWORD_EXPIRED");
-            throw new InvalidCredentialsException("Password has expired. Please reset your password.");
+            return new AuthenticationResult.PasswordExpired(username);
         }
 
-        // Generate JWT token
+        // Generate JWT token (UNCHANGED - preserves security logic)
         Long authUserId = user.getAuthUser() != null ? user.getAuthUser().getId() : null;
         String token = jwtUtil.generateToken(user.getUsername(), authUserId);
 
-        // Create session
+        // Create session (UNCHANGED)
         if (authUserId != null) {
             sessionManagementService.createSession(authUserId, token, ipAddress, userAgent);
         }
@@ -196,7 +203,30 @@ public class AuthService {
         accountSecurityService.recordLoginAttempt(username, ipAddress, userAgent, true, null);
 
         log.info("User logged in successfully: {}", username);
-        return token;
+        return new AuthenticationResult.Success(token, authUserId, user.getUsername());
+    }
+
+    /**
+     * Legacy login method for backward compatibility.
+     * Delegates to loginWithResult and throws exceptions for failures.
+     */
+    @Transactional
+    public String login(String username, String password, String ipAddress, String userAgent) {
+        AuthenticationResult result = loginWithResult(username, password, ipAddress, userAgent);
+
+        return switch (result) {
+            case AuthenticationResult.Success(var token, var _, var _) -> token;
+            case AuthenticationResult.AccountLocked(var remainingSeconds) ->
+                throw new InvalidCredentialsException(
+                        "Account is locked due to too many failed login attempts. Try again in " +
+                                (remainingSeconds / 60) + " minutes.");
+            case AuthenticationResult.EmailNotVerified(var _) ->
+                throw new EmailNotVerifiedException("email_not_verified");
+            case AuthenticationResult.PasswordExpired(var _) ->
+                throw new InvalidCredentialsException("Password has expired. Please reset your password.");
+            case AuthenticationResult.Failure(var _, var message) ->
+                throw new InvalidCredentialsException(message);
+        };
     }
 
     /**
@@ -213,20 +243,20 @@ public class AuthService {
         }
 
         // Validate new password
-        PasswordValidationService.PasswordValidationResult validationResult =
-            passwordValidationService.validate(newPassword);
+        PasswordValidationService.PasswordValidationResult validationResult = passwordValidationService
+                .validate(newPassword);
         if (!validationResult.isValid()) {
             throw new IllegalArgumentException("Password validation failed: " + validationResult.getErrorMessage());
         }
 
         // Check password history
         List<PasswordHistory> recentPasswords = passwordHistoryRepo.findRecentPasswordsByUserId(
-            user.getId(), passwordHistoryCount);
+                user.getId(), authProperties.password().historyCount());
 
         for (PasswordHistory history : recentPasswords) {
             if (passwordEncoder.matches(newPassword, history.getPasswordHash())) {
                 throw new IllegalArgumentException(
-                    "Password has been used recently. Please choose a different password.");
+                        "Password has been used recently. Please choose a different password.");
             }
         }
 
@@ -234,7 +264,7 @@ public class AuthService {
         String encodedPassword = passwordEncoder.encode(newPassword);
         user.setPasswordHash(encodedPassword);
         user.setLastPasswordChange(Instant.now());
-        user.setPasswordExpiryDate(Instant.now().plus(passwordExpiryDays, ChronoUnit.DAYS));
+        user.setPasswordExpiryDate(Instant.now().plus(authProperties.account().passwordExpiryDays(), ChronoUnit.DAYS));
         userRepo.save(user);
 
         // Save to password history
@@ -266,7 +296,8 @@ public class AuthService {
         }
         String base = email.contains("@") ? email.substring(0, email.indexOf('@')) : email;
         base = base.replaceAll("[^a-zA-Z0-9._-]", "");
-        if (base.isBlank()) base = "user";
+        if (base.isBlank())
+            base = "user";
         return base;
     }
 
@@ -277,7 +308,8 @@ public class AuthService {
         while (userRepo.findByUsername(candidate).isPresent()) {
             candidate = b + i;
             i++;
-            if (i > 1000) break;
+            if (i > 1000)
+                break;
         }
         return candidate;
     }
@@ -317,12 +349,12 @@ public class AuthService {
      * This ensures users exist in both Auth Service and User Service.
      *
      * @param authUserId The auth user ID (used as user ID in User Service)
-     * @param username The username
-     * @param email The email address
-     * @param name The display name
+     * @param username   The username
+     * @param email      The email address
+     * @param name       The display name
      */
     private void syncUserToUserService(Long authUserId, String username, String email, String name) {
-        if (!userServiceSyncEnabled) {
+        if (!servicesProperties.userService().syncEnabled()) {
             log.info("⚠️ User service sync is disabled - skipping sync for user: {}", username);
             return;
         }
@@ -332,11 +364,10 @@ public class AuthService {
 
             // Send USER_REGISTERED event via webhook
             authEventWebhookService.sendUserRegisteredEvent(
-                String.valueOf(authUserId),
-                username,
-                email,
-                name
-            );
+                    String.valueOf(authUserId),
+                    username,
+                    email,
+                    name);
 
             log.info("✅ User registration webhook sent successfully for: {} (ID: {})",
                     username, authUserId);

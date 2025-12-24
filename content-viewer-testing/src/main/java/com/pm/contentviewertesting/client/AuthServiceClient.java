@@ -3,28 +3,20 @@ package com.pm.contentviewertesting.client;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestTemplate;
 
 import java.util.Map;
 
 /**
  * Client for authenticating with auth-service and obtaining JWT tokens.
- * Uses same demo credentials as content-generator-testing.
+ * Uses Spring HTTP Interface (AuthServiceHttpClient) instead of direct RestClient calls.
  */
 @Component
 public class AuthServiceClient {
 
     private static final Logger log = LoggerFactory.getLogger(AuthServiceClient.class);
 
-    private final RestTemplate restTemplate;
-
-    @Value("${viewer.gateway-base-url:http://localhost:8080}")
-    private String gatewayBaseUrl;
+    private final AuthServiceHttpClient httpClient;
 
     @Value("${viewer.auth-username:demotest}")
     private String defaultUsername;
@@ -36,8 +28,8 @@ public class AuthServiceClient {
     private Long cachedUserId;
     private long tokenExpiry = 0;
 
-    public AuthServiceClient(RestTemplate restTemplate) {
-        this.restTemplate = restTemplate;
+    public AuthServiceClient(AuthServiceHttpClient httpClient) {
+        this.httpClient = httpClient;
     }
 
     /**
@@ -55,25 +47,15 @@ public class AuthServiceClient {
      * @return AuthResponse with token and userId
      */
     public AuthResponse login(String username, String password) {
-        String authUrl = gatewayBaseUrl.endsWith("/")
-            ? gatewayBaseUrl + "api/v1/auth/login"
-            : gatewayBaseUrl + "/api/v1/auth/login";
-
         try {
             Map<String, String> loginRequest = Map.of(
-                "identifier", username,
-                "password", password
-            );
+                    "identifier", username,
+                    "password", password);
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
+            log.info("Authenticating with auth-service");
 
-            HttpEntity<Map<String, String>> request = new HttpEntity<>(loginRequest, headers);
+            Map<String, Object> body = httpClient.loginViaGateway(loginRequest);
 
-            log.info("Authenticating with auth-service: {}", authUrl);
-            ResponseEntity<Map> response = restTemplate.postForEntity(authUrl, request, Map.class);
-
-            Map<String, Object> body = response.getBody();
             if (body != null && body.containsKey("token")) {
                 String token = (String) body.get("token");
 
@@ -82,13 +64,12 @@ public class AuthServiceClient {
 
                 if (body.containsKey("userId")) {
                     userId = ((Number) body.get("userId")).longValue();
-                } else if (body.containsKey("user") && body.get("user") instanceof Map) {
-                    Map<String, Object> userObj = (Map<String, Object>) body.get("user");
-                    if (userObj.containsKey("id")) {
-                        userId = ((Number) userObj.get("id")).longValue();
+                } else if (body.get("user") instanceof Map<?, ?> userObj) {
+                    if (userObj.get("id") instanceof Number id) {
+                        userId = id.longValue();
                     }
-                } else if (body.containsKey("id")) {
-                    userId = ((Number) body.get("id")).longValue();
+                } else if (body.get("id") instanceof Number id) {
+                    userId = id.longValue();
                 }
 
                 log.info("Successfully authenticated. Token: {}..., UserId: {}",
@@ -149,6 +130,6 @@ public class AuthServiceClient {
     /**
      * Authentication response containing token, userId, and username
      */
-    public record AuthResponse(String token, Long userId, String username) {}
+    public record AuthResponse(String token, Long userId, String username) {
+    }
 }
-

@@ -5,6 +5,7 @@ import com.pm.userservice.domain.user.User;
 import com.pm.userservice.infrastructure.exception.NotFoundException;
 import com.pm.userservice.infrastructure.repository.UserRepository;
 import com.pm.userservice.infrastructure.webhook.UserSyncWebhookService;
+import io.micrometer.observation.annotation.Observed;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -15,6 +16,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
+@Observed(name = "user.service")
 public class UserService {
 
     private final UserRepository userRepository;

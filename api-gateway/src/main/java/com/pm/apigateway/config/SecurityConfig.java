@@ -3,10 +3,10 @@ package com.pm.apigateway.config;
 import com.pm.apigateway.filter.DistributedRateLimitFilter;
 import com.pm.apigateway.security.JwtAuthFilter;
 import com.pm.apigateway.security.TestingApiKeyFilter;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
@@ -15,30 +15,32 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.Arrays;
+import java.util.ArrayList;
 
+/**
+ * Centralized security configuration for API Gateway.
+ * Uses @EnableMethodSecurity for method-level security support (@PreAuthorize, @PostAuthorize).
+ */
 @Configuration
+@EnableMethodSecurity
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
     private final DistributedRateLimitFilter distributedRateLimitFilter;
+    private final GatewayProperties gatewayProperties;
 
-    @Value("${security.testing.enabled:false}")
-    private boolean testingModeEnabled;
-
-    @Value("${security.testing.api-key:}")
-    private String testingApiKey;
-
-    @Value("${cors.allowed-origins:http://localhost:3000,http://localhost:5173}")
-    private String allowedOrigins;
-
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter, DistributedRateLimitFilter distributedRateLimitFilter) {
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter,
+                         DistributedRateLimitFilter distributedRateLimitFilter,
+                         GatewayProperties gatewayProperties) {
         this.jwtAuthFilter = jwtAuthFilter;
         this.distributedRateLimitFilter = distributedRateLimitFilter;
+        this.gatewayProperties = gatewayProperties;
     }
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        GatewayProperties.SecurityConfig.TestingConfig testing = gatewayProperties.security().testing();
+
         http
             .csrf(csrf -> csrf.disable())
             .cors(Customizer.withDefaults())
@@ -73,8 +75,8 @@ public class SecurityConfig {
             );
 
         // Add testing API key filter if testing mode is enabled
-        if (testingModeEnabled && testingApiKey != null && !testingApiKey.isEmpty()) {
-            http.addFilterBefore(new TestingApiKeyFilter(testingApiKey), UsernamePasswordAuthenticationFilter.class);
+        if (testing.enabled() && testing.apiKey() != null && !testing.apiKey().isEmpty()) {
+            http.addFilterBefore(new TestingApiKeyFilter(testing.apiKey()), UsernamePasswordAuthenticationFilter.class);
         }
 
         // Add filters in order: JWT Auth → Rate Limiting
@@ -87,32 +89,16 @@ public class SecurityConfig {
 
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
+        GatewayProperties.CorsConfig corsConfig = gatewayProperties.cors();
         CorsConfiguration config = new CorsConfiguration();
 
-        // Use configured origins from environment or application.yml
-        config.setAllowedOrigins(Arrays.asList(allowedOrigins.split(",")));
-
-        config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
-
-        config.setAllowedHeaders(Arrays.asList(
-            "Authorization",
-            "Content-Type",
-            "Accept",
-            "X-Correlation-ID",
-            "X-Request-ID",
-            "X-API-Key"
-        ));
-
-        config.setExposedHeaders(Arrays.asList(
-            "X-Correlation-ID",
-            "X-Request-ID",
-            "X-Rate-Limit-Limit",
-            "X-Rate-Limit-Remaining",
-            "X-Rate-Limit-Reset"
-        ));
-
-        config.setAllowCredentials(true);
-        config.setMaxAge(3600L);
+        // Use configured origins from configuration properties
+        config.setAllowedOrigins(new ArrayList<>(corsConfig.allowedOrigins()));
+        config.setAllowedMethods(new ArrayList<>(corsConfig.allowedMethods()));
+        config.setAllowedHeaders(new ArrayList<>(corsConfig.allowedHeaders()));
+        config.setExposedHeaders(new ArrayList<>(corsConfig.exposedHeaders()));
+        config.setAllowCredentials(corsConfig.allowCredentials());
+        config.setMaxAge(corsConfig.maxAge().toSeconds());
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);

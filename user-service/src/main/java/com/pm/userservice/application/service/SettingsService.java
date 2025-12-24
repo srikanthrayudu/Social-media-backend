@@ -3,17 +3,21 @@ package com.pm.userservice.application.service;
 import com.pm.userservice.application.dto.SettingsDtos.*;
 import com.pm.userservice.domain.settings.UserSettings;
 import com.pm.userservice.infrastructure.repository.UserSettingsRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import io.micrometer.observation.annotation.Observed;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 
 @Service
+@Observed(name = "settings.service")
 public class SettingsService {
 
-    @Autowired
-    private UserSettingsRepository settingsRepository;
+    private final UserSettingsRepository settingsRepository;
+
+    public SettingsService(UserSettingsRepository settingsRepository) {
+        this.settingsRepository = settingsRepository;
+    }
 
     public SettingsResponse getUserSettings(Long userId) {
         UserSettings settings = settingsRepository.findByUserId(userId)
@@ -32,7 +36,7 @@ public class SettingsService {
     @Transactional
     public SettingsResponse updateAccountSettings(Long userId, UpdateAccountSettingsRequest request) {
         UserSettings settings = getOrCreateSettings(userId);
-        settings.setPasswordChangeRequired(request.isPasswordChangeRequired());
+        settings.setPasswordChangeRequired(request.passwordChangeRequired());
         settings = settingsRepository.save(settings);
         return mapToResponse(settings);
     }
@@ -41,41 +45,41 @@ public class SettingsService {
     public SettingsResponse updatePrivacySettings(Long userId, UpdatePrivacySettingsRequest request) {
         UserSettings settings = getOrCreateSettings(userId);
 
-        if (request.getPrivateAccount() != null) {
-            settings.setPrivateAccount(request.getPrivateAccount());
+        if (request.privateAccount() != null) {
+            settings.setPrivateAccount(request.privateAccount());
         }
 
-        if (request.getCommentSettings() != null) {
-            CommentSettings cs = request.getCommentSettings();
-            settings.setAllowCommentsFromEveryone(cs.isAllowFromEveryone());
-            settings.setAllowCommentsFromFollowing(cs.isAllowFromFollowing());
-            settings.setAllowCommentsFromFollowers(cs.isAllowFromFollowers());
+        if (request.commentSettings() != null) {
+            CommentSettings cs = request.commentSettings();
+            settings.setAllowCommentsFromEveryone(cs.allowFromEveryone());
+            settings.setAllowCommentsFromFollowing(cs.allowFromFollowing());
+            settings.setAllowCommentsFromFollowers(cs.allowFromFollowers());
         }
 
-        if (request.getMessageSettings() != null) {
-            settings.setAllowMessageRequests(request.getMessageSettings().isAllowMessageRequests());
+        if (request.messageSettings() != null) {
+            settings.setAllowMessageRequests(request.messageSettings().allowMessageRequests());
         }
 
-        if (request.getStorySettings() != null) {
-            StorySettings ss = request.getStorySettings();
-            settings.setAllowStorySharing(ss.isAllowSharing());
-            settings.setAllowStoryReplies(ss.isAllowReplies());
-            settings.setHideStoryFrom(ss.isHideFrom());
-            if (ss.getHiddenUserIds() != null) {
-                settings.setHiddenStoryUserIds(ss.getHiddenUserIds());
+        if (request.storySettings() != null) {
+            StorySettings ss = request.storySettings();
+            settings.setAllowStorySharing(ss.allowSharing());
+            settings.setAllowStoryReplies(ss.allowReplies());
+            settings.setHideStoryFrom(ss.hideFrom());
+            if (ss.hiddenUserIds() != null) {
+                settings.setHiddenStoryUserIds(ss.hiddenUserIds());
             }
         }
 
-        if (request.getAllowReelsRemix() != null) {
-            settings.setAllowReelsRemix(request.getAllowReelsRemix());
+        if (request.allowReelsRemix() != null) {
+            settings.setAllowReelsRemix(request.allowReelsRemix());
         }
 
-        if (request.getShowActivityStatus() != null) {
-            settings.setShowActivityStatus(request.getShowActivityStatus());
+        if (request.showActivityStatus() != null) {
+            settings.setShowActivityStatus(request.showActivityStatus());
         }
 
-        if (request.getSensitiveContentLevel() != null) {
-            settings.setSensitiveContentLevel(request.getSensitiveContentLevel());
+        if (request.sensitiveContentLevel() != null) {
+            settings.setSensitiveContentLevel(request.sensitiveContentLevel());
         }
 
         settings = settingsRepository.save(settings);
@@ -86,20 +90,20 @@ public class SettingsService {
     public SettingsResponse updateSecuritySettings(Long userId, UpdateSecuritySettingsRequest request) {
         UserSettings settings = getOrCreateSettings(userId);
 
-        if (request.getTwoFactorAuthEnabled() != null) {
-            settings.setTwoFactorAuthEnabled(request.getTwoFactorAuthEnabled());
+        if (request.twoFactorAuthEnabled() != null) {
+            settings.setTwoFactorAuthEnabled(request.twoFactorAuthEnabled());
         }
 
-        if (request.getTwoFactorAuthMethod() != null) {
-            settings.setTwoFactorAuthMethod(request.getTwoFactorAuthMethod());
+        if (request.twoFactorAuthMethod() != null) {
+            settings.setTwoFactorAuthMethod(request.twoFactorAuthMethod());
         }
 
-        if (request.getLoginActivityNotifications() != null) {
-            settings.setLoginActivityNotifications(request.getLoginActivityNotifications());
+        if (request.loginActivityNotifications() != null) {
+            settings.setLoginActivityNotifications(request.loginActivityNotifications());
         }
 
-        if (request.getEmailsFromInstagram() != null) {
-            settings.setEmailsFromInstagram(request.getEmailsFromInstagram());
+        if (request.emailsFromInstagram() != null) {
+            settings.setEmailsFromInstagram(request.emailsFromInstagram());
         }
 
         settings = settingsRepository.save(settings);
@@ -110,23 +114,23 @@ public class SettingsService {
     public SettingsResponse updateNotificationSettings(Long userId, UpdateNotificationSettingsRequest request) {
         UserSettings settings = getOrCreateSettings(userId);
 
-        if (request.getPushNotifications() != null) {
-            PushNotifications pn = request.getPushNotifications();
-            settings.setPushNotificationsEnabled(pn.isEnabled());
-            settings.setNotifyOnLikes(pn.isNotifyOnLikes());
-            settings.setNotifyOnComments(pn.isNotifyOnComments());
-            settings.setNotifyOnFollows(pn.isNotifyOnFollows());
-            settings.setNotifyOnMessages(pn.isNotifyOnMessages());
-            settings.setNotifyOnStoryViews(pn.isNotifyOnStoryViews());
-            settings.setNotifyOnMentions(pn.isNotifyOnMentions());
+        if (request.pushNotifications() != null) {
+            PushNotifications pn = request.pushNotifications();
+            settings.setPushNotificationsEnabled(pn.enabled());
+            settings.setNotifyOnLikes(pn.notifyOnLikes());
+            settings.setNotifyOnComments(pn.notifyOnComments());
+            settings.setNotifyOnFollows(pn.notifyOnFollows());
+            settings.setNotifyOnMessages(pn.notifyOnMessages());
+            settings.setNotifyOnStoryViews(pn.notifyOnStoryViews());
+            settings.setNotifyOnMentions(pn.notifyOnMentions());
         }
 
-        if (request.getEmailNotificationsEnabled() != null) {
-            settings.setEmailNotificationsEnabled(request.getEmailNotificationsEnabled());
+        if (request.emailNotificationsEnabled() != null) {
+            settings.setEmailNotificationsEnabled(request.emailNotificationsEnabled());
         }
 
-        if (request.getSmsNotificationsEnabled() != null) {
-            settings.setSmsNotificationsEnabled(request.getSmsNotificationsEnabled());
+        if (request.smsNotificationsEnabled() != null) {
+            settings.setSmsNotificationsEnabled(request.smsNotificationsEnabled());
         }
 
         settings = settingsRepository.save(settings);
@@ -136,7 +140,7 @@ public class SettingsService {
     @Transactional
     public SettingsResponse updateThemeSettings(Long userId, UpdateThemeSettingsRequest request) {
         UserSettings settings = getOrCreateSettings(userId);
-        settings.setTheme(request.getTheme());
+        settings.setTheme(request.theme());
         settings = settingsRepository.save(settings);
         return mapToResponse(settings);
     }
@@ -215,70 +219,42 @@ public class SettingsService {
     }
 
     private SettingsResponse mapToResponse(UserSettings settings) {
-        SettingsResponse response = new SettingsResponse();
-        response.setUserId(settings.getUserId());
-
-        // Account Settings
-        AccountSettings accountSettings = new AccountSettings();
-        accountSettings.setPasswordChangeRequired(settings.isPasswordChangeRequired());
-        response.setAccountSettings(accountSettings);
-
-        // Privacy Settings
-        PrivacySettings privacySettings = new PrivacySettings();
-        privacySettings.setPrivateAccount(settings.isPrivateAccount());
-
-        CommentSettings commentSettings = new CommentSettings();
-        commentSettings.setAllowFromEveryone(settings.isAllowCommentsFromEveryone());
-        commentSettings.setAllowFromFollowing(settings.isAllowCommentsFromFollowing());
-        commentSettings.setAllowFromFollowers(settings.isAllowCommentsFromFollowers());
-        privacySettings.setCommentSettings(commentSettings);
-
-        MessageSettings messageSettings = new MessageSettings();
-        messageSettings.setAllowMessageRequests(settings.isAllowMessageRequests());
-        privacySettings.setMessageSettings(messageSettings);
-
-        StorySettings storySettings = new StorySettings();
-        storySettings.setAllowSharing(settings.isAllowStorySharing());
-        storySettings.setAllowReplies(settings.isAllowStoryReplies());
-        storySettings.setHideFrom(settings.isHideStoryFrom());
-        storySettings.setHiddenUserIds(settings.getHiddenStoryUserIds());
-        privacySettings.setStorySettings(storySettings);
-
-        privacySettings.setAllowReelsRemix(settings.isAllowReelsRemix());
-        privacySettings.setShowActivityStatus(settings.isShowActivityStatus());
-        privacySettings.setBlockedUserIds(settings.getBlockedUserIds());
-        privacySettings.setRestrictedUserIds(settings.getRestrictedUserIds());
-        privacySettings.setSensitiveContentLevel(settings.getSensitiveContentLevel());
-        response.setPrivacySettings(privacySettings);
-
-        // Security Settings
-        SecuritySettings securitySettings = new SecuritySettings();
-        securitySettings.setTwoFactorAuthEnabled(settings.isTwoFactorAuthEnabled());
-        securitySettings.setTwoFactorAuthMethod(settings.getTwoFactorAuthMethod());
-        securitySettings.setLoginActivityNotifications(settings.isLoginActivityNotifications());
-        securitySettings.setEmailsFromInstagram(settings.isEmailsFromInstagram());
-        response.setSecuritySettings(securitySettings);
-
-        // Notification Settings
-        NotificationSettings notificationSettings = new NotificationSettings();
-        PushNotifications pushNotifications = new PushNotifications();
-        pushNotifications.setEnabled(settings.isPushNotificationsEnabled());
-        pushNotifications.setNotifyOnLikes(settings.isNotifyOnLikes());
-        pushNotifications.setNotifyOnComments(settings.isNotifyOnComments());
-        pushNotifications.setNotifyOnFollows(settings.isNotifyOnFollows());
-        pushNotifications.setNotifyOnMessages(settings.isNotifyOnMessages());
-        pushNotifications.setNotifyOnStoryViews(settings.isNotifyOnStoryViews());
-        pushNotifications.setNotifyOnMentions(settings.isNotifyOnMentions());
-        notificationSettings.setPushNotifications(pushNotifications);
-        notificationSettings.setEmailNotificationsEnabled(settings.isEmailNotificationsEnabled());
-        notificationSettings.setSmsNotificationsEnabled(settings.isSmsNotificationsEnabled());
-        response.setNotificationSettings(notificationSettings);
-
-        // Theme Settings
-        ThemeSettings themeSettings = new ThemeSettings();
-        themeSettings.setTheme(settings.getTheme());
-        response.setThemeSettings(themeSettings);
-
-        return response;
+        return new SettingsResponse(
+                settings.getUserId(),
+                new AccountSettings(settings.isPasswordChangeRequired()),
+                new PrivacySettings(
+                        settings.isPrivateAccount(),
+                        new CommentSettings(
+                                settings.isAllowCommentsFromEveryone(),
+                                settings.isAllowCommentsFromFollowing(),
+                                settings.isAllowCommentsFromFollowers()),
+                        new MessageSettings(settings.isAllowMessageRequests()),
+                        new StorySettings(
+                                settings.isAllowStorySharing(),
+                                settings.isAllowStoryReplies(),
+                                settings.isHideStoryFrom(),
+                                settings.getHiddenStoryUserIds()),
+                        settings.isAllowReelsRemix(),
+                        settings.isShowActivityStatus(),
+                        settings.getBlockedUserIds(),
+                        settings.getRestrictedUserIds(),
+                        settings.getSensitiveContentLevel()),
+                new SecuritySettings(
+                        settings.isTwoFactorAuthEnabled(),
+                        settings.getTwoFactorAuthMethod(),
+                        settings.isLoginActivityNotifications(),
+                        settings.isEmailsFromInstagram()),
+                new NotificationSettings(
+                        new PushNotifications(
+                                settings.isPushNotificationsEnabled(),
+                                settings.isNotifyOnLikes(),
+                                settings.isNotifyOnComments(),
+                                settings.isNotifyOnFollows(),
+                                settings.isNotifyOnMessages(),
+                                settings.isNotifyOnStoryViews(),
+                                settings.isNotifyOnMentions()),
+                        settings.isEmailNotificationsEnabled(),
+                        settings.isSmsNotificationsEnabled()),
+                new ThemeSettings(settings.getTheme()));
     }
 }

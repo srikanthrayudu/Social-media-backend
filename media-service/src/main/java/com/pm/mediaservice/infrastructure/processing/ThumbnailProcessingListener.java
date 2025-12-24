@@ -31,7 +31,7 @@ public class ThumbnailProcessingListener {
 
         try {
             // Simulate thumbnail generation
-            log.info("Starting thumbnail generation for reelId: {}", message.getReelId());
+            log.info("Starting thumbnail generation for reelId: {}", message.reelId());
 
             // TODO: Implement actual thumbnail generation logic
             // - FFmpeg frame extraction
@@ -41,15 +41,14 @@ public class ThumbnailProcessingListener {
 
             Thread.sleep(1000); // Simulate processing time
 
-            log.info("Completed thumbnail generation for reelId: {}", message.getReelId());
+            log.info("Completed thumbnail generation for reelId: {}", message.reelId());
 
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            log.error("Thumbnail generation interrupted for reelId: {}", message.getReelId(), e);
+            log.error("Thumbnail generation interrupted for reelId: {}", message.reelId(), e);
         } catch (Exception e) {
-            log.error("Failed to generate thumbnail for reelId: {}", message.getReelId(), e);
+            log.error("Failed to generate thumbnail for reelId: {}", message.reelId(), e);
             // TODO: Push to DLQ or retry
         }
     }
 }
-

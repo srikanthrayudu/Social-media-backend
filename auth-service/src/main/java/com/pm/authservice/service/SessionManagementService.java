@@ -4,9 +4,10 @@ import com.pm.authservice.model.UserSession;
 import com.pm.authservice.repository.UserSessionRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.pm.authservice.config.AuthProperties;
+import io.micrometer.observation.annotation.Observed;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -20,20 +21,18 @@ import java.util.List;
  * Manages user sessions for JWT token tracking and revocation
  */
 @Service
+@Observed(name = "session.management.service")
 public class SessionManagementService {
 
     private static final Logger log = LoggerFactory.getLogger(SessionManagementService.class);
 
     private final UserSessionRepository sessionRepository;
 
-    @Value("${auth.session.max-concurrent-sessions:3}")
-    private int maxConcurrentSessions;
+    private final AuthProperties authProperties;
 
-    @Value("${auth.jwt.expiration-hours:24}")
-    private int jwtExpirationHours;
-
-    public SessionManagementService(UserSessionRepository sessionRepository) {
+    public SessionManagementService(UserSessionRepository sessionRepository, AuthProperties authProperties) {
         this.sessionRepository = sessionRepository;
+        this.authProperties = authProperties;
     }
 
     /**
@@ -45,7 +44,7 @@ public class SessionManagementService {
 
         // Check concurrent session limit
         long activeSessions = sessionRepository.countActiveSessionsByUserId(userId, Instant.now());
-        if (activeSessions >= maxConcurrentSessions) {
+        if (activeSessions >= authProperties.session().maxConcurrentSessions()) {
             // Revoke oldest session
             revokeOldestSession(userId);
         }
@@ -57,7 +56,7 @@ public class SessionManagementService {
         session.setUserAgent(userAgent);
         session.setCreatedAt(Instant.now());
         session.setLastActivity(Instant.now());
-        session.setExpiresAt(Instant.now().plus(jwtExpirationHours, ChronoUnit.HOURS));
+        session.setExpiresAt(Instant.now().plus(authProperties.jwt().expirationHours(), ChronoUnit.HOURS));
         session.setRevoked(false);
 
         return sessionRepository.save(session);
@@ -174,4 +173,3 @@ public class SessionManagementService {
         }
     }
 }
-

@@ -15,25 +15,23 @@ public class FileValidationService {
 
     // Allowed video formats
     private static final List<String> ALLOWED_VIDEO_TYPES = Arrays.asList(
-        "video/mp4",
-        "video/mpeg",
-        "video/quicktime",
-        "video/x-msvideo",
-        "video/webm"
-    );
+            "video/mp4",
+            "video/mpeg",
+            "video/quicktime",
+            "video/x-msvideo",
+            "video/webm");
 
     // Allowed image formats
     private static final List<String> ALLOWED_IMAGE_TYPES = Arrays.asList(
-        "image/jpeg",
-        "image/jpg",
-        "image/png",
-        "image/gif",
-        "image/webp"
-    );
+            "image/jpeg",
+            "image/jpg",
+            "image/png",
+            "image/gif",
+            "image/webp");
 
     // File size limits (in bytes)
     private static final long MAX_VIDEO_SIZE = 100 * 1024 * 1024; // 100MB
-    private static final long MAX_IMAGE_SIZE = 10 * 1024 * 1024;   // 10MB
+    private static final long MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB
 
     /**
      * Validate video file
@@ -134,30 +132,32 @@ public class FileValidationService {
     }
 
     // Validation Result class
-    public static class ValidationResult {
-        private final boolean valid;
-        private final String errorMessage;
+    // Validation Result using Sealed Interface (Java 25 Domain Boundary)
+    public sealed interface ValidationResult permits ValidationResult.Success, ValidationResult.Failure {
 
-        private ValidationResult(boolean valid, String errorMessage) {
-            this.valid = valid;
-            this.errorMessage = errorMessage;
+        record Success() implements ValidationResult {
         }
 
-        public static ValidationResult success() {
-            return new ValidationResult(true, null);
+        record Failure(String errorMessage) implements ValidationResult {
         }
 
-        public static ValidationResult error(String message) {
-            return new ValidationResult(false, message);
+        static ValidationResult success() {
+            return new Success();
         }
 
-        public boolean isValid() {
-            return valid;
+        static ValidationResult error(String message) {
+            return new Failure(message);
         }
 
-        public String getErrorMessage() {
-            return errorMessage;
+        default boolean isValid() {
+            return this instanceof Success;
+        }
+
+        default String getErrorMessage() {
+            if (this instanceof Failure(String msg)) {
+                return msg;
+            }
+            return null;
         }
     }
 }
-

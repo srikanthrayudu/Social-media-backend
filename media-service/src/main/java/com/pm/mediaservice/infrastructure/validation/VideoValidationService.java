@@ -28,6 +28,7 @@ public class VideoValidationService {
 
     /**
      * Validate video file
+     * 
      * @throws VideoValidationException if validation fails
      */
     public void validateVideo(MultipartFile file) {
@@ -48,25 +49,23 @@ public class VideoValidationService {
         if (size == 0) {
             throw new VideoValidationException("Video file is empty");
         }
-        if (size > uploadProperties.getMaxFileSize()) {
-            long maxSizeMB = uploadProperties.getMaxFileSize() / (1024 * 1024);
+        if (size > uploadProperties.maxFileSize()) {
+            long maxSizeMB = uploadProperties.maxFileSize() / (1024 * 1024);
             throw new VideoValidationException(
-                    String.format("Video file size exceeds maximum allowed size of %d MB", maxSizeMB)
-            );
+                    String.format("Video file size exceeds maximum allowed size of %d MB", maxSizeMB));
         }
     }
 
     private void validateFileType(MultipartFile file) {
         // Validate MIME type
         String contentType = file.getContentType();
-        if (contentType == null || !uploadProperties.getAllowedMimeTypes().contains(contentType)) {
+        if (contentType == null || !uploadProperties.allowedMimeTypes().contains(contentType)) {
             // Double check with Tika
             try (InputStream is = file.getInputStream()) {
                 String detectedType = tika.detect(is);
-                if (!uploadProperties.getAllowedMimeTypes().contains(detectedType)) {
+                if (!uploadProperties.allowedMimeTypes().contains(detectedType)) {
                     throw new VideoValidationException(
-                            "Invalid video format. Allowed formats: " + uploadProperties.getAllowedFormats()
-                    );
+                            "Invalid video format. Allowed formats: " + uploadProperties.allowedFormats());
                 }
             } catch (IOException e) {
                 log.warn("Failed to detect file type with Tika", e);
@@ -83,10 +82,9 @@ public class VideoValidationService {
 
         // Check file extension
         String extension = getFileExtension(originalFilename).toLowerCase();
-        if (!uploadProperties.getAllowedFormats().contains(extension)) {
+        if (!uploadProperties.allowedFormats().contains(extension)) {
             throw new VideoValidationException(
-                    "Invalid video format. Allowed formats: " + uploadProperties.getAllowedFormats()
-            );
+                    "Invalid video format. Allowed formats: " + uploadProperties.allowedFormats());
         }
 
         // Check for dangerous characters
@@ -96,15 +94,14 @@ public class VideoValidationService {
     }
 
     public void validateDuration(long durationSeconds) {
-        if (durationSeconds < uploadProperties.getMinDuration()) {
+        if (durationSeconds < uploadProperties.minDuration()) {
             throw new VideoValidationException(
-                    String.format("Video duration must be at least %d seconds", uploadProperties.getMinDuration())
-            );
+                    String.format("Video duration must be at least %d seconds", uploadProperties.minDuration()));
         }
-        if (durationSeconds > uploadProperties.getMaxDuration()) {
+        if (durationSeconds > uploadProperties.maxDuration()) {
             throw new VideoValidationException(
-                    String.format("Video duration exceeds maximum allowed duration of %d seconds", uploadProperties.getMaxDuration())
-            );
+                    String.format("Video duration exceeds maximum allowed duration of %d seconds",
+                            uploadProperties.maxDuration()));
         }
     }
 
@@ -122,4 +119,3 @@ public class VideoValidationService {
         }
     }
 }
-

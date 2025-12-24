@@ -3,28 +3,30 @@ package com.pm.feedservice.infrastructure.webhook;
 import java.time.Instant;
 import java.util.Map;
 
-public class AuthEventPayload {
-    private String eventId;
-    private AuthEventType eventType;
-    private String userId;
-    private Instant timestamp;
-    private Map<String, Object> metadata;
+public record AuthEventPayload(
+        String eventId,
+        AuthEventType eventType,
+        String userId,
+        Instant timestamp,
+        Map<String, Object> metadata) {
+    // Getters for compatibility
+    public String getEventId() {
+        return eventId();
+    }
 
-    public AuthEventPayload() {}
+    public AuthEventType getEventType() {
+        return eventType();
+    }
 
-    public String getEventId() { return eventId; }
-    public void setEventId(String eventId) { this.eventId = eventId; }
+    public String getUserId() {
+        return userId();
+    }
 
-    public AuthEventType getEventType() { return eventType; }
-    public void setEventType(AuthEventType eventType) { this.eventType = eventType; }
+    public Instant getTimestamp() {
+        return timestamp();
+    }
 
-    public String getUserId() { return userId; }
-    public void setUserId(String userId) { this.userId = userId; }
-
-    public Instant getTimestamp() { return timestamp; }
-    public void setTimestamp(Instant timestamp) { this.timestamp = timestamp; }
-
-    public Map<String, Object> getMetadata() { return metadata; }
-    public void setMetadata(Map<String, Object> metadata) { this.metadata = metadata; }
+    public Map<String, Object> getMetadata() {
+        return metadata();
+    }
 }
-

@@ -1,6 +1,6 @@
 package com.pm.mediaservice.infrastructure.webhook;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -46,7 +46,7 @@ public class UserSyncReceiverController {
             @RequestBody UserSyncEventPayload payload) {
 
         log.info("📨 Received user sync event: {} for user: {} (ID: {})",
-                eventType, payload.getUserId(), eventId);
+                eventType, payload.userId(), eventId);
 
         try {
             if (!verifySignature(payload, signature)) {
@@ -61,8 +61,7 @@ public class UserSyncReceiverController {
             return ResponseEntity.ok(Map.of(
                     "status", "success",
                     "eventId", eventId,
-                    "message", "User data cached"
-            ));
+                    "message", "User data cached"));
 
         } catch (Exception e) {
             log.error("❌ Failed to process user sync event {}: {}", eventType, e.getMessage(), e);
@@ -72,35 +71,29 @@ public class UserSyncReceiverController {
     }
 
     private void handleEvent(UserSyncEventPayload event) {
-        String userId = event.getUserId();
+        String userId = event.userId();
 
-        switch (event.getEventType()) {
-            case USER_CREATED:
-            case USER_UPDATED:
-            case USER_AVATAR_UPDATED:
+        switch (event.eventType()) {
+            case USER_CREATED, USER_UPDATED, USER_AVATAR_UPDATED -> {
                 // Cache user data locally
-                userCache.put(userId, event.getUserData());
+                userCache.put(userId, event.userData());
                 log.info("✅ User {} data cached locally", userId);
-                break;
-
-            case USER_ACTIVATED:
+            }
+            case USER_ACTIVATED -> {
                 // Mark user as active in cache
                 if (userCache.containsKey(userId)) {
                     userCache.get(userId).put("active", true);
                 }
                 log.info("✅ User {} marked as active", userId);
-                break;
-
-            case USER_DEACTIVATED:
+            }
+            case USER_DEACTIVATED -> {
                 // Mark user as inactive in cache
                 if (userCache.containsKey(userId)) {
                     userCache.get(userId).put("active", false);
                 }
                 log.info("✅ User {} marked as inactive", userId);
-                break;
-
-            default:
-                log.debug("No specific handler for event type: {}", event.getEventType());
+            }
+            default -> log.debug("No specific handler for event type: {}", event.eventType());
         }
     }
 
@@ -141,4 +134,3 @@ public class UserSyncReceiverController {
         handleEvent(event);
     }
 }
-

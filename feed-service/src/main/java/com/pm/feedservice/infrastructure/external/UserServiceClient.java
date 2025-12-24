@@ -2,13 +2,10 @@ package com.pm.feedservice.infrastructure.external;
 
 import com.pm.feedservice.application.dto.UserMetadataDto;
 import com.pm.feedservice.infrastructure.cache.CategoryWeightsStore;
+import io.micrometer.observation.annotation.Observed;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
-import org.springframework.web.reactive.function.client.WebClient;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -16,25 +13,19 @@ import java.util.Map;
 
 /**
  * Client for the user-service to fetch user metadata including category weights.
- * Provides user data needed for personalized feed generation.
+ * Uses Spring HTTP Interface (UserServiceHttpClient) instead of direct WebClient calls.
  */
 @Component
+@Observed(name = "feed.user.service.client")
 public class UserServiceClient {
     private static final Logger log = LoggerFactory.getLogger(UserServiceClient.class);
 
-    private final WebClient webClient;
+    private final UserServiceHttpClient httpClient;
     private final CategoryWeightsStore categoryWeightsStore;
 
-    @Autowired
-    public UserServiceClient(@Qualifier("userWebClient") WebClient webClient, CategoryWeightsStore categoryWeightsStore) {
-        this.webClient = webClient;
+    public UserServiceClient(UserServiceHttpClient httpClient, CategoryWeightsStore categoryWeightsStore) {
+        this.httpClient = httpClient;
         this.categoryWeightsStore = categoryWeightsStore;
-    }
-
-    // Backward-compatible constructor used in unit tests where a store isn't provided
-    public UserServiceClient(WebClient webClient) {
-        this.webClient = webClient;
-        this.categoryWeightsStore = new CategoryWeightsStore();
     }
 
     /**
@@ -53,15 +44,10 @@ public class UserServiceClient {
         }
 
         try {
-            CategoryWeightsResponse resp = webClient.get()
-                    .uri("/users/{id}/categories", id)
-                    .accept(MediaType.APPLICATION_JSON)
-                    .retrieve()
-                    .bodyToMono(CategoryWeightsResponse.class)
-                    .blockOptional().orElse(null);
+            UserServiceHttpClient.CategoryWeightsResponse resp = httpClient.fetchCategoryWeights(id);
 
-            Map<String, Double> cw = resp != null && resp.categoryWeights != null
-                ? resp.categoryWeights : createDefaultWeights();
+            Map<String, Double> cw = resp != null && resp.categoryWeights() != null
+                ? resp.categoryWeights() : createDefaultWeights();
 
             // Check for locally updated weights (reflects latest push)
             Map<String, Double> local = categoryWeightsStore.get(id);
@@ -106,10 +92,5 @@ public class UserServiceClient {
             weights.put(category, equalWeight);
         }
         return weights;
-    }
-
-    private static class CategoryWeightsResponse {
-        public Long userId;
-        public Map<String, Double> categoryWeights;
     }
 }

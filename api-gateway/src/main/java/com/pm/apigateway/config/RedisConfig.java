@@ -1,6 +1,5 @@
 package com.pm.apigateway.config;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
@@ -15,17 +14,17 @@ import org.springframework.data.redis.serializer.StringRedisSerializer;
 @Configuration
 public class RedisConfig {
 
-    @Value("${spring.data.redis.host:localhost}")
-    private String redisHost;
+    private final GatewayProperties.RedisConfig redisConfig;
 
-    @Value("${spring.data.redis.port:6379}")
-    private int redisPort;
+    public RedisConfig(GatewayProperties gatewayProperties) {
+        this.redisConfig = gatewayProperties.redis();
+    }
 
     @Bean
     public RedisConnectionFactory redisConnectionFactory() {
         RedisStandaloneConfiguration config = new RedisStandaloneConfiguration();
-        config.setHostName(redisHost);
-        config.setPort(redisPort);
+        config.setHostName(redisConfig.host());
+        config.setPort(redisConfig.port());
         return new LettuceConnectionFactory(config);
     }
 
@@ -45,4 +44,3 @@ public class RedisConfig {
         return template;
     }
 }
-

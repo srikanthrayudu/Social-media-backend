@@ -2,14 +2,10 @@ package com.pm.feedservice.application.recommendation;
 
 import com.pm.feedservice.domain.content.Reel;
 import com.pm.feedservice.domain.feed.BoxParams;
+import com.pm.feedservice.infrastructure.external.MLModelHttpClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
-import org.springframework.web.reactive.function.BodyInserters;
-import org.springframework.web.reactive.function.client.WebClient;
-import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -17,36 +13,29 @@ import java.util.List;
 
 /**
  * Client for the Python ML ranking service.
- * POST {baseUrl}/rank with body { reels: [...], boxParams: {...} } -> List<Reel>
+ * Uses Spring HTTP Interface (MLModelHttpClient) instead of direct WebClient calls.
  */
 @Component
 public class MLModelClient {
     private static final Logger log = LoggerFactory.getLogger(MLModelClient.class);
 
-    private final WebClient webClient;
+    private final MLModelHttpClient httpClient;
 
-    public MLModelClient(@Qualifier("mlWebClient") WebClient webClient) {
-        this.webClient = webClient;
+    public MLModelClient(MLModelHttpClient httpClient) {
+        this.httpClient = httpClient;
     }
 
     public List<Reel> rankReels(List<Reel> reels, BoxParams params) {
         if (reels == null || reels.isEmpty()) return List.of();
 
         try {
-            Mono<List<Reel>> call = webClient.post()
-                    .uri("/rank")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .accept(MediaType.APPLICATION_JSON)
-                    .body(BodyInserters.fromValue(new RankRequest(reels, params)))
-                    .retrieve()
-                    // Expect a wrapper object { "ranked_reels": [...] }
-                    .bodyToMono(RankResponse.class)
-                    .map(resp -> {
-                        List<Reel> list = (resp != null && resp.rankedReels != null) ? resp.rankedReels : List.of();
-                        return ensureScores(list, params);
-                    });
+            MLModelHttpClient.RankRequest request = new MLModelHttpClient.RankRequest(reels, params);
+            MLModelHttpClient.RankResponse resp = httpClient.rankReels(request);
 
-            List<Reel> ranked = call.blockOptional().orElseGet(() -> fallbackRank(reels, params));
+            List<Reel> ranked = (resp != null && resp.rankedReels() != null)
+                    ? ensureScores(resp.rankedReels(), params)
+                    : fallbackRank(reels, params);
+
             log.debug("Python ML ranked {} reels", ranked.size());
             return ranked;
         } catch (Exception e) {
@@ -91,14 +80,4 @@ public class MLModelClient {
         scored.sort(Comparator.comparingDouble(Reel::getScore).reversed());
         return scored;
     }
-
-    // Simple request body DTO
-    private record RankRequest(List<Reel> reels, BoxParams boxParams) {}
-
-    // Response wrapper DTO matching FastAPI response { "ranked_reels": [...] }
-    private static class RankResponse {
-        @com.fasterxml.jackson.annotation.JsonProperty("ranked_reels")
-        public List<Reel> rankedReels;
-    }
 }
-

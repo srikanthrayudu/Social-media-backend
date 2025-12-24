@@ -45,13 +45,12 @@ public class PreferencesController {
     public PreferencesResponse updateCategoryWeights(
             @PathVariable Long userId,
             @RequestBody CategoryWeightsUpdateRequest request) {
-        boolean replace = request.replace != null ? request.replace : false;
-        return preferencesService.updateCategoryWeights(userId, request.categoryWeights, replace);
+        boolean replace = request.replace() != null ? request.replace() : false;
+        return preferencesService.updateCategoryWeights(userId, request.categoryWeights(), replace);
     }
 
-    public static class CategoryWeightsUpdateRequest {
-        public Map<String, Double> categoryWeights;
-        public Boolean replace;
+    public record CategoryWeightsUpdateRequest(
+            Map<String, Double> categoryWeights,
+            Boolean replace) {
     }
 }
-

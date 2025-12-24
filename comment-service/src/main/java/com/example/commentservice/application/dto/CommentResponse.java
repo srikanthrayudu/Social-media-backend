@@ -9,102 +9,15 @@ import java.util.List;
  * This DTO decouples the domain model from API representation,
  * allowing independent evolution of both.
  */
-public class CommentResponse {
-
-    private String id;
-    private String postId;
-    private String authorId;
-    private String content;
-    private String parentCommentId;
-    private Instant createdAt;
-    private Instant updatedAt;
-    private boolean deleted;
-    private int replyCount;
-    private List<CommentResponse> replies; // Optional: for nested thread view
-
-    public CommentResponse() {
-    }
-
-    // Getters and Setters
-
-    public String getId() {
-        return id;
-    }
-
-    public void setId(String id) {
-        this.id = id;
-    }
-
-    public String getPostId() {
-        return postId;
-    }
-
-    public void setPostId(String postId) {
-        this.postId = postId;
-    }
-
-    public String getAuthorId() {
-        return authorId;
-    }
-
-    public void setAuthorId(String authorId) {
-        this.authorId = authorId;
-    }
-
-    public String getContent() {
-        return content;
-    }
-
-    public void setContent(String content) {
-        this.content = content;
-    }
-
-    public String getParentCommentId() {
-        return parentCommentId;
-    }
-
-    public void setParentCommentId(String parentCommentId) {
-        this.parentCommentId = parentCommentId;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
-    }
-
-    public void setCreatedAt(Instant createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public Instant getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(Instant updatedAt) {
-        this.updatedAt = updatedAt;
-    }
-
-    public boolean isDeleted() {
-        return deleted;
-    }
-
-    public void setDeleted(boolean deleted) {
-        this.deleted = deleted;
-    }
-
-    public int getReplyCount() {
-        return replyCount;
-    }
-
-    public void setReplyCount(int replyCount) {
-        this.replyCount = replyCount;
-    }
-
-    public List<CommentResponse> getReplies() {
-        return replies;
-    }
-
-    public void setReplies(List<CommentResponse> replies) {
-        this.replies = replies;
-    }
-}
-
+public record CommentResponse(
+        String id,
+        String postId,
+        String authorId,
+        String content,
+        String parentCommentId,
+        Instant createdAt,
+        Instant updatedAt,
+        boolean deleted,
+        int replyCount,
+        List<CommentResponse> replies
+) {}

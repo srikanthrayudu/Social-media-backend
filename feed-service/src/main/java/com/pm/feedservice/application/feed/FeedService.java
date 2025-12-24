@@ -21,8 +21,8 @@ import java.util.stream.Collectors;
  * Architecture Flow:
  * 1. Fetch user metadata (user ID, category weights) from user-service
  * 2. Fetch reel metadata from media-service in batches by category
- *    - Static metadata: title, description, creator, URLs
- *    - Interaction metadata: views, likes, shares, watch time
+ * - Static metadata: title, description, creator, URLs
+ * - Interaction metadata: views, likes, shares, watch time
  * 3. Send batches category-wise (one by one) to ML model
  * 4. ML model returns ranked reels for each category
  * 5. Select reels from each category based on user's category weights
@@ -44,8 +44,8 @@ public class FeedService {
     private final BatchProcessingService batchProcessingService;
 
     public FeedService(FeedAssembler feedAssembler, FeedRankingService rankingService, MLModelClient mlModelClient,
-                      MediaServiceClient mediaServiceClient, UserServiceClient userServiceClient,
-                      CategoryWeightsStore categoryWeightsStore, BatchProcessingService batchProcessingService) {
+            MediaServiceClient mediaServiceClient, UserServiceClient userServiceClient,
+            CategoryWeightsStore categoryWeightsStore, BatchProcessingService batchProcessingService) {
         this.feedAssembler = feedAssembler;
         this.rankingService = rankingService;
         this.mlModelClient = mlModelClient;
@@ -60,7 +60,8 @@ public class FeedService {
      *
      * Flow:
      * 1. Fetch user metadata (ID + category weights) from user-service
-     * 2. Fetch reel metadata by category from media-service (WAITS for ALL categories)
+     * 2. Fetch reel metadata by category from media-service (WAITS for ALL
+     * categories)
      * 3. Process batches category-wise through ML model
      * 4. Select reels based on category weights
      * 5. Return final merged feed
@@ -73,7 +74,7 @@ public class FeedService {
         log.info("Step 1/5: Fetching user metadata from user-service...");
         UserMetadataDto userMetadata = userServiceClient.fetchUserMetadata(userId);
         log.info("Step 1/5: ✓ User metadata fetched. {} categories with weights",
-                 userMetadata.getCategoryWeights() != null ? userMetadata.getCategoryWeights().size() : 0);
+                userMetadata.categoryWeights() != null ? userMetadata.categoryWeights().size() : 0);
 
         // Step 2: Fetch reel metadata by category from media-service
         // THIS WAITS FOR ALL CATEGORIES TO BE FETCHED BEFORE PROCEEDING
@@ -90,18 +91,17 @@ public class FeedService {
         log.info("Step 2/5: ✓ ALL categories fetched. {} total reels across {} categories",
                 totalReels, reelsByCategory.size());
 
-        // Step 3 & 4: Process batches category-wise through ML model and get ranked results
+        // Step 3 & 4: Process batches category-wise through ML model and get ranked
+        // results
         log.info("Step 3-4/5: Processing batches through ML model (category by category)...");
         Map<String, List<Reel>> rankedByCategory = batchProcessingService.processInBatches(
-            reelsByCategory, userMetadata, count
-        );
+                reelsByCategory, userMetadata, count);
         log.info("Step 3-4/5: ✓ ML ranking complete for {} categories", rankedByCategory.size());
 
         // Step 5: Select reels from ranked categories based on user's category weights
         log.info("Step 5/5: Selecting and interleaving reels based on category weights...");
         List<Reel> selectedReels = batchProcessingService.selectByWeights(
-            rankedByCategory, userMetadata, count
-        );
+                rankedByCategory, userMetadata, count);
 
         long elapsed = System.currentTimeMillis() - overallStart;
         log.info("========== FEED GENERATION COMPLETE for user {} in {} ms. Final feed: {} reels ==========",
@@ -115,18 +115,22 @@ public class FeedService {
      * Uses the original weighted merge approach.
      */
     public List<Reel> getFeedLegacy(String userId, int count) {
-        // Try fetching candidates from Media Service by categories; if unavailable, fallback to local generation
+        // Try fetching candidates from Media Service by categories; if unavailable,
+        // fallback to local generation
         List<Reel> candidates = fetchCandidatesFromMedia(count * 3);
         if (candidates.isEmpty()) {
             candidates = generateCandidateReels(userId, count * 3);
         }
-        if (candidates.isEmpty()) return List.of();
+        if (candidates.isEmpty())
+            return List.of();
 
         // Split by category into boxes and get defaults
         List<FeedAssembler.CategoryBox> boxes = feedAssembler.splitIntoBoxes(candidates);
-        if (boxes.isEmpty()) return List.of();
+        if (boxes.isEmpty())
+            return List.of();
 
-        // Fetch user category weights from user-service (JSONB-backed). Safe fallback to empty/uniform.
+        // Fetch user category weights from user-service (JSONB-backed). Safe fallback
+        // to empty/uniform.
         Map<String, Double> userWeights = userServiceClient.fetchCategoryWeights(userId);
 
         // Rank each box via ML service
@@ -145,9 +149,11 @@ public class FeedService {
 
     /**
      * Fetch reels organized by category from media-service.
-     * Each category gets a batch of reels with both static and interaction metadata.
+     * Each category gets a batch of reels with both static and interaction
+     * metadata.
      *
-     * IMPORTANT: This method WAITS until ALL categories are fetched before returning.
+     * IMPORTANT: This method WAITS until ALL categories are fetched before
+     * returning.
      * It fetches categories sequentially to avoid overwhelming the media service
      * and ensures all data is ready before proceeding to ML ranking.
      */
@@ -201,7 +207,7 @@ public class FeedService {
      * Fetches 100 reels per category to ensure sufficient variety for ML ranking.
      */
     private List<Reel> fetchCandidatesFromMedia(int approx) {
-        int perCategory = 100;  // Fixed: Fetch 100 reels per category
+        int perCategory = 100; // Fixed: Fetch 100 reels per category
         List<Reel> all = new ArrayList<>(FeedAssembler.CATEGORIES.size() * perCategory);
         for (String c : FeedAssembler.CATEGORIES) {
             List<Reel> list = mediaServiceClient.fetchByCategory(c, 0, perCategory);
@@ -241,4 +247,3 @@ public class FeedService {
         return list;
     }
 }
-

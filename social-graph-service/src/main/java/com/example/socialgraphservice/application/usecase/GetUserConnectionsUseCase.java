@@ -4,6 +4,8 @@ import com.example.socialgraphservice.domain.model.RelationshipType;
 import com.example.socialgraphservice.domain.model.UserId;
 import com.example.socialgraphservice.domain.repository.SocialGraphRepository;
 import com.example.socialgraphservice.domain.service.MutualConnectionsService;
+import io.micrometer.observation.annotation.Observed;
+import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Set;
@@ -15,6 +17,8 @@ import java.util.Set;
  * - Aggregate data from multiple domain services
  * - Provide a comprehensive view of a user's connections
  */
+@Component
+@Observed(name = "get.user.connections.usecase")
 public class GetUserConnectionsUseCase {
 
     private final SocialGraphRepository socialGraphRepository;

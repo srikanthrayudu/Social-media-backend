@@ -1,8 +1,8 @@
 package com.pm.feedservice.infrastructure.webhook;
 
+import com.pm.feedservice.infrastructure.config.FeedServiceProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.Mac;
@@ -20,11 +20,13 @@ public class WebhookSignatureValidator {
     private static final Logger log = LoggerFactory.getLogger(WebhookSignatureValidator.class);
     private static final String SIGNATURE_ALGORITHM = "HmacSHA256";
 
-    @Value("${webhook.secret:default-webhook-secret-change-in-production}")
-    private String webhookSecret;
+    private final String webhookSecret;
+    private final boolean validationEnabled;
 
-    @Value("${webhook.validation.enabled:true}")
-    private boolean validationEnabled;
+    public WebhookSignatureValidator(FeedServiceProperties properties) {
+        this.webhookSecret = properties.webhook().secret();
+        this.validationEnabled = properties.webhook().validationEnabled();
+    }
 
     /**
      * Validate webhook signature.
@@ -80,4 +82,3 @@ public class WebhookSignatureValidator {
         return Base64.getEncoder().encodeToString(hash);
     }
 }
-
