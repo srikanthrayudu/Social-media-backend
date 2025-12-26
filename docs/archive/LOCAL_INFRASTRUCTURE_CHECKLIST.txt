@@ -1,0 +1,265 @@
+╔══════════════════════════════════════════════════════════════╗
+║  ✅ LOCAL INFRASTRUCTURE CONFIGURATION CHECKLIST             ║
+╚══════════════════════════════════════════════════════════════╝
+
+Use this checklist to verify your local infrastructure is ready.
+
+═══════════════════════════════════════════════════════════════
+STEP 1: VERIFY INFRASTRUCTURE IS RUNNING
+═══════════════════════════════════════════════════════════════
+
+[ ] PostgreSQL 16 is running on port 5432
+    Command: systemctl status postgresql
+    Test: psql -U postgres -c "SELECT version()"
+
+[ ] MongoDB is running on port 27017
+    Command: systemctl status mongod
+    Test: mongosh --quiet --eval "db.version()"
+
+[ ] RabbitMQ is running on ports 5672, 15672
+    Command: systemctl status rabbitmq-server
+    Test: curl -u guest:guest http://localhost:15672/api/overview
+
+[ ] Redis is running on port 6379
+    Command: systemctl status redis
+    Test: redis-cli ping
+
+[ ] MinIO is running on ports 9000, 9001
+    Command: systemctl status minio
+    Test: curl http://localhost:9000/minio/health/live
+
+═══════════════════════════════════════════════════════════════
+STEP 2: CREATE DATABASES
+═══════════════════════════════════════════════════════════════
+
+PostgreSQL Databases:
+[ ] authdb exists
+    Command: sudo -u postgres psql -c "\l" | grep authdb
+
+[ ] userdb exists
+    Command: sudo -u postgres psql -c "\l" | grep userdb
+
+[ ] mediadb exists
+    Command: sudo -u postgres psql -c "\l" | grep mediadb
+
+    If missing, run: ./create-databases.sh
+
+MongoDB Databases (auto-created on first use):
+[ ] commentdb (will be created by comment-service)
+[ ] messaging (will be created by messaging-service)
+[ ] socialgraphdb (will be created by social-graph-service)
+
+═══════════════════════════════════════════════════════════════
+STEP 3: CREATE MINIO BUCKETS
+═══════════════════════════════════════════════════════════════
+
+MinIO Buckets:
+[ ] reels bucket exists
+[ ] posts bucket exists
+
+    Run: ./verify-minio.sh
+
+═══════════════════════════════════════════════════════════════
+STEP 4: VERIFY APPLICATION PROPERTIES
+═══════════════════════════════════════════════════════════════
+
+Each service should have exactly 2 files:
+[ ] auth-service/src/main/resources/
+    - application.properties ✓
+    - application.yml ✓
+
+[ ] user-service/src/main/resources/
+    - application.properties ✓
+    - application.yml ✓
+
+[ ] media-service/src/main/resources/
+    - application.properties ✓
+    - application.yml ✓
+
+[ ] feed-service/src/main/resources/
+    - application.properties ✓
+    - application.yml ✓
+
+[ ] comment-service/src/main/resources/
+    - application.properties ✓
+    - application.yml ✓
+
+[ ] messaging-service/src/main/resources/
+    - application.properties ✓
+    - application.yml ✓
+
+[ ] social-graph-service/src/main/resources/
+    - application.properties ✓
+    - application.yml ✓
+
+[ ] api-gateway/src/main/resources/
+    - application.properties ✓
+    - application.yml ✓
+
+═══════════════════════════════════════════════════════════════
+STEP 5: VERIFY CONFIGURATION VALUES
+═══════════════════════════════════════════════════════════════
+
+PostgreSQL Connections (all use localhost:5432):
+[ ] auth-service: jdbc:postgresql://localhost:5432/authdb
+[ ] user-service: jdbc:postgresql://localhost:5432/userdb
+[ ] media-service: jdbc:postgresql://localhost:5432/mediadb
+
+MongoDB Connections (all use localhost:27017):
+[ ] comment-service: mongodb://admin:admin123@localhost:27017/commentdb?authSource=admin
+[ ] messaging-service: mongodb://admin:admin123@localhost:27017/messaging?authSource=admin
+[ ] social-graph-service: mongodb://admin:admin123@localhost:27017/socialgraphdb?authSource=admin
+
+Redis Connections (all use localhost:6379):
+[ ] user-service: localhost:6379
+[ ] media-service: localhost:6379
+[ ] messaging-service: localhost:6379
+[ ] api-gateway: localhost:6379
+
+RabbitMQ Connection:
+[ ] media-service: localhost:5672 (guest/guest)
+
+MinIO Connection:
+[ ] media-service: http://localhost:9000 (minioadmin/minioadmin)
+    - Buckets: reels, posts
+
+Service-to-Service URLs (all use localhost):
+[ ] feed-service → user-service: http://localhost:8081
+[ ] feed-service → media-service: http://localhost:8082
+[ ] social-graph-service → user-service: http://localhost:8081
+[ ] social-graph-service → feed-service: http://localhost:8083
+[ ] messaging-service → user-service: http://localhost:8081
+[ ] api-gateway → all services: http://localhost:PORT
+
+═══════════════════════════════════════════════════════════════
+STEP 6: VERIFY SECURITY CONFIGURATION
+═══════════════════════════════════════════════════════════════
+
+JWT Secret (must be identical in all services):
+[ ] All services use: MySecureJwtKey2025-ChangeMeInProduction-64CharSecret12345
+
+    Services to check:
+    - auth-service
+    - user-service
+    - media-service
+    - feed-service
+    - messaging-service
+    - social-graph-service
+
+Webhook Secrets:
+[ ] auth.webhook.secret: default-webhook-secret-change-me-in-production
+[ ] user.sync.webhook.secret: default-webhook-secret-change-me
+[ ] webhook.secret: change-this-secret-in-production
+
+═══════════════════════════════════════════════════════════════
+STEP 7: RUN VERIFICATION SCRIPTS
+═══════════════════════════════════════════════════════════════
+
+[ ] Run infrastructure verification:
+    ./verify-connections.sh
+    Expected: All services show ✓ Connected
+
+[ ] Run MinIO verification:
+    ./verify-minio.sh
+    Expected: Buckets created, policies set
+
+[ ] Run pre-flight check:
+    ./preflight-check.sh
+    Expected: 0 errors, ready to start
+
+═══════════════════════════════════════════════════════════════
+STEP 8: BUILD SERVICES
+═══════════════════════════════════════════════════════════════
+
+[ ] Build all services:
+    mvn clean install -DskipTests
+
+    Expected output: BUILD SUCCESS for all modules
+
+═══════════════════════════════════════════════════════════════
+STEP 9: START SERVICES
+═══════════════════════════════════════════════════════════════
+
+[ ] Start all services:
+    ./run-all-native.sh
+
+    Services should start in this order:
+    1. auth-service (8084)
+    2. user-service (8081)
+    3. media-service (8082)
+    4. feed-service (8083)
+    5. comment-service (8085)
+    6. social-graph-service (8086)
+    7. messaging-service (8087)
+    8. api-gateway (8080)
+
+═══════════════════════════════════════════════════════════════
+STEP 10: VERIFY SERVICES ARE RUNNING
+═══════════════════════════════════════════════════════════════
+
+Health Checks (all should return {"status":"UP"}):
+[ ] curl http://localhost:8084/actuator/health  # auth-service
+[ ] curl http://localhost:8081/actuator/health  # user-service
+[ ] curl http://localhost:8082/actuator/health  # media-service
+[ ] curl http://localhost:8083/actuator/health  # feed-service
+[ ] curl http://localhost:8085/actuator/health  # comment-service
+[ ] curl http://localhost:8086/actuator/health  # social-graph-service
+[ ] curl http://localhost:8087/actuator/health  # messaging-service
+[ ] curl http://localhost:8080/actuator/health  # api-gateway
+
+═══════════════════════════════════════════════════════════════
+QUICK TROUBLESHOOTING
+═══════════════════════════════════════════════════════════════
+
+If a service fails to start:
+
+1. Check infrastructure is running:
+   ./verify-connections.sh
+
+2. Check application.properties file:
+   - Verify database URLs use localhost
+   - Verify port numbers are correct
+   - Verify credentials match infrastructure
+
+3. Check logs:
+   tail -f logs/{service-name}.log
+
+4. Common issues:
+   - Database not created → Run ./create-databases.sh
+   - MinIO buckets missing → Run ./verify-minio.sh
+   - Port already in use → Stop other services
+   - Wrong credentials → Check application.properties
+
+═══════════════════════════════════════════════════════════════
+DOCUMENTATION REFERENCE
+═══════════════════════════════════════════════════════════════
+
+For detailed information, see:
+
+[ ] LOCAL_INFRASTRUCTURE_VERIFICATION.txt
+    Complete verification results
+
+[ ] APPLICATION_CONFIG_GUIDE.md
+    Configuration guide and usage
+
+[ ] CONFIG_CONSOLIDATION_COMPLETE.txt
+    Configuration consolidation summary
+
+[ ] MINIO_FINAL_SUMMARY.txt
+    MinIO setup and bucket details
+
+[ ] SETUP_COMPLETE.txt
+    Quick setup reference
+
+═══════════════════════════════════════════════════════════════
+✅ CHECKLIST COMPLETE
+═══════════════════════════════════════════════════════════════
+
+Once all items are checked, your local infrastructure is ready!
+
+Run: ./run-all-native.sh
+
+Access services at: http://localhost:8080 (API Gateway)
+
+═══════════════════════════════════════════════════════════════
+

@@ -1,0 +1,27 @@
+#!/bin/bash
+echo "🔍 Testing Container Network Isolation"
+echo "======================================"
+echo ""
+# Check if containers exist
+echo "1. Checking running containers..."
+podman ps --format "table {{.Names}}\t{{.Ports}}" | grep -E "(postgres|auth-service)" || echo "No postgres containers running"
+echo ""
+# Show network configuration
+echo "2. Network configuration in podman-compose.yml:"
+echo ""
+grep -A 3 "postgres-auth:" podman-compose.yml | grep -E "(ports:|hostname:|container_name:)"
+echo ""
+grep -A 3 "postgres-user:" podman-compose.yml | grep -E "(ports:|hostname:|container_name:)"
+echo ""
+grep -A 3 "postgres-media:" podman-compose.yml | grep -E "(ports:|hostname:|container_name:)"
+echo ""
+# Show how auth-service connects
+echo "3. How auth-service connects:"
+echo ""
+grep -A 15 "auth-service:" podman-compose.yml | grep "SPRING_DATASOURCE_URL"
+echo ""
+echo "✅ Summary:"
+echo "  - Each container runs PostgreSQL on port 5432 INSIDE the container"
+echo "  - Host machine maps different ports (5432, 5433, 5434) to avoid conflicts"
+echo "  - Containers use hostnames (postgres-auth:5432) for internal communication"
+echo "  - No confusion because each container is isolated!"

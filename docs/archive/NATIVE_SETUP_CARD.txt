@@ -1,0 +1,140 @@
+╔══════════════════════════════════════════════════════════════╗
+║     NATIVE LOCAL SETUP - Quick Reference Card                ║
+║     (Running Everything WITHOUT Docker)                      ║
+╚══════════════════════════════════════════════════════════════╝
+
+📋 WHAT YOU HAVE INSTALLED
+═══════════════════════════════════════════════════════════════
+✓ PostgreSQL 16    (running on port 5432)
+✓ MongoDB          (running on port 27017)
+✓ RabbitMQ         (running on ports 5672, 15672)
+✓ Java 25 + Maven
+? Redis            (optional, not currently installed)
+? MinIO            (optional, not currently installed)
+
+🚀 QUICK START (3 COMMANDS)
+═══════════════════════════════════════════════════════════════
+1. Create databases:
+   ./create-databases.sh
+
+2. Build all services:
+   mvn clean install -DskipTests
+
+3. Run everything:
+   ./run-all-native.sh
+
+That's it! 🎉
+
+🌐 ACCESS YOUR SERVICES
+═══════════════════════════════════════════════════════════════
+Main Entry Point:  http://localhost:8080  (API Gateway)
+RabbitMQ UI:       http://localhost:15672 (guest/guest)
+
+Individual Services:
+  Auth Service:       http://localhost:8084
+  User Service:       http://localhost:8081
+  Media Service:      http://localhost:8082
+  Feed Service:       http://localhost:8083
+  Comment Service:    http://localhost:8085
+  Social Graph:       http://localhost:8086
+  Messaging Service:  http://localhost:8087
+  ML Model:           http://localhost:5000
+
+🎮 TMUX CONTROLS (when running all services)
+═══════════════════════════════════════════════════════════════
+Ctrl+B then W     - List all service windows
+Ctrl+B then N     - Next service
+Ctrl+B then P     - Previous service
+Ctrl+B then 0-9   - Jump to service number
+Ctrl+B then D     - Detach (services keep running!)
+Ctrl+B then C     - Create new window
+
+To reattach:  tmux attach -t social-backend-native
+To stop all:  tmux kill-session -t social-backend-native
+
+📊 DATABASE CONNECTIONS
+═══════════════════════════════════════════════════════════════
+PostgreSQL (all on port 5432):
+  authdb:   localhost:5432/authdb   (postgres/postgres)
+  userdb:   localhost:5432/userdb   (postgres/postgres)
+  mediadb:  localhost:5432/mediadb  (postgres/postgres)
+
+MongoDB (port 27017):
+  URI: mongodb://admin:admin123@localhost:27017/?authSource=admin
+  Databases: commentdb, messaging, social_graph
+
+🛠️ USEFUL COMMANDS
+═══════════════════════════════════════════════════════════════
+Check infrastructure status:
+  ./setup-native-local.sh status
+
+Run single service:
+  cd auth-service
+  mvn spring-boot:run -Dspring-boot.run.profiles=native
+
+View logs (if running in background):
+  tail -f logs/native/*.log
+
+Stop all services:
+  tmux kill-session -t social-backend-native
+  # OR
+  pkill -f 'spring-boot:run'
+
+Database CLI access:
+  sudo -u postgres psql -d authdb
+  mongosh mongodb://admin:admin123@localhost:27017
+
+🧪 TEST YOUR SETUP
+═══════════════════════════════════════════════════════════════
+1. Register a user:
+curl -X POST http://localhost:8080/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"username":"test","email":"test@example.com","password":"Test@1234"}'
+
+2. Login:
+curl -X POST http://localhost:8080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"test","password":"Test@1234"}'
+
+3. Check health:
+curl http://localhost:8084/actuator/health
+
+🔧 TROUBLESHOOTING
+═══════════════════════════════════════════════════════════════
+Port already in use:
+  sudo fuser -k 8080/tcp
+
+PostgreSQL issues:
+  sudo systemctl status postgresql
+  sudo systemctl restart postgresql
+
+MongoDB issues:
+  sudo systemctl status mongod
+  sudo systemctl restart mongod
+
+RabbitMQ issues:
+  sudo rabbitmqctl status
+  sudo systemctl restart rabbitmq-server
+
+Build issues:
+  mvn clean install -DskipTests -U
+
+📚 DOCUMENTATION
+═══════════════════════════════════════════════════════════════
+Full Guide:        NATIVE_LOCAL_GUIDE.md
+Scripts:
+  - create-databases.sh      (setup databases)
+  - run-all-native.sh        (run all services)
+  - setup-native-local.sh    (full setup with checks)
+
+💡 PRO TIPS
+═══════════════════════════════════════════════════════════════
+1. Install tmux for best experience: sudo apt install tmux
+2. Install Redis for caching: sudo apt install redis-server
+3. Use IntelliJ IDEA for debugging individual services
+4. Keep tmux session running, detach when not using
+
+═══════════════════════════════════════════════════════════════
+Need help? Check NATIVE_LOCAL_GUIDE.md for detailed instructions
+═══════════════════════════════════════════════════════════════
+

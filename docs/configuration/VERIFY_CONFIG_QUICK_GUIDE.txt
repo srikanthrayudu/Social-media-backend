@@ -1,0 +1,158 @@
+╔══════════════════════════════════════════════════════════════╗
+║  QUICK GUIDE: How to Know Which Config File Is Being Used   ║
+╚══════════════════════════════════════════════════════════════╝
+
+🎯 QUICK ANSWER
+═══════════════════════════════════════════════════════════════
+
+Method 1: CHECK STARTUP LOGS (Easiest)
+───────────────────────────────────────────────────────────────
+When you start a service, look for this line:
+
+  INFO --- o.s.boot.context.config.ConfigDataEnvironmentPostProcessor
+  : Loading configuration from optional:classpath:/application.properties
+  : Loading configuration from optional:classpath:/application.yml
+
+Both files are loaded! But .properties takes precedence.
+
+Method 2: CHECK DATABASE URL (Most Reliable)
+───────────────────────────────────────────────────────────────
+After service starts, check the logs for database connection:
+
+  If you see: jdbc:postgresql://localhost:5432
+  → Using application.properties ✓ (Local config)
+
+  If you see: jdbc:postgresql://postgres-user:5432
+  → Using application.yml ✗ (Docker config - wrong for local!)
+
+Method 3: USE THE VERIFICATION SCRIPT
+───────────────────────────────────────────────────────────────
+Run this script while the service is running:
+
+  ./check-active-config.sh 8081 user-service
+
+This will show:
+  • Which config files are loaded
+  • Active database URLs
+  • Active profiles
+  • All configuration sources
+
+Method 4: CHECK ACTUATOR ENDPOINT
+───────────────────────────────────────────────────────────────
+While service is running:
+
+  # Check database URL
+  curl http://localhost:8081/actuator/env/spring.datasource.url
+
+  # Check all config sources
+  curl http://localhost:8081/actuator/env | jq '.propertySources'
+
+═══════════════════════════════════════════════════════════════
+
+⚠️  IMPORTANT: CURRENT SETUP BEHAVIOR
+═══════════════════════════════════════════════════════════════
+
+Our current setup has BOTH files present:
+  • application.properties (localhost values)
+  • application.yml (Docker service names)
+
+Spring Boot Behavior:
+  1. Loads BOTH files
+  2. For duplicate keys, .properties wins
+  3. For unique keys, both contribute
+
+Result:
+  ✓ Local deployment: Uses .properties (localhost) ✓
+  ✓ Docker deployment: Needs profile or ENV override
+
+═══════════════════════════════════════════════════════════════
+
+📋 VERIFICATION CHECKLIST
+═══════════════════════════════════════════════════════════════
+
+When you start a service locally, verify:
+
+[ ] 1. Check startup logs show "application.properties"
+      mvn spring-boot:run | grep "Loading configuration"
+
+[ ] 2. Check database URL in logs contains "localhost"
+      grep "jdbc:postgresql://localhost" logs/*.log
+
+[ ] 3. Service connects successfully to local databases
+      Check logs for successful connection messages
+
+[ ] 4. Run verification script
+      ./check-active-config.sh 8081 user-service
+
+═══════════════════════════════════════════════════════════════
+
+🔍 EXAMPLE VERIFICATION
+═══════════════════════════════════════════════════════════════
+
+Start user-service:
+  cd user-service
+  mvn spring-boot:run
+
+Expected logs:
+  ✓ Loading configuration from .../application.properties
+  ✓ Loading configuration from .../application.yml
+  ✓ HikariPool-1 - Starting...
+  ✓ HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@...
+  ✓ Started UserServiceApplication in 5.432 seconds
+
+Check active config:
+  ./check-active-config.sh 8081 user-service
+
+Expected output:
+  ✓ Using LOCAL configuration
+  Database URL: jdbc:postgresql://localhost:5432/userdb
+  Source: application.properties
+
+═══════════════════════════════════════════════════════════════
+
+📝 COMMANDS REFERENCE
+═══════════════════════════════════════════════════════════════
+
+# Start service with verbose logging
+mvn spring-boot:run -Dlogging.level.org.springframework.boot=DEBUG
+
+# Check what config files exist
+ls -la src/main/resources/application*
+
+# Check active configuration while running
+./check-active-config.sh <port> <service-name>
+
+# Examples:
+./check-active-config.sh 8081 user-service
+./check-active-config.sh 8082 media-service
+./check-active-config.sh 8084 auth-service
+
+# Check database connection in logs
+tail -f logs/user-service.log | grep datasource
+
+# Check actuator endpoint
+curl http://localhost:8081/actuator/env | jq '.propertySources[] | .name'
+
+═══════════════════════════════════════════════════════════════
+
+✅ VERIFICATION SUMMARY
+═══════════════════════════════════════════════════════════════
+
+To know which config file is active:
+
+1. Look at startup logs for "Loading configuration from..."
+2. Check database URL (localhost = .properties)
+3. Run: ./check-active-config.sh <port> <service-name>
+4. Check actuator endpoints
+
+For local deployment:
+  → Should use application.properties with localhost values ✓
+
+For Docker deployment:
+  → Should use application.yml with service names ✓
+
+═══════════════════════════════════════════════════════════════
+
+Created: December 24, 2025
+Tools: check-active-config.sh, HOW_TO_VERIFY_ACTIVE_CONFIG.md
+

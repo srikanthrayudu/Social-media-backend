@@ -1,0 +1,58 @@
+================================================================================
+USER SERVICE REDUNDANCY FIX - COMPLETED
+================================================================================
+Date: December 25, 2025
+PROBLEM:
+--------
+Category weights were stored in TWO places:
+1. user_priority table (separate rows per category)
+2. user_preferences.category_weights (JSONB column)
+SOLUTION:
+---------
+✅ Removed UserPriority entity, repository, service, controller
+✅ Consolidated to UserPreferences.categoryWeights (JSONB)
+✅ Updated Postman collections (removed /priority endpoints)
+✅ Created V3 migration to drop user_priority table
+✅ Renamed test file to CategoryWeightsIntegrationTest
+FILES DELETED:
+--------------
+- domain/priority/PriorityController.java
+- domain/priority/UserPriority.java
+- application/service/PriorityService.java
+- infrastructure/repository/UserPriorityRepository.java
+FILES UPDATED:
+--------------
+- application/dto/UserDtos.java (removed priority DTOs)
+- test/.../CategoryWeightsIntegrationTest.java (renamed)
+- user-service/postman/User Service.postman_collection.json
+- api-gateway/postman/API Gateway.postman_collection.json
+- postman/.../Social Media Platform - Complete API.postman_collection.json
+FILES CREATED:
+--------------
+- db/migration/V3__drop_user_priority_table.sql
+- REDUNDANCY_REMOVAL_COMPLETE.md (full documentation)
+CATEGORY WEIGHTS API (Remaining):
+----------------------------------
+GET    /api/v1/users/{userId}/preferences
+PUT    /api/v1/users/{userId}/preferences
+GET    /api/v1/users/{userId}/preferences/categories
+POST   /api/v1/users/{userId}/preferences/categories
+REMOVED ENDPOINTS:
+------------------
+❌ GET  /api/v1/users/{userId}/priority
+❌ PUT  /api/v1/users/{userId}/priority
+BENEFITS:
+---------
+✅ Single source of truth for category weights
+✅ No data synchronization issues
+✅ Simpler codebase (5 fewer files)
+✅ Better performance (JSONB vs separate rows)
+✅ More flexible schema
+NEXT STEPS:
+-----------
+1. Run: mvn clean compile (should succeed)
+2. Run: mvn test (CategoryWeightsIntegrationTest should pass)
+3. Apply V3 migration to drop user_priority table
+4. Update API Gateway routing if needed
+See REDUNDANCY_REMOVAL_COMPLETE.md for full details.
+================================================================================

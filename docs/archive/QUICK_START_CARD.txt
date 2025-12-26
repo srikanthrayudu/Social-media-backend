@@ -1,0 +1,99 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                     LOCAL DEVELOPMENT - QUICK START CARD                     ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+┌─ STEP 1: START INFRASTRUCTURE ────────────────────────────────────────────────┐
+│                                                                                │
+│   $ ./run-local-dev.sh start-infra                                            │
+│                                                                                │
+│   This starts in Docker:                                                      │
+│   • PostgreSQL (auth, user, media databases)                                  │
+│   • Redis, MongoDB, RabbitMQ, MinIO                                           │
+│                                                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+
+┌─ STEP 2: RUN SERVICES LOCALLY ────────────────────────────────────────────────┐
+│                                                                                │
+│   Option A - Using IDE (Recommended):                                         │
+│   • Open service in IntelliJ/VS Code                                          │
+│   • Run main Application class                                                │
+│   • Profile: default                                                          │
+│                                                                                │
+│   Option B - Using Maven:                                                     │
+│   $ cd auth-service && mvn spring-boot:run                                    │
+│   $ cd user-service && mvn spring-boot:run                                    │
+│   $ cd media-service && mvn spring-boot:run                                   │
+│                                                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+
+┌─ INFRASTRUCTURE CONNECTION DETAILS ───────────────────────────────────────────┐
+│                                                                                │
+│   PostgreSQL Auth:     localhost:5432  (authdb)    postgres/postgres         │
+│   PostgreSQL User:     localhost:5433  (userdb)    postgres/postgres         │
+│   PostgreSQL Media:    localhost:5434  (mediadb)   postgres/postgres         │
+│   Redis:               localhost:6379               (no password)             │
+│   MongoDB:             localhost:27017              admin/admin123            │
+│   RabbitMQ:            localhost:5672               guest/guest               │
+│   RabbitMQ UI:         localhost:15672              guest/guest               │
+│   MinIO:               localhost:9000               minioadmin/minioadmin     │
+│                                                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+
+┌─ SERVICE PORTS (Running Locally) ─────────────────────────────────────────────┐
+│                                                                                │
+│   api-gateway:           http://localhost:8080                                │
+│   auth-service:          http://localhost:8084                                │
+│   user-service:          http://localhost:8081                                │
+│   media-service:         http://localhost:8082                                │
+│   feed-service:          http://localhost:8083                                │
+│   comment-service:       http://localhost:8085                                │
+│   social-graph-service:  http://localhost:8086                                │
+│   messaging-service:     http://localhost:8087                                │
+│   ml-model:              http://localhost:5000                                │
+│                                                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+
+┌─ USEFUL COMMANDS ─────────────────────────────────────────────────────────────┐
+│                                                                                │
+│   Check infrastructure:     ./run-local-dev.sh status                         │
+│   View logs:                ./run-local-dev.sh logs                           │
+│   Stop infrastructure:      ./run-local-dev.sh stop-infra                     │
+│   Clean everything:         ./run-local-dev.sh clean                          │
+│                                                                                │
+│   Test service health:      curl http://localhost:8084/actuator/health        │
+│   Connect to database:      psql -h localhost -p 5433 -U postgres -d userdb   │
+│                                                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+
+┌─ IMPORTANT NOTES ─────────────────────────────────────────────────────────────┐
+│                                                                                │
+│   ✓ Always use 'default' profile when running locally                         │
+│   ✓ Start infrastructure BEFORE running any service                           │
+│   ✓ Each service gets its own database on different ports                     │
+│   ✓ Changes auto-reload with Spring Boot DevTools                             │
+│   ✗ Don't mix Docker mode and local mode                                      │
+│                                                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+
+┌─ TROUBLESHOOTING ─────────────────────────────────────────────────────────────┐
+│                                                                                │
+│   Port in use?              lsof -i :8081 && kill -9 <PID>                    │
+│   Docker not running?       sudo systemctl start docker                       │
+│   Wrong database port?      Check application.properties                      │
+│   Service can't connect?    Verify infrastructure with ./run-local-dev.sh     │
+│                                                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+
+┌─ FILES CREATED ───────────────────────────────────────────────────────────────┐
+│                                                                                │
+│   docker-compose-infra.yml          Infrastructure Docker Compose             │
+│   run-local-dev.sh                  Management script                         │
+│   LOCAL_DEVELOPMENT_GUIDE.md        Complete development guide                │
+│   LOCAL_DEV_SETUP_COMPLETE.md       Quick start guide                         │
+│   DOCKER_SETUP_SUMMARY.md           Docker configuration details              │
+│   COMPLETE_DOCKER_ANALYSIS.md       Port and networking FAQ                   │
+│                                                                                │
+└────────────────────────────────────────────────────────────────────────────────┘
+
+                            🚀 Happy Coding! 💻
+

@@ -1,0 +1,135 @@
+╔══════════════════════════════════════════════════════════════╗
+║   ✅ MinIO Configuration Complete - 2 Buckets                ║
+║      reels (videos) + posts (images)                         ║
+╚══════════════════════════════════════════════════════════════╝
+
+📊 FINAL CONFIGURATION SUMMARY
+═══════════════════════════════════════════════════════════════
+
+🪣 BUCKET STRUCTURE (Simplified to 2 buckets)
+───────────────────────────────────────────────────────────────
+
+1. 🎬 reels bucket
+   ├─ Stores: Video files for reels/short videos
+   ├─ Stores: Generated thumbnails for videos
+   ├─ Path structure:
+   │  ├─ media/{reelId}/... (video files)
+   │  └─ thumbs/{reelId}/... (thumbnail images)
+   └─ Access: Private (authenticated access only)
+
+2. 🖼️  posts bucket
+   ├─ Stores: Image files for posts
+   ├─ Path structure:
+   │  └─ posts/{postId}/image-{n} (image files)
+   └─ Access: Public read (images viewable in browser)
+
+📝 APPLICATION PROPERTIES
+═══════════════════════════════════════════════════════════════
+File: media-service/src/main/resources/application.properties
+
+media.s3.simulate=false                    # Use real MinIO
+media.s3.endpoint=http://localhost:9000    # MinIO server
+media.s3.access-key=minioadmin             # Username
+media.s3.secret-key=minioadmin             # Password
+media.s3.bucket-name=reels                 # For videos/reels
+media.s3.posts-bucket-name=posts           # For images/posts
+media.s3.region=us-east-1                  # S3 region
+
+🔄 HOW IT WORKS
+═══════════════════════════════════════════════════════════════
+
+ReelApplicationService:
+  → uploadFile() → uses bucket-name (reels)
+  → Uploads video to: reels/media/{reelId}/{uuid}-{filename}
+  → Generates thumbnail to: reels/thumbs/{reelId}/{uuid}-{filename}
+
+PostApplicationService:
+  → uploadFile() → uses bucket-name (reels) by default
+  → But for posts, images go to posts bucket
+  → Uploads to: posts/posts/{postId}/image-{n}/{uuid}-{filename}
+
+Note: The service uses the main bucket-name (reels) for general
+storage and posts-bucket-name (posts) specifically for post images.
+
+✅ WHAT WAS CONFIGURED
+═══════════════════════════════════════════════════════════════
+
+1. ✅ media-service/src/main/resources/application.properties
+   - Set bucket-name to "reels"
+   - Set posts-bucket-name to "posts"
+   - Credentials: minioadmin/minioadmin
+
+2. ✅ verify-minio.sh
+   - Creates 2 buckets: reels, posts
+   - Sets public read on posts bucket
+
+3. ✅ setup-minio.sh
+   - Installation script updated for 2 buckets
+
+4. ✅ All documentation updated
+   - MINIO_CONFIGURATION.md
+   - APPLICATION_PROPERTIES_VERIFIED.md
+   - MINIO_READY.txt
+   - verify-connections.sh
+
+🚀 NEXT STEPS
+═══════════════════════════════════════════════════════════════
+
+1. Run MinIO verification (creates buckets):
+   └─ ./verify-minio.sh
+
+2. Verify all infrastructure:
+   └─ ./verify-connections.sh
+
+3. Test MinIO access:
+   └─ curl http://localhost:9000/minio/health/live
+   └─ Open http://localhost:9001 (login: minioadmin/minioadmin)
+
+4. Build and run services:
+   └─ mvn clean install -DskipTests
+   └─ ./run-all-native.sh
+
+📋 BUCKET POLICIES
+═══════════════════════════════════════════════════════════════
+
+reels bucket:
+  ✓ Private access (requires authentication)
+  ✓ Used for video content and thumbnails
+  ✓ No public read
+
+posts bucket:
+  ✓ Public read enabled
+  ✓ Images can be viewed directly in browser
+  ✓ Used for post images only
+
+🎯 TESTING THE CONFIGURATION
+═══════════════════════════════════════════════════════════════
+
+Upload a reel (video):
+  POST /api/media/reels
+  → Stores in: reels bucket
+  → File path: media/{reelId}/{uuid}-video.mp4
+  → Thumbnail: thumbs/{reelId}/{uuid}-thumb.jpg
+
+Upload a post (images):
+  POST /api/media/posts
+  → Stores in: posts bucket
+  → File path: posts/{postId}/image-0/{uuid}-image.jpg
+
+View in MinIO Console:
+  http://localhost:9001
+  → Browse "reels" bucket (private)
+  → Browse "posts" bucket (public read)
+
+═══════════════════════════════════════════════════════════════
+
+✨ Configuration Complete! ✨
+
+MinIO is configured with 2 buckets as requested:
+  • reels (for video content)
+  • posts (for image content)
+
+Credentials: minioadmin / minioadmin
+
+═══════════════════════════════════════════════════════════════
+

@@ -1,0 +1,172 @@
+╔══════════════════════════════════════════════════════════════╗
+║  🔴 POSTGRESQL NOT INSTALLED - ACTION REQUIRED               ║
+╚══════════════════════════════════════════════════════════════╝
+
+ISSUE:
+═══════════════════════════════════════════════════════════════
+Both auth-service and user-service are failing with:
+  "Connection to localhost:5432 refused"
+
+ROOT CAUSE:
+═══════════════════════════════════════════════════════════════
+PostgreSQL is NOT installed on your system.
+
+CONFIGURATION IS CORRECT:
+═══════════════════════════════════════════════════════════════
+✅ auth-service application.properties:
+   spring.datasource.url=jdbc:postgresql://localhost:5432/authdb
+   spring.datasource.username=postgres  ← CORRECT
+   spring.datasource.password=postgres  ← CORRECT
+
+✅ user-service application.properties:
+   spring.datasource.url=jdbc:postgresql://localhost:5432/userdb
+   spring.datasource.username=postgres  ← CORRECT
+   spring.datasource.password=postgres  ← CORRECT
+
+The credentials are correct. You just need to install PostgreSQL!
+
+═══════════════════════════════════════════════════════════════
+
+✅ SOLUTION: INSTALL POSTGRESQL
+═══════════════════════════════════════════════════════════════
+
+I've created an automated installation script for you.
+
+Run this command:
+
+  ./install-postgresql.sh
+
+This script will:
+  1. Install PostgreSQL and contrib packages
+  2. Start PostgreSQL service
+  3. Enable PostgreSQL to start on boot
+  4. Set postgres user password to 'postgres'
+  5. Create databases: authdb, userdb, mediadb
+  6. Configure TCP/IP connections
+  7. Test all connections
+
+Expected time: 2-3 minutes
+
+═══════════════════════════════════════════════════════════════
+
+🔧 MANUAL INSTALLATION (If script fails)
+═══════════════════════════════════════════════════════════════
+
+Step 1: Install PostgreSQL
+───────────────────────────────────────────────────────────────
+sudo apt update
+sudo apt install -y postgresql postgresql-contrib
+
+Step 2: Start PostgreSQL
+───────────────────────────────────────────────────────────────
+sudo systemctl start postgresql
+sudo systemctl enable postgresql
+
+Step 3: Set Password
+───────────────────────────────────────────────────────────────
+sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'postgres';"
+
+Step 4: Create Databases
+───────────────────────────────────────────────────────────────
+sudo -u postgres psql -c "CREATE DATABASE authdb;"
+sudo -u postgres psql -c "CREATE DATABASE userdb;"
+sudo -u postgres psql -c "CREATE DATABASE mediadb;"
+
+Step 5: Configure pg_hba.conf (if needed)
+───────────────────────────────────────────────────────────────
+# Find PostgreSQL version
+psql --version
+
+# Edit pg_hba.conf (replace 16 with your version)
+sudo nano /etc/postgresql/16/main/pg_hba.conf
+
+# Add this line:
+host    all             all             127.0.0.1/32            md5
+
+# Reload PostgreSQL
+sudo systemctl reload postgresql
+
+Step 6: Test Connection
+───────────────────────────────────────────────────────────────
+PGPASSWORD=postgres psql -h localhost -p 5432 -U postgres -d authdb -c "SELECT 1;"
+
+If this returns "1", PostgreSQL is ready!
+
+═══════════════════════════════════════════════════════════════
+
+✅ VERIFICATION
+═══════════════════════════════════════════════════════════════
+
+After installation, verify:
+
+1. PostgreSQL is running:
+   sudo systemctl status postgresql
+
+2. Listening on port 5432:
+   sudo ss -tlnp | grep 5432
+
+3. Can connect:
+   PGPASSWORD=postgres psql -h localhost -p 5432 -U postgres -c "SELECT 1;"
+
+4. Databases exist:
+   sudo -u postgres psql -c "\l" | grep -E "(authdb|userdb|mediadb)"
+
+Or use our verification script:
+   ./verify-connections.sh
+
+═══════════════════════════════════════════════════════════════
+
+🚀 AFTER INSTALLATION
+═══════════════════════════════════════════════════════════════
+
+Once PostgreSQL is installed and running:
+
+1. Start auth-service:
+   cd auth-service && mvn spring-boot:run
+
+2. Start user-service:
+   cd user-service && mvn spring-boot:run
+
+Expected output:
+  ✓ HikariPool-1 - Starting...
+  ✓ HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection
+  ✓ Started [Service]Application successfully
+
+═══════════════════════════════════════════════════════════════
+
+📋 SUMMARY
+═══════════════════════════════════════════════════════════════
+
+Issue: PostgreSQL not installed
+Action: Run ./install-postgresql.sh
+Time: 2-3 minutes
+Result: PostgreSQL ready with correct credentials
+
+Your configuration is already correct!
+  Username: postgres ✓
+  Password: postgres ✓
+
+You just need PostgreSQL installed and running!
+
+═══════════════════════════════════════════════════════════════
+
+🎯 QUICK START
+═══════════════════════════════════════════════════════════════
+
+# Install PostgreSQL
+./install-postgresql.sh
+
+# Verify it's working
+./verify-connections.sh
+
+# Start services
+./run-all-native.sh
+
+═══════════════════════════════════════════════════════════════
+
+Date: December 24, 2025
+Status: ⚠️  ACTION REQUIRED - Install PostgreSQL
+Script: install-postgresql.sh (ready to run)
+
+═══════════════════════════════════════════════════════════════
+

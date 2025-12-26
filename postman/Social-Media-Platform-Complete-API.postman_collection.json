@@ -1,0 +1,2958 @@
+{
+  "info": {
+    "name": "Social Media Platform - Complete API",
+    "description": "Unified API collection for all microservices. Last updated: 2025-12-26. Includes: Auth Service, User Service (with enhanced Preferences API), Media Service, Feed Service, Messaging Service, Comment Service, Social Graph Service. All routes go through API Gateway on port 8080. NO DUPLICATES - Clean consolidated version.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_postman_id": "63bbb843-840a-441b-8ee6-8b1267a70e12",
+    "_exporter_id": "unified-collection-v1"
+  },
+  "variable": [
+    {
+      "key": "gateway_base",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "api_base",
+      "value": "{{gateway_base}}/api",
+      "type": "string"
+    },
+    {
+      "key": "api_v1",
+      "value": "{{gateway_base}}/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "ws_url",
+      "value": "http://localhost:8087",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "userId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "username",
+      "value": "demotest",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "Demo@test1",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "demo@example.com",
+      "type": "string"
+    },
+    {
+      "key": "reelId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "conversationId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "messageId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "commentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "postId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth (via Gateway)",
+      "item": [
+        {
+          "name": "Register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Response has required fields', function () {",
+                  "  pm.expect(json).to.have.property('id');",
+                  "  pm.expect(json).to.have.property('username');",
+                  "  pm.expect(json).to.have.property('email');",
+                  "});",
+                  "if (json && json.username) { ",
+                  "  pm.environment.set('username', json.username); ",
+                  "  console.log('Username saved:', json.username);",
+                  "}",
+                  "if (json && json.email) { ",
+                  "  pm.environment.set('email', json.email); ",
+                  "}",
+                  "console.log('User registered successfully:', json);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\",\n  \"email\": \"{{email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{api_v1}}/auth/register",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Register a new user. Password must be 8+ characters with uppercase, lowercase, digit, and special character. Returns user object with id, username, and email."
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Has token', function () { pm.expect(json.token).to.be.a('string').that.is.not.empty; });",
+                  "if (json.token) pm.environment.set('token', json.token);",
+                  "if (json.userId !== undefined && json.userId !== null) pm.environment.set('userId', String(json.userId));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{api_v1}}/auth/login"
+          },
+          "response": []
+        },
+        {
+          "name": "Me",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Response has user data', function () {",
+                  "  pm.expect(json).to.have.property('id');",
+                  "  pm.expect(json).to.have.property('username');",
+                  "  pm.expect(json).to.have.property('email');",
+                  "});",
+                  "console.log('Current user:', json);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "description": "JWT token from login"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/auth/me",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Get current authenticated user information. Requires valid JWT token in Authorization header. Returns user object with id, username, and email."
+          },
+          "response": []
+        },
+        {
+          "name": "Forgot Password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}"
+            },
+            "url": "{{api_v1}}/auth/forgot-password"
+          },
+          "response": []
+        },
+        {
+          "name": "Reset Password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 400', function () { pm.expect([200, 400]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"newPass123!\"\n}"
+            },
+            "url": "{{api_v1}}/auth/reset-password"
+          },
+          "response": []
+        },
+        {
+          "name": "Resend Verification Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}"
+            },
+            "url": "{{api_v1}}/auth/resend-verification"
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 302 or 400', function () { pm.expect([302, 400]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{api_v1}}/auth/verify-email?token={{emailVerifyToken}}",
+            "protocolProfileBehavior": {
+              "followRedirects": false
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "WebAuthn (via Gateway)",
+      "item": [
+        {
+          "name": "Register - Options",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Has challenge', function () { pm.expect(json.challenge).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"email\": \"{{email}}\"\n}"
+            },
+            "url": "{{gateway_base}}/api/webauthn/register/options"
+          }
+        },
+        {
+          "name": "Register - Complete (stub)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var rid = pm.environment.get('rawId');",
+                  "if (!rid) {",
+                  "  var bytes = Array.from({length: 16}, () => Math.floor(Math.random() * 256));",
+                  "  var b = Buffer.from(bytes);",
+                  "  rid = b.toString('base64').replace(/=/g, '').replace(/\\+/g, '-').replace(/\\//g, '_');",
+                  "  pm.environment.set('rawId', rid);",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 400', function () { pm.expect([200, 400]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"email\": \"{{email}}\",\n  \"attestationResponse\": {\n    \"rawId\": \"{{rawId}}\"\n  }\n}"
+            },
+            "url": "{{gateway_base}}/api/webauthn/register/complete"
+          }
+        },
+        {
+          "name": "Authenticate - Options",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "if (Array.isArray(json.allowCredentials) && json.allowCredentials.length > 0) {",
+                  "  pm.environment.set('rawId', json.allowCredentials[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}"
+            },
+            "url": "{{gateway_base}}/api/webauthn/authenticate/options"
+          }
+        },
+        {
+          "name": "Authenticate - Complete (stub)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 401', function () { pm.expect([200, 401]).to.include(pm.response.code); });",
+                  "if (pm.response.code === 200) {",
+                  "  var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "  if (json.token) { pm.environment.set('token', json.token); }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"assertionResponse\": {\n    \"rawId\": \"{{rawId}}\"\n  }\n}"
+            },
+            "url": "{{gateway_base}}/api/webauthn/authenticate/complete"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users (via Gateway)",
+      "description": "User management, profiles, accounts, and preferences APIs - organized into subsections",
+      "item": [
+        {
+          "name": "\u2b50 Preferences",
+          "description": "User preferences and category weights for ML feed personalization (PRIORITY)",
+          "item": [
+            {
+              "name": "Get User Preferences",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                      "var json = pm.response.json();",
+                      "pm.expect(json).to.have.property('language');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": "{{api_v1}}/users/{{userId}}/preferences"
+              },
+              "response": []
+            },
+            {
+              "name": "Update User Preferences",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                      "var json = pm.response.json();",
+                      "pm.expect(json.language).to.eql('fr');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"language\": \"fr\",\n  \"notificationsEnabled\": false,\n  \"theme\": \"dark\",\n  \"otherSettingsJson\": \"{\\\"fontSize\\\":\\\"large\\\"}\"\n}"
+                },
+                "url": "{{api_v1}}/users/{{userId}}/preferences"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Profiles",
+          "description": "User profile management - public and private profile operations",
+          "item": [
+            {
+              "name": "Get Public Profile by ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": "{{api_v1}}/profiles/{{userId}}"
+              }
+            },
+            {
+              "name": "Get Public Profile by Username",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": "{{api_v1}}/profiles/username/{{profileUsername}}"
+              }
+            },
+            {
+              "name": "Get My Profile (Private)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  },
+                  {
+                    "key": "X-User-Id",
+                    "value": "{{userId}}"
+                  }
+                ],
+                "url": "{{api_v1}}/profiles/me"
+              }
+            },
+            {
+              "name": "Update My Profile (Private)",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  },
+                  {
+                    "key": "X-User-Id",
+                    "value": "{{userId}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"bio\": \"Updated bio\",\n  \"avatarUrl\": null,\n  \"displayName\": \"Updated Display Name\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{api_v1}}/profiles/me"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Accounts",
+          "description": "User account management - account CRUD operations",
+          "item": [
+            {
+              "name": "Update Account Settings",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                      "var json = pm.response.json();",
+                      "pm.expect(json.accountSettings.passwordChangeRequired).to.be.a('boolean');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"passwordChangeRequired\": false\n}"
+                },
+                "url": "{{api_v1}}/users/{{userId}}/settings/account"
+              },
+              "response": []
+            },
+            {
+              "name": "Get Account by ID",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{api_v1}}/accounts/{{accountId}}",
+                  "host": [
+                    "{{gateway_base}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "accounts",
+                    "{{accountId}}"
+                  ]
+                },
+                "description": "Get user account by ID"
+              },
+              "response": []
+            },
+            {
+              "name": "Get Account by Email",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{api_v1}}/accounts/email/{{email}}",
+                  "host": [
+                    "{{gateway_base}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "accounts",
+                    "email",
+                    "{{email}}"
+                  ]
+                },
+                "description": "Get user account by email"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Settings",
+          "description": "User settings - privacy, security, notifications, theme, and user blocking",
+          "item": [
+            {
+              "name": "Get User Settings",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                      "var json = pm.response.json();",
+                      "pm.expect(json).to.have.property('userId');",
+                      "pm.expect(json).to.have.property('accountSettings');",
+                      "pm.expect(json).to.have.property('privacySettings');",
+                      "pm.expect(json).to.have.property('securitySettings');",
+                      "pm.expect(json).to.have.property('notificationSettings');",
+                      "pm.expect(json).to.have.property('themeSettings');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": "{{api_v1}}/users/{{userId}}/settings"
+              },
+              "response": []
+            },
+            {
+              "name": "Update Privacy Settings",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                      "var json = pm.response.json();",
+                      "pm.expect(json.privacySettings).to.be.an('object');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"privateAccount\": true,\n  \"commentSettings\": {\n    \"allowFromEveryone\": false,\n    \"allowFromFollowing\": true,\n    \"allowFromFollowers\": true\n  },\n  \"messageSettings\": {\n    \"allowMessageRequests\": true\n  },\n  \"storySettings\": {\n    \"allowSharing\": true,\n    \"allowReplies\": true,\n    \"hideFrom\": false,\n    \"hiddenUserIds\": []\n  },\n  \"allowReelsRemix\": true,\n  \"showActivityStatus\": true,\n  \"sensitiveContentLevel\": \"STANDARD\"\n}"
+                },
+                "url": "{{api_v1}}/users/{{userId}}/settings/privacy"
+              },
+              "response": []
+            },
+            {
+              "name": "Update Security Settings",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                      "var json = pm.response.json();",
+                      "pm.expect(json.securitySettings).to.be.an('object');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"twoFactorAuthEnabled\": true,\n  \"twoFactorAuthMethod\": \"SMS\",\n  \"loginActivityNotifications\": true,\n  \"emailsFromInstagram\": true\n}"
+                },
+                "url": "{{api_v1}}/users/{{userId}}/settings/security"
+              },
+              "response": []
+            },
+            {
+              "name": "Update Notification Settings",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                      "var json = pm.response.json();",
+                      "pm.expect(json.notificationSettings).to.be.an('object');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"pushNotifications\": {\n    \"enabled\": true,\n    \"notifyOnLikes\": true,\n    \"notifyOnComments\": true,\n    \"notifyOnFollows\": true,\n    \"notifyOnMessages\": true,\n    \"notifyOnStoryViews\": false,\n    \"notifyOnMentions\": true\n  },\n  \"emailNotificationsEnabled\": true,\n  \"smsNotificationsEnabled\": false\n}"
+                },
+                "url": "{{api_v1}}/users/{{userId}}/settings/notifications"
+              },
+              "response": []
+            },
+            {
+              "name": "Update Theme Settings",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                      "var json = pm.response.json();",
+                      "pm.expect(json.themeSettings.theme).to.eql('DARK');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"theme\": \"DARK\"\n}"
+                },
+                "url": "{{api_v1}}/users/{{userId}}/settings/theme"
+              },
+              "response": []
+            },
+            {
+              "name": "Block User",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                      "var json = pm.response.json();",
+                      "pm.expect(json.privacySettings.blockedUserIds).to.be.an('array');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"userIdToBlock\": 42\n}"
+                },
+                "url": "{{api_v1}}/users/{{userId}}/settings/privacy/block"
+              },
+              "response": []
+            },
+            {
+              "name": "Unblock User",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                      "var json = pm.response.json();",
+                      "pm.expect(json.privacySettings.blockedUserIds).to.be.an('array');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": "{{api_v1}}/users/{{userId}}/settings/privacy/block/42"
+              },
+              "response": []
+            },
+            {
+              "name": "Restrict User",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                      "var json = pm.response.json();",
+                      "pm.expect(json.privacySettings.restrictedUserIds).to.be.an('array');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"userIdToRestrict\": 99\n}"
+                },
+                "url": "{{api_v1}}/users/{{userId}}/settings/privacy/restrict"
+              },
+              "response": []
+            },
+            {
+              "name": "Unrestrict User",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                      "var json = pm.response.json();",
+                      "pm.expect(json.privacySettings.restrictedUserIds).to.be.an('array');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": "{{api_v1}}/users/{{userId}}/settings/privacy/restrict/99"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "User Management",
+          "description": "Core user CRUD operations and priority management",
+          "item": [
+            {
+              "name": "Create User",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const ts = Date.now();",
+                      "pm.variables.set('uniqueEmail', `user_${ts}@example.com`);",
+                      "pm.variables.set('uniqueUsername', `user_${ts}`);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
+                      "var json = pm.response.json();",
+                      "pm.expect(json.id).to.be.a('number');",
+                      "pm.environment.set('userId', json.id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Alice\",\n  \"email\": \"{{uniqueEmail}}\",\n  \"username\": \"{{uniqueUsername}}\",\n  \"avatarUrl\": null,\n  \"demoUser\": true\n}"
+                },
+                "url": "{{api_v1}}/users"
+              },
+              "response": []
+            },
+            {
+              "name": "Get User by ID",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                      "var json = pm.response.json();",
+                      "pm.expect(json).to.have.property('email');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "url": "{{api_v1}}/users/{{userId}}"
+              },
+              "response": []
+            },
+            {
+              "name": "Update User by ID",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                      "pm.expect(pm.response.json().name).to.eql('Alice Cooper');"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Alice Cooper\",\n  \"avatarUrl\": \"https://example.com/a.png\",\n  \"demoUser\": false\n}"
+                },
+                "url": "{{api_v1}}/users/{{userId}}"
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Feed (via Gateway)",
+      "item": [
+        {
+          "name": "Get Feed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test('Feed is array', function () { pm.expect(Array.isArray(json)).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/feed/feed?userId={{userId}}&count=20",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "feed"
+              ],
+              "query": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}"
+                },
+                {
+                  "key": "count",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Recommendations",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/feed/recommend?userId={{userId}}&count=10",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "feed",
+                "recommend"
+              ],
+              "query": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}"
+                },
+                {
+                  "key": "count",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update User Categories (Feed Webhook)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 204', function () { pm.expect([200, 204]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "X-Webhook-Event",
+                "value": "category.update"
+              },
+              {
+                "key": "X-Webhook-Source",
+                "value": "user-service"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryWeights\": {\n    \"tech\": 0.9,\n    \"sports\": 0.7\n  },\n  \"replace\": true\n}"
+            },
+            "url": "{{api_v1}}/feed/users/{{userId}}/categories"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Interactions (via Gateway)",
+      "item": [
+        {
+          "name": "Record Like",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 202', function () { pm.expect([200, 202]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"contentId\": \"{{reelId}}\",\n  \"interactionType\": \"LIKE\"\n}"
+            },
+            "url": "{{api_v1}}/feed/interaction"
+          },
+          "response": []
+        },
+        {
+          "name": "Record View",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 202', function () { pm.expect([200, 202]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"contentId\": \"{{reelId}}\",\n  \"interactionType\": \"VIEW\",\n  \"watchTimeSeconds\": 15\n}"
+            },
+            "url": "{{api_v1}}/feed/interaction"
+          },
+          "response": []
+        },
+        {
+          "name": "Record Share",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 202', function () { pm.expect([200, 202]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"contentId\": \"{{reelId}}\",\n  \"interactionType\": \"SHARE\"\n}"
+            },
+            "url": "{{api_v1}}/feed/interaction"
+          },
+          "response": []
+        },
+        {
+          "name": "Record Comment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 202', function () { pm.expect([200, 202]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{userId}}\",\n  \"contentId\": \"{{reelId}}\",\n  \"interactionType\": \"COMMENT\",\n  \"metadata\": \"Great video!\"\n}"
+            },
+            "url": "{{api_v1}}/feed/interaction"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Media (via Gateway)",
+      "item": [
+        {
+          "name": "List Reels",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "if (json.content && json.content.length > 0) {",
+                  "  pm.environment.set('reelId', json.content[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/media/reels?page=0&size=20",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "media",
+                "reels"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Reel by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.expect(json).to.have.property('id');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{api_v1}}/media/reels/{{reelId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Upload Reel",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "if (json.id) { pm.environment.set('reelId', json.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": "C:\\path\\to\\video.mp4",
+                  "contentType": "video/mp4",
+                  "description": "Video file to upload"
+                },
+                {
+                  "key": "creatorId",
+                  "value": "{{creatorId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "title",
+                  "value": "Gateway upload",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Uploaded via API Gateway",
+                  "type": "text"
+                },
+                {
+                  "key": "hashtags",
+                  "value": "gateway,upload",
+                  "type": "text"
+                },
+                {
+                  "key": "categoryBoxes",
+                  "value": "Tech",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": "{{api_v1}}/media/reels"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Reel",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204 No Content', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{api_v1}}/media/reels/{{reelId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Upload Reel (Metadata Only)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "if (json && json.id) {",
+                  "  pm.environment.set('reelId', json.id);",
+                  "  console.log('Reel ID saved:', json.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "creatorId",
+                  "value": "{{userId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "title",
+                  "value": "Reused Video Demo",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "This reel reuses an existing video URL",
+                  "type": "text"
+                },
+                {
+                  "key": "mediaUrl",
+                  "value": "https://minio:9000/videos/sample.mp4",
+                  "type": "text"
+                },
+                {
+                  "key": "thumbnailUrl",
+                  "value": "https://minio:9000/thumbnails/sample.jpg",
+                  "type": "text"
+                },
+                {
+                  "key": "duration",
+                  "value": "60",
+                  "type": "text"
+                },
+                {
+                  "key": "visibility",
+                  "value": "PUBLIC",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{api_v1}}/media/reels/metadata",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "media",
+                "reels",
+                "metadata"
+              ]
+            },
+            "description": "Create a reel using existing video URLs from MinIO - saves storage by reusing video files."
+          },
+          "response": []
+        },
+        {
+          "name": "Record Interaction",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 202 Accepted', function () { pm.response.to.have.status(202); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/media/reels/{{reelId}}/interaction?type=LIKE",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "media",
+                "reels",
+                "{{reelId}}",
+                "interaction"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "LIKE",
+                  "description": "Interaction type: VIEW, LIKE, or SHARE"
+                }
+              ]
+            },
+            "description": "Record an interaction (VIEW, LIKE, or SHARE) on a reel."
+          },
+          "response": []
+        },
+        {
+          "name": "Auto-Generate Demo Reels",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Response is array', function () { pm.expect(Array.isArray(json)).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/media/reels/autogen?count=20",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "media",
+                "reels",
+                "autogen"
+              ],
+              "query": [
+                {
+                  "key": "count",
+                  "value": "20",
+                  "description": "Number of demo reels to generate (1-1000)"
+                }
+              ]
+            },
+            "description": "Auto-generate demo media entries with simulated CDN URLs for testing."
+          },
+          "response": []
+        },
+        {
+          "name": "List Reels by Creator",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Response is array', function () { pm.expect(Array.isArray(json)).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/media/reels?creatorId={{creatorId}}&page=0&size=20",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "media",
+                "reels"
+              ],
+              "query": [
+                {
+                  "key": "creatorId",
+                  "value": "{{creatorId}}"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Get all reels from a specific creator."
+          },
+          "response": []
+        },
+        {
+          "name": "List Reels by Category",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Response is array', function () { pm.expect(Array.isArray(json)).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/media/reels?category=Education&page=0&size=20",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "media",
+                "reels"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "Education",
+                  "description": "Filter by category"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Get all reels in a specific category."
+          },
+          "response": []
+        },
+        {
+          "name": "Record Interaction on Reel",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 202 Accepted', function () { pm.response.to.have.status(202); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/media/reels/{{reelId}}/interaction?type=LIKE",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "media",
+                "reels",
+                "{{reelId}}",
+                "interaction"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "LIKE",
+                  "description": "Interaction type: VIEW, LIKE, or SHARE"
+                }
+              ]
+            },
+            "description": "Record an interaction (VIEW, LIKE, or SHARE) on a reel."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Messaging (via Gateway)",
+      "item": [
+        {
+          "name": "Setup: Create Participant User",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ts = Date.now();",
+                  "pm.environment.set('participantUsername', `participant_${ts}`);",
+                  "pm.environment.set('participantEmail', `participant_${ts}@example.com`);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 or 409', function () { pm.expect([201, 409]).to.include(pm.response.code); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "// If created, auth-service returns {username,email,id}. Save numeric id as participantId.",
+                  "if (json && json.id !== undefined && json.id !== null) {",
+                  "  pm.environment.set('participantId', String(json.id));",
+                  "  console.log('participantId saved:', json.id);",
+                  "} else {",
+                  "  console.log('Participant not created (maybe duplicate). If you get Invalid participants, run this again.');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{participantUsername}}\",\n  \"email\": \"{{participantEmail}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{api_v1}}/auth/register",
+            "description": "Creates a second user via auth-service through the gateway and saves its numeric id into participantId for Messaging tests."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Conversation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200/201 or 400', function () { pm.expect([200, 201, 400]).to.include(pm.response.code); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "if (pm.response.code === 400 && json && json.error === 'Invalid participants') {",
+                  "  console.warn('Invalid participants: run Setup: Create Participant User to generate a valid participantId');",
+                  "}",
+                  "if (json && json.id) { pm.environment.set('conversationId', json.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"ONE_TO_ONE\",\n  \"participantIds\": [\"{{participantId}}\"],\n  \"name\": null,\n  \"avatarUrl\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{api_v1}}/conversations"
+          },
+          "response": []
+        },
+        {
+          "name": "Get User Conversations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{api_v1}}/conversations",
+            "description": "Get all conversations for the authenticated user."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Single Conversation",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Has conversation details', function () {",
+                  "  pm.expect(json).to.have.property('id');",
+                  "  pm.expect(json).to.have.property('participantIds');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/conversations/{{conversationId}}",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "conversations",
+                "{{conversationId}}"
+              ]
+            },
+            "description": "Get details of a specific conversation by ID."
+          },
+          "response": []
+        },
+        {
+          "name": "Send Message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 201', function () { pm.expect([200, 201]).to.include(pm.response.code); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "if (json && json.id) {",
+                  "  pm.environment.set('messageId', json.id);",
+                  "  console.log('Message ID saved:', json.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Hello, this is a test message!\",\n  \"type\": \"TEXT\",\n  \"mediaUrl\": null,\n  \"replyToMessageId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{api_v1}}/conversations/{{conversationId}}/messages",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "conversations",
+                "{{conversationId}}",
+                "messages"
+              ]
+            },
+            "description": "Send a new message in a conversation. Message types: TEXT, IMAGE, VIDEO, FILE."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Messages",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Has content array', function () {",
+                  "  pm.expect(json).to.have.property('content');",
+                  "  pm.expect(Array.isArray(json.content)).to.be.true;",
+                  "});",
+                  "if (json && json.content && json.content.length > 0 && json.content[0].id) {",
+                  "  pm.environment.set('messageId', json.content[0].id);",
+                  "  console.log('First message ID saved:', json.content[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/conversations/{{conversationId}}/messages?page=0&size=50",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "conversations",
+                "{{conversationId}}",
+                "messages"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "Get paginated messages from a conversation."
+          },
+          "response": []
+        },
+        {
+          "name": "Mark Message as Read",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/conversations/{{conversationId}}/messages/{{messageId}}/read",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "conversations",
+                "{{conversationId}}",
+                "messages",
+                "{{messageId}}",
+                "read"
+              ]
+            },
+            "description": "Mark a message as read by the current user."
+          },
+          "response": []
+        },
+        {
+          "name": "Add Reaction to Message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/conversations/{{conversationId}}/messages/{{messageId}}/react?emoji=\ud83d\udc4d",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "conversations",
+                "{{conversationId}}",
+                "messages",
+                "{{messageId}}",
+                "react"
+              ],
+              "query": [
+                {
+                  "key": "emoji",
+                  "value": "\ud83d\udc4d"
+                }
+              ]
+            },
+            "description": "Add an emoji reaction to a message. Supported emojis: \ud83d\udc4d \u2764\ufe0f \ud83d\ude02 \ud83d\ude2e \ud83d\ude22 \ud83d\ude21 \ud83c\udf89"
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 204', function () { pm.expect([200, 204]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/conversations/{{conversationId}}/messages/{{messageId}}",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "conversations",
+                "{{conversationId}}",
+                "messages",
+                "{{messageId}}"
+              ]
+            },
+            "description": "Delete a message (soft delete - marks as deleted)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Health & Monitoring",
+      "item": [
+        {
+          "name": "Gateway Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway_base}}/actuator/health"
+          },
+          "response": []
+        },
+        {
+          "name": "Gateway Info",
+          "request": {
+            "method": "GET",
+            "url": "{{gateway_base}}/actuator/info"
+          },
+          "response": []
+        },
+        {
+          "name": "Gateway Routes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = pm.response.json();",
+                  "pm.test('Has routes', function () { pm.expect(Array.isArray(json)).to.be.true; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{gateway_base}}/actuator/gateway/routes"
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh Gateway Routes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{gateway_base}}/actuator/gateway/refresh"
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Gateway Testing",
+      "item": [
+        {
+          "name": "Test Auth Service Route",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{api_v1}}/auth/me"
+          },
+          "response": []
+        },
+        {
+          "name": "Test User Service Route",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{api_v1}}/users/{{userId}}"
+          },
+          "response": []
+        },
+        {
+          "name": "Test Media Service Route",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/media/reels?page=0&size=5",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "media",
+                "reels"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Test Feed Service Route",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/feed?userId={{userId}}&count=5",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "feed"
+              ],
+              "query": [
+                {
+                  "key": "userId",
+                  "value": "{{userId}}"
+                },
+                {
+                  "key": "count",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Test Messaging Service Route",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/conversations",
+              "host": [
+                "{{gateway_base}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "conversations"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Comments (via Gateway)",
+      "description": "Comment management endpoints",
+      "item": [
+        {
+          "name": "Create Comment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Response has comment data', function () {",
+                  "  pm.expect(json).to.have.property('id');",
+                  "  pm.expect(json).to.have.property('content');",
+                  "  pm.expect(json).to.have.property('authorId');",
+                  "});",
+                  "if (json && json.id) {",
+                  "  pm.environment.set('commentId', json.id);",
+                  "  console.log('Comment ID saved:', json.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"postId\": \"{{postId}}\",\n  \"authorId\": \"{{userId}}\",\n  \"content\": \"This is a great post! Thanks for sharing.\",\n  \"parentCommentId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{api_v1}}/comments",
+              "host": [
+                "{{api_v1}}"
+              ],
+              "path": [
+                "comments"
+              ]
+            },
+            "description": "Create a new top-level comment on a post."
+          }
+        },
+        {
+          "name": "Create Reply",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 Created', function () { pm.response.to.have.status(201); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Response has reply data', function () {",
+                  "  pm.expect(json).to.have.property('id');",
+                  "  pm.expect(json).to.have.property('parentCommentId');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"postId\": \"{{postId}}\",\n  \"parentCommentId\": \"{{commentId}}\",\n  \"authorId\": \"{{userId}}\",\n  \"content\": \"Great point! I totally agree.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{api_v1}}/comments/replies",
+              "host": [
+                "{{api_v1}}"
+              ],
+              "path": [
+                "comments",
+                "replies"
+              ]
+            },
+            "description": "Create a reply to an existing comment."
+          }
+        },
+        {
+          "name": "Get Comment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Response has comment details', function () {",
+                  "  pm.expect(json).to.have.property('id');",
+                  "  pm.expect(json).to.have.property('content');",
+                  "  pm.expect(json).to.have.property('authorId');",
+                  "  pm.expect(json).to.have.property('createdAt');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/comments/{{commentId}}",
+              "host": [
+                "{{api_v1}}"
+              ],
+              "path": [
+                "comments",
+                "{{commentId}}"
+              ]
+            },
+            "description": "Get a specific comment by ID."
+          }
+        },
+        {
+          "name": "Update Comment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Comment updated', function () {",
+                  "  pm.expect(json).to.have.property('content');",
+                  "  pm.expect(json).to.have.property('updatedAt');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Updated comment content - edited for clarity.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{api_v1}}/comments/{{commentId}}",
+              "host": [
+                "{{api_v1}}"
+              ],
+              "path": [
+                "comments",
+                "{{commentId}}"
+              ]
+            },
+            "description": "Update the content of an existing comment."
+          }
+        },
+        {
+          "name": "Delete Comment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204 No Content', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/comments/{{commentId}}",
+              "host": [
+                "{{api_v1}}"
+              ],
+              "path": [
+                "comments",
+                "{{commentId}}"
+              ]
+            },
+            "description": "Delete a comment (soft delete)."
+          }
+        },
+        {
+          "name": "Get Comment Replies",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Response is array', function () {",
+                  "  pm.expect(Array.isArray(json)).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/comments/{{commentId}}/replies",
+              "host": [
+                "{{api_v1}}"
+              ],
+              "path": [
+                "comments",
+                "{{commentId}}",
+                "replies"
+              ]
+            },
+            "description": "Get all replies to a specific comment."
+          }
+        },
+        {
+          "name": "Get Comment Thread",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Response has thread structure', function () {",
+                  "  pm.expect(json).to.have.property('comment');",
+                  "  pm.expect(json).to.have.property('replies');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/comments/{{commentId}}/thread",
+              "host": [
+                "{{api_v1}}"
+              ],
+              "path": [
+                "comments",
+                "{{commentId}}",
+                "thread"
+              ]
+            },
+            "description": "Get complete comment thread (comment with nested replies)."
+          }
+        },
+        {
+          "name": "Get Post Comments",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 OK', function () { pm.response.to.have.status(200); });",
+                  "var json = {}; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test('Response is array', function () {",
+                  "  pm.expect(Array.isArray(json)).to.be.true;",
+                  "});",
+                  "if (json && json.length > 0 && json[0].id) {",
+                  "  pm.environment.set('commentId', json[0].id);",
+                  "  console.log('First comment ID saved:', json[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{api_v1}}/posts/{{postId}}/comments",
+              "host": [
+                "{{api_v1}}"
+              ],
+              "path": [
+                "posts",
+                "{{postId}}",
+                "comments"
+              ]
+            },
+            "description": "Get all top-level comments for a specific post (not replies)."
+          }
+        }
+      ]
+    }
+  ]
+}
