@@ -38,7 +38,7 @@ check_port "comment-service" "8085"
 check_port "social-graph-service" "8086"
 check_port "messaging-service" "8087"
 check_port "api-gateway" "8000"
-check_port "ml-model" "5000"
+check_port "ml-model-v1" "5000"
 
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""

@@ -13,6 +13,9 @@ on:
           - user-service
           - media-service
           - feed-service
+          - messaging-service
+          - social-graph-service
+          - comment-service
       canary_percentage:
         description: 'Canary traffic percentage'
         required: true

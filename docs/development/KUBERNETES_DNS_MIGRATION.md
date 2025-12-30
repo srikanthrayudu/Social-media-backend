@@ -108,7 +108,7 @@ All environment variables now use the Kubernetes DNS format:
 - SPRING_RABBITMQ_HOST=rabbitmq.social-media.svc.cluster.local
 
 # Feed Service
-- FEED_ML_BASE_URL=http://ml-model.social-media.svc.cluster.local:5000
+- FEED_ML_BASE_URL=http://ml-model-v1.social-media.svc.cluster.local:5000
 - FEED_USER_BASE_URL=http://user-service.social-media.svc.cluster.local:8081
 
 # Messaging Service

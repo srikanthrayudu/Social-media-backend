@@ -128,7 +128,7 @@ podman-compose -f podman-compose.yml up -d --build \
 echo "Waiting for secondary services (60s)..."
 sleep 60
 
-# Stage 5: Start Feed Service (depends on user, media, ml-model)
+# Stage 5: Start Feed Service (depends on user, media, ml-model-v1)
 echo -e "\n${YELLOW}Stage 5: Starting Feed Service...${NC}"
 echo "  - feed-service (requires user, media, and ML model)"
 echo ""

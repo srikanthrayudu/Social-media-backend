@@ -13,6 +13,8 @@ social-media-backend/
 ├── README.md                    # Main project documentation
 ├── QUICK_REFERENCE.md           # Quick reference guide
 ├── DOCUMENTATION_INDEX.md       # This file
+├── Jenkinsfile                  # Jenkins CI/CD pipeline
+├── JENKINS_PIPELINE_GUIDE.md    # Jenkins setup documentation
 ├── docs/
 │   ├── README.md                # Documentation overview
 │   ├── architecture/            # Architecture & design docs
@@ -20,6 +22,8 @@ social-media-backend/
 │   ├── development/             # Development guides & tooling
 │   ├── operations/              # Operations & maintenance
 │   └── archive/                 # Historical/completed tasks
+├── .github/
+│   └── workflows/               # GitHub Actions CI/CD workflows
 ├── scripts/
 │   ├── build/                   # Build scripts
 │   ├── deploy/                  # Deployment scripts
@@ -124,7 +128,7 @@ Each microservice has its own README and documentation in its directory:
 - **[messaging-service/](messaging-service/)** - Real-time messaging
 - **[comment-service/](comment-service/)** - Comment system with DDD
 - **[social-graph-service/](social-graph-service/)** - Social relationships
-- **[ml-model/](ml-model/)** - ML recommendation engine
+- **[ml-model-v1/](ml-model-v1/)** - ML recommendation engine
 
 ---
 
@@ -133,6 +137,8 @@ Each microservice has its own README and documentation in its directory:
 ### "I want to..."
 - **...get started quickly** → [README.md](README.md) + [QUICK_REFERENCE.md](QUICK_REFERENCE.md)
 - **...deploy to Kubernetes** → [docs/deployment/](docs/deployment/)
+- **...set up CI/CD with GitHub Actions** → [.github/workflows/](.github/workflows/) + [docs/CICD_FLOW_DIAGRAM.md](docs/CICD_FLOW_DIAGRAM.md)
+- **...set up CI/CD with Jenkins** → [Jenkinsfile](Jenkinsfile) + [JENKINS_PIPELINE_GUIDE.md](JENKINS_PIPELINE_GUIDE.md)
 - **...set up my development environment** → [docs/development/](docs/development/)
 - **...configure a custom domain** → [docs/operations/DOMAIN_CONFIGURATION_GUIDE.md](docs/operations/DOMAIN_CONFIGURATION_GUIDE.md)
 - **...understand the architecture** → [docs/architecture/](docs/architecture/)
@@ -143,8 +149,12 @@ Each microservice has its own README and documentation in its directory:
 
 ## 📊 Key Resources
 
-### Architecture Documents
+### CI/CD & Deployment
 - **[CICD Flow Diagram](docs/CICD_FLOW_DIAGRAM.md)** - CI/CD pipeline visualization
+- **[Jenkins Pipeline Guide](JENKINS_PIPELINE_GUIDE.md)** - Jenkins CI/CD setup and configuration
+- **[GitHub Actions Workflows](.github/workflows/)** - GitHub Actions CI/CD pipelines
+
+### Architecture Documents
 - **[Comment & Social Graph Flows](docs/COMMENT_AND_SOCIAL_GRAPH_FLOWS.md)** - Service interaction diagrams
 - **[Comment & Social Graph Integration](docs/COMMENT_AND_SOCIAL_GRAPH_INTEGRATION.md)** - Integration patterns
 

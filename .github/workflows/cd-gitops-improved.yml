@@ -29,6 +29,9 @@ env:
   REGISTRY: ghcr.io
   IMAGE_PREFIX: ${{ github.repository }}
   HELM_VERSION: '3.13.0'
+  # Java 25 with Spring Boot 4.0 / Spring Framework 7
+  JAVA_VERSION: '25'
+  JAVA_DISTRIBUTION: 'temurin'
 
 jobs:
   # ==================== PRE-DEPLOYMENT CHECKS ====================
@@ -63,7 +66,7 @@ jobs:
 
       - name: Verify images exist
         run: |
-          SERVICES="api-gateway auth-service user-service media-service feed-service messaging-service social-graph-service comment-service ml-model"
+          SERVICES="api-gateway auth-service user-service media-service feed-service messaging-service social-graph-service comment-service ml-model-v1"
           for service in $SERVICES; do
             echo "Checking image: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}/${service}:${{ steps.check.outputs.image_tag }}"
             # In real scenario, verify image exists in registry

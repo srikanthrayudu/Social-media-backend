@@ -123,8 +123,7 @@ echo "════════════════════════�
 echo ""
 echo "This will start:"
 echo "  • 6 Infrastructure services (Postgres, Redis, MongoDB, RabbitMQ, MinIO)"
-echo "  • 8 Java microservices (from pre-built JARs)"
-echo "  • 1 Python service (ml-model - builds during startup)"
+echo "  • 9 Java microservices (from pre-built JARs, including ml-model-v1)"
 echo ""
 
 # Start services

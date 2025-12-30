@@ -9,6 +9,10 @@ on:
     - cron: '0 0 * * 0'  # Weekly on Sunday
   workflow_dispatch:
 
+env:
+  JAVA_VERSION: '25'
+  JAVA_DISTRIBUTION: 'temurin'
+
 jobs:
   dependency-check:
     name: Dependency Vulnerability Scan
@@ -17,14 +21,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 25
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: 25
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
           cache: maven
 
-      - name: Run OWASP Dependency Check
+      - name: Run OWASP Dependency Check (Spring Boot 4 / Spring 7)
         run: |
           mvn -B org.owasp:dependency-check-maven:check \
             -DfailBuildOnCVSS=7 \
@@ -50,11 +54,14 @@ jobs:
           - user-service
           - media-service
           - feed-service
+          - messaging-service
+          - social-graph-service
+          - comment-service
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build container image
+      - name: Build container image (Java 25 / Spring Boot 4)
         run: |
           docker build -t ${{ matrix.service }}:test \
             -f ${{ matrix.service }}/Containerfile \
@@ -90,10 +97,19 @@ jobs:
       contents: read
     strategy:
       matrix:
-        language: [ 'java', 'python' ]
+        # Use 'java-kotlin' for Java 17+ with CodeQL
+        language: [ 'java-kotlin', 'python' ]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        if: matrix.language == 'java-kotlin'
+        uses: actions/setup-java@v4
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v3

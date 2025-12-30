@@ -313,6 +313,8 @@ helm rollback social-backend <revision> -n social-backend-prod
 
 ## 📁 File Structure
 
+### GitHub Actions
+
 ```
 .github/
 ├── workflows/
@@ -326,6 +328,16 @@ helm rollback social-backend <revision> -n social-backend-prod
 ├── dependabot.yml
 ├── labeler.yml
 └── CODEOWNERS
+```
+
+### Jenkins
+
+```
+project-root/
+├── Jenkinsfile                    # Main CI/CD pipeline
+├── JENKINS_PIPELINE_GUIDE.md      # Jenkins documentation
+└── helm/
+    └── social-backend/            # Helm chart for deployments
 ```
 
 ## 🚀 Quick Start

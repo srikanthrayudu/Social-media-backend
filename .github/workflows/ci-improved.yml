@@ -12,10 +12,13 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  # Java 25 with Spring Boot 4.0 / Spring Framework 7
   JAVA_VERSION: '25'
   JAVA_DISTRIBUTION: 'temurin'
   REGISTRY: ghcr.io
   IMAGE_PREFIX: ${{ github.repository }}
+  # Enable preview features and virtual threads for Spring Boot 4
+  MAVEN_OPTS: '--enable-preview -Dspring.threads.virtual.enabled=true'
 
 jobs:
   # ==================== STAGE 1: VALIDATION ====================
@@ -74,11 +77,12 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           cache: maven
 
-      - name: Build and test with Maven
+      - name: Build and test with Maven (Spring Boot 4 / Spring 7)
         working-directory: ${{ matrix.module }}
         run: |
           mvn -B -ntp clean verify \
             -Dspring.profiles.active=test \
+            -Dspring.threads.virtual.enabled=true \
             -Djacoco.destFile=target/jacoco.exec
 
       - name: Upload test results
@@ -153,9 +157,9 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           cache: maven
 
-      - name: Run OWASP Dependency Check
+      - name: Run OWASP Dependency Check (Spring Boot 4 / Spring 7)
         run: |
-          for dir in api-gateway auth-service user-service media-service feed-service messaging-service; do
+          for dir in api-gateway auth-service user-service media-service feed-service messaging-service social-graph-service comment-service; do
             echo "Scanning $dir..."
             mvn -B -ntp -f $dir/pom.xml org.owasp:dependency-check-maven:check \
               -DfailBuildOnCVSS=9 || true
@@ -191,10 +195,19 @@ jobs:
       contents: read
     strategy:
       matrix:
+        # Use 'java-kotlin' for Java 17+ with CodeQL (required for Java 25)
         language: [ 'java-kotlin', 'python' ]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        if: matrix.language == 'java-kotlin'
+        uses: actions/setup-java@v4
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v3
@@ -342,18 +355,20 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           cache: maven
 
-      - name: Run integration tests
+      - name: Run integration tests (Spring Boot 4 with virtual threads)
         env:
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/testdb
           SPRING_DATASOURCE_USERNAME: test
           SPRING_DATASOURCE_PASSWORD: test
           SPRING_REDIS_HOST: localhost
           SPRING_DATA_MONGODB_URI: mongodb://localhost:27017/testdb
+          SPRING_THREADS_VIRTUAL_ENABLED: true
         run: |
-          for dir in auth-service user-service media-service; do
+          for dir in auth-service user-service media-service social-graph-service comment-service; do
             echo "Running integration tests for $dir..."
             mvn -B -ntp -f $dir/pom.xml verify \
               -Dspring.profiles.active=integration-test \
+              -Dspring.threads.virtual.enabled=true \
               -DskipUnitTests=true \
               -Dtest.integration=true || true
           done
@@ -387,10 +402,10 @@ jobs:
         working-directory: api-gateway
         run: mvn -B -ntp -DskipTests package
 
-      - name: Start API Gateway
+      - name: Start API Gateway (Spring Boot 4 with virtual threads)
         working-directory: api-gateway
         run: |
-          nohup java -jar target/*.jar --spring.profiles.active=test &
+          nohup java --enable-preview -Dspring.threads.virtual.enabled=true -jar target/*.jar --spring.profiles.active=test &
           for i in {1..60}; do
             curl -fs http://localhost:8080/actuator/health && break || sleep 2
           done

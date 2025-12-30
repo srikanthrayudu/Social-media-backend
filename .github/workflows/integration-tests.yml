@@ -1,238 +1,248 @@
 name: Integration Tests
-          if-no-files-found: ignore
-          path: logs/
-          name: e2e-logs
-        with:
-        uses: actions/upload-artifact@v4
-        if: always()
-      - name: Upload E2E logs
 
-          podman-compose -f podman-compose.yml down -v || true
-          docker-compose -f podman-compose.yml down -v || \
-        run: |
-        if: always()
-      - name: Cleanup
-
-          curl -f http://localhost:8080/actuator/health || exit 1
-          echo "Test 4: Health checks"
-          # Scenario 3: Media Upload (if endpoint exists)
-
-            http://localhost:8080/api/users/me || exit 1
-          curl -f -H "Authorization: Bearer $TOKEN" \
-          echo "Test 3: Get User Profile"
-          # Scenario 2: User Profile
-
-          echo "Token obtained: ${TOKEN:0:20}..."
-          TOKEN=$(echo $LOGIN_RESPONSE | jq -r '.token')
-            -d '{"username":"e2euser","password":"E2E@test123"}')
-            -H "Content-Type: application/json" \
-          LOGIN_RESPONSE=$(curl -s -X POST http://localhost:8080/api/auth/login \
-          echo "Test 2: User Login"
-
-          echo $REGISTER_RESPONSE
-            -d '{"username":"e2euser","email":"e2e@example.com","password":"E2E@test123"}')
-            -H "Content-Type: application/json" \
-          REGISTER_RESPONSE=$(curl -s -X POST http://localhost:8080/api/auth/register \
-          echo "Test 1: User Registration"
-          # Scenario 1: User Registration & Login
-
-          echo "Running E2E test scenarios..."
-        run: |
-      - name: Run E2E test scenarios
-
-          curl -f http://localhost:8081/actuator/health || exit 1
-          curl -f http://localhost:8084/actuator/health || exit 1
-          curl -f http://localhost:8080/actuator/health || exit 1
-          # Check health
-
-          sleep 60
-          echo "Waiting for all services to be healthy..."
-        run: |
-      - name: Wait for services
-
-          podman-compose -f podman-compose.yml up -d
-          docker-compose -f podman-compose.yml up -d || \
-          # Use podman-compose or docker-compose
-        run: |
-      - name: Start services with Docker Compose
-
-          node-version: '20'
-        with:
-        uses: actions/setup-node@v4
-      - name: Setup Node.js
-
-        uses: actions/checkout@v4
-      - name: Checkout repository
-    steps:
-    needs: integration-tests
-    runs-on: ubuntu-latest
-    name: End-to-End Tests
-  e2e-tests:
-
-          if-no-files-found: ignore
-            **/target/failsafe-reports/*
-            **/target/surefire-reports/*
-          path: |
-          name: integration-test-reports
-        with:
-        uses: actions/upload-artifact@v4
-        if: always()
-      - name: Upload test reports
-
-          kill ${{ env.USER_PID }} || true
-          kill ${{ env.AUTH_PID }} || true
-        run: |
-        if: always()
-      - name: Cleanup
-
-            || exit 1
-            http://localhost:8081/api/users/me \
-          curl -H "Authorization: Bearer $TOKEN" \
-          # Test authenticated endpoint
-
-          echo "Token: $TOKEN"
-
-            | jq -r '.token')
-            -d '{"username":"testuser","password":"Test@123"}' \
-            -H "Content-Type: application/json" \
-          TOKEN=$(curl -X POST http://localhost:8084/api/auth/login \
-          # Test auth login
-
-            || exit 1
-            -d '{"username":"testuser","email":"test@example.com","password":"Test@123"}' \
-            -H "Content-Type: application/json" \
-          curl -X POST http://localhost:8084/api/auth/register \
-          # Test auth registration
-        run: |
-      - name: Run API Tests
-
-          mvn -B test -Dtest=*IntegrationTest
-          cd user-service
-        run: |
-      - name: Run Integration Tests - User
-
-          mvn -B test -Dtest=*IntegrationTest
-          cd auth-service
-        run: |
-      - name: Run Integration Tests - Auth
-
-          done
-            sleep 2
-            curl -fs http://localhost:8081/actuator/health && break || true
-          for i in {1..60}; do
-          echo "Waiting for User Service..."
-
-          done
-            sleep 2
-            curl -fs http://localhost:8084/actuator/health && break || true
-          for i in {1..60}; do
-          echo "Waiting for Auth Service..."
-        run: |
-      - name: Wait for services
-
-        timeout-minutes: 2
-          echo "USER_PID=$USER_PID" >> $GITHUB_ENV
-          USER_PID=$!
-          mvn -q spring-boot:run -Dspring-boot.run.profiles=test &
-          export REDIS_HOST=localhost
-          export SPRING_DATASOURCE_PASSWORD=postgres
-          export SPRING_DATASOURCE_USERNAME=postgres
-          export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5433/userdb
-          cd user-service
-        run: |
-      - name: Start User Service
-
-        timeout-minutes: 2
-          echo "AUTH_PID=$AUTH_PID" >> $GITHUB_ENV
-          AUTH_PID=$!
-          mvn -q spring-boot:run -Dspring-boot.run.profiles=test &
-          export SPRING_DATASOURCE_PASSWORD=postgres
-          export SPRING_DATASOURCE_USERNAME=postgres
-          export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/authdb
-          cd auth-service
-        run: |
-      - name: Start Auth Service
-
-          wait
-          cd messaging-service && mvn -B -ntp package -DskipTests &
-          cd feed-service && mvn -B -ntp package -DskipTests &
-          cd media-service && mvn -B -ntp package -DskipTests &
-          cd user-service && mvn -B -ntp package -DskipTests &
-          cd auth-service && mvn -B -ntp package -DskipTests &
-          cd api-gateway && mvn -B -ntp package -DskipTests &
-          mvn -B -ntp clean install -DskipTests
-        run: |
-      - name: Build all services
-
-          cache: maven
-          java-version: 25
-          distribution: temurin
-        with:
-        uses: actions/setup-java@v4
-      - name: Set up JDK 25
-
-        uses: actions/checkout@v4
-      - name: Checkout repository
-    steps:
-
-          --health-retries 5
-          --health-timeout 5s
-          --health-interval 10s
-          --health-cmd "mongosh --eval 'db.adminCommand(\"ping\")'"
-        options: >-
-          - 27017:27017
-        ports:
-        image: mongo:7
-      mongodb:
-
-          --health-retries 5
-          --health-timeout 5s
-          --health-interval 10s
-          --health-cmd "redis-cli ping"
-        options: >-
-          - 6379:6379
-        ports:
-        image: redis:7-alpine
-      redis:
-
-          --health-retries 5
-          --health-timeout 5s
-          --health-interval 10s
-          --health-cmd pg_isready
-        options: >-
-          - 5433:5432
-        ports:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_USER: postgres
-          POSTGRES_DB: userdb
-        env:
-        image: postgres:16-alpine
-      postgres-user:
-
-          --health-retries 5
-          --health-timeout 5s
-          --health-interval 10s
-          --health-cmd pg_isready
-        options: >-
-          - 5432:5432
-        ports:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_USER: postgres
-          POSTGRES_DB: authdb
-        env:
-        image: postgres:16-alpine
-      postgres-auth:
-    services:
-    runs-on: ubuntu-latest
-    name: Integration Tests
-  integration-tests:
-jobs:
-
-  workflow_dispatch:
+on:
+  push:
     branches: [ "main", "master", "develop" ]
   pull_request:
     branches: [ "main", "master", "develop" ]
-  push:
-on:
+  workflow_dispatch:
 
+env:
+  # Java 25 with Spring Boot 4.0 / Spring Framework 7
+  JAVA_VERSION: '25'
+  JAVA_DISTRIBUTION: 'temurin'
+
+jobs:
+  integration-tests:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres-auth:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: authdb
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      postgres-user:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: userdb
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval 'db.adminCommand(\"ping\")'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Build all services (Spring Boot 4 / Spring 7)
+        run: |
+          mvn -B -ntp clean install -DskipTests
+          cd api-gateway && mvn -B -ntp package -DskipTests &
+          cd auth-service && mvn -B -ntp package -DskipTests &
+          cd user-service && mvn -B -ntp package -DskipTests &
+          cd media-service && mvn -B -ntp package -DskipTests &
+          cd feed-service && mvn -B -ntp package -DskipTests &
+          cd messaging-service && mvn -B -ntp package -DskipTests &
+          cd social-graph-service && mvn -B -ntp package -DskipTests &
+          cd comment-service && mvn -B -ntp package -DskipTests &
+          wait
+
+      - name: Start Auth Service (with virtual threads)
+        timeout-minutes: 2
+        run: |
+          cd auth-service
+          export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/authdb
+          export SPRING_DATASOURCE_USERNAME=postgres
+          export SPRING_DATASOURCE_PASSWORD=postgres
+          mvn -q spring-boot:run -Dspring-boot.run.profiles=test \
+            -Dspring.threads.virtual.enabled=true \
+            -Dspring-boot.run.jvmArguments="--enable-preview" &
+          AUTH_PID=$!
+          echo "AUTH_PID=$AUTH_PID" >> $GITHUB_ENV
+
+      - name: Start User Service (with virtual threads)
+        timeout-minutes: 2
+        run: |
+          cd user-service
+          export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5433/userdb
+          export SPRING_DATASOURCE_USERNAME=postgres
+          export SPRING_DATASOURCE_PASSWORD=postgres
+          export REDIS_HOST=localhost
+          mvn -q spring-boot:run -Dspring-boot.run.profiles=test \
+            -Dspring.threads.virtual.enabled=true \
+            -Dspring-boot.run.jvmArguments="--enable-preview" &
+          USER_PID=$!
+          echo "USER_PID=$USER_PID" >> $GITHUB_ENV
+
+      - name: Wait for services
+        run: |
+          echo "Waiting for Auth Service..."
+          for i in {1..60}; do
+            curl -fs http://localhost:8084/actuator/health && break || true
+            sleep 2
+          done
+
+          echo "Waiting for User Service..."
+          for i in {1..60}; do
+            curl -fs http://localhost:8081/actuator/health && break || true
+            sleep 2
+          done
+
+      - name: Run Integration Tests - Auth
+        run: |
+          cd auth-service
+          mvn -B test -Dtest=*IntegrationTest -Dspring.threads.virtual.enabled=true
+
+      - name: Run Integration Tests - User
+        run: |
+          cd user-service
+          mvn -B test -Dtest=*IntegrationTest -Dspring.threads.virtual.enabled=true
+
+      - name: Run API Tests
+        run: |
+          # Test auth registration
+          curl -X POST http://localhost:8084/api/auth/register \
+            -H "Content-Type: application/json" \
+            -d '{"username":"testuser","email":"test@example.com","password":"Test@123"}' \
+            || exit 1
+
+          # Test auth login
+          TOKEN=$(curl -X POST http://localhost:8084/api/auth/login \
+            -H "Content-Type: application/json" \
+            -d '{"username":"testuser","password":"Test@123"}' \
+            | jq -r '.token')
+
+          echo "Token: $TOKEN"
+
+          # Test authenticated endpoint
+          curl -H "Authorization: Bearer $TOKEN" \
+            http://localhost:8081/api/users/me \
+            || exit 1
+
+      - name: Cleanup
+        if: always()
+        run: |
+          kill ${{ env.AUTH_PID }} || true
+          kill ${{ env.USER_PID }} || true
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-test-reports
+          path: |
+            **/target/surefire-reports/*
+            **/target/failsafe-reports/*
+          if-no-files-found: ignore
+
+  e2e-tests:
+    name: End-to-End Tests
+    runs-on: ubuntu-latest
+    needs: integration-tests
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Start services with Docker Compose
+        run: |
+          # Use podman-compose or docker-compose
+          docker-compose -f podman-compose.yml up -d || \
+          podman-compose -f podman-compose.yml up -d
+
+      - name: Wait for services
+        run: |
+          echo "Waiting for all services to be healthy..."
+          sleep 60
+          # Check health (Spring Boot 4 actuator endpoints)
+          curl -f http://localhost:8080/actuator/health || exit 1
+          curl -f http://localhost:8084/actuator/health || exit 1
+          curl -f http://localhost:8081/actuator/health || exit 1
+
+      - name: Run E2E test scenarios
+        run: |
+          echo "Running E2E test scenarios..."
+
+          # Scenario 1: User Registration & Login
+          echo "Test 1: User Registration"
+          REGISTER_RESPONSE=$(curl -s -X POST http://localhost:8080/api/auth/register \
+            -H "Content-Type: application/json" \
+            -d '{"username":"e2euser","email":"e2e@example.com","password":"E2E@test123"}')
+          echo $REGISTER_RESPONSE
+
+          echo "Test 2: User Login"
+          LOGIN_RESPONSE=$(curl -s -X POST http://localhost:8080/api/auth/login \
+            -H "Content-Type: application/json" \
+            -d '{"username":"e2euser","password":"E2E@test123"}')
+          TOKEN=$(echo $LOGIN_RESPONSE | jq -r '.token')
+          echo "Token obtained: ${TOKEN:0:20}..."
+
+          # Scenario 2: User Profile
+          echo "Test 3: Get User Profile"
+          curl -f -H "Authorization: Bearer $TOKEN" \
+            http://localhost:8080/api/users/me || exit 1
+
+          # Scenario 3: Health checks (Spring Boot 4 actuator)
+          echo "Test 4: Health checks"
+          curl -f http://localhost:8080/actuator/health || exit 1
+
+      - name: Cleanup
+        if: always()
+        run: |
+          docker-compose -f podman-compose.yml down -v || \
+          podman-compose -f podman-compose.yml down -v || true
+
+      - name: Upload E2E logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-logs
+          path: logs/
+          if-no-files-found: ignore
 

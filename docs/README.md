@@ -74,7 +74,7 @@ Each microservice contains its own architecture documentation:
 - **messaging-service/** - Real-time messaging architecture (DDD)
 - **comment-service/** - Comment service architecture (DDD)
 - **social-graph-service/** - Social graph architecture
-- **ml-model/** - ML model architecture (DDD) and future enhancements
+- **ml-model-v1/** - ML model architecture (DDD) and future enhancements
 
 ## 📐 Architecture Patterns
 
@@ -83,7 +83,7 @@ Each microservice contains its own architecture documentation:
 Several services follow DDD architecture:
 - **comment-service/DDD_ARCHITECTURE.md**
 - **messaging-service/DDD_ARCHITECTURE.md**
-- **ml-model/DDD_ARCHITECTURE.md**
+- **ml-model-v1/DDD_ARCHITECTURE.md**
 
 ### Microservices Communication
 

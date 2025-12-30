@@ -89,7 +89,7 @@ ENTRYPOINT [...]
 | messaging-service | maven:3.9-temurin-25 | temurin:25-jre | ✅ Updated |
 | social-graph-service | maven:3.9-temurin-25 | temurin:25-jre-alpine | ✅ Updated |
 | user-service | maven:3.9-temurin-25 | temurin:25-jre | ✅ Updated |
-| ml-model | python:3.11-slim | N/A | ✅ (Python) |
+| ml-model-v1 | maven:3.9-temurin-25 | temurin:25-jre | ✅ Java/Spring Boot |
 
 ## Code Reduction
 

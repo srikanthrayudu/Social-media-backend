@@ -136,7 +136,7 @@ With `condition: service_healthy`, services now start in the correct order:
 2. Core Services (sequential based on dependencies):
    - auth-service (depends on postgres-auth, redis, rabbitmq)
    - user-service (depends on postgres-user, redis, rabbitmq, auth-service)
-   - ml-model (independent)
+   - ml-model-v1 (independent)
 
 3. Domain Services (parallel after user-service is healthy):
    - media-service (depends on user-service, postgres-media, minio)
@@ -145,7 +145,7 @@ With `condition: service_healthy`, services now start in the correct order:
    - messaging-service (depends on user-service, mongodb)
 
 4. Aggregation Services:
-   - feed-service (depends on user-service, media-service, ml-model)
+   - feed-service (depends on user-service, media-service, ml-model-v1)
 
 5. API Gateway (last):
    - api-gateway (depends on ALL services)

@@ -24,7 +24,7 @@ cd auth-service && mvn spring-boot:run
 cd user-service && mvn spring-boot:run
 cd media-service && mvn spring-boot:run
 cd feed-service && mvn spring-boot:run
-cd ml-model && python main.py
+cd ml-model-v1 && mvn spring-boot:run
 ```
 
 ### 2. Start the Dashboard

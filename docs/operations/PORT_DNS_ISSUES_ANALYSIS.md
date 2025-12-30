@@ -14,7 +14,7 @@
 | **social-graph-service** | **8086** | **8085:8085** | ❌ **MISMATCH!** |
 | **messaging-service** | **8087** | **8086:8086** | ❌ **MISMATCH!** |
 | api-gateway | 8080 | 8000:8000 | ⚠️ INTENTIONAL (external) |
-| ml-model | 5000 | 5000:5000 | ✅ OK |
+| ml-model-v1 | 5000 | 5000:5000 | ✅ OK |
 
 ---
 

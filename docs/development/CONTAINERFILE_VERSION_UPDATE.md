@@ -24,8 +24,8 @@ The following services were already configured to use version 25:
 - ✅ **messaging-service**: `docker.io/library/eclipse-temurin:25-jdk`
 - ✅ **user-service**: `docker.io/library/eclipse-temurin:25-jdk`
 
-### Python Service
-- ✅ **ml-model**: `docker.io/library/python:3.11-slim` (N/A - Python service)
+### ML Model Service (Java/Spring Boot)
+- ✅ **ml-model-v1**: `docker.io/library/maven:3.9-eclipse-temurin-25` (build) / `docker.io/library/eclipse-temurin:25-jre` (runtime)
 
 ## Verification
 

@@ -34,7 +34,7 @@ server:
 feed:
   ml:
     base:
-      url: http://ml-model:5000
+      url: http://ml-model-v1:5000
   user:
     base:
       url: http://user-service:8081

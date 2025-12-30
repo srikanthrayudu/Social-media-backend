@@ -15,6 +15,10 @@ permissions:
   security-events: write
   actions: read
 
+env:
+  JAVA_VERSION: '25'
+  JAVA_DISTRIBUTION: 'temurin'
+
 jobs:
   dependency-scan:
     name: Dependency Vulnerability Scan
@@ -22,19 +26,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [ api-gateway, auth-service, user-service, media-service, feed-service, messaging-service ]
+        module: [ api-gateway, auth-service, user-service, media-service, feed-service, messaging-service, social-graph-service, comment-service, ml-model-v1 ]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 25
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
         uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: 25
+          distribution: ${{ env.JAVA_DISTRIBUTION }}
+          java-version: ${{ env.JAVA_VERSION }}
           cache: maven
 
-      - name: Run OWASP Dependency Check
+      - name: Run OWASP Dependency Check (Spring Boot 4 / Spring 7)
         working-directory: ${{ matrix.module }}
         run: |
           mvn org.owasp:dependency-check-maven:check \
@@ -49,38 +53,12 @@ jobs:
           path: ${{ matrix.module }}/target/dependency-check-report.html
           if-no-files-found: ignore
 
-  python-dependency-scan:
-    name: Python Dependency Scan
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v4
-        with:
-          python-version: '3.11'
-
-      - name: Install Safety
-        run: pip install safety
-
-      - name: Run Safety check
-        working-directory: ml-model
-        run: |
-          safety check -r requirements.txt --json > safety-report.json || true
-
-      - name: Upload Safety report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: safety-report
-          path: ml-model/safety-report.json
-          if-no-files-found: ignore
+  # Note: Python dependency scan removed - ml-model-v1 is now a Java/Spring Boot service
+  # and is included in the Java dependency scan matrix above
 
   container-scan:
     name: Container Image Scan
     runs-on: ubuntu-latest
-    needs: []
     strategy:
       fail-fast: false
       matrix:
@@ -91,12 +69,14 @@ jobs:
           - { name: media-service, path: media-service/Containerfile }
           - { name: feed-service, path: feed-service/Containerfile }
           - { name: messaging-service, path: messaging-service/Containerfile }
-          - { name: ml-model, path: ml-model/Containerfile }
+          - { name: social-graph-service, path: social-graph-service/Containerfile }
+          - { name: comment-service, path: comment-service/Containerfile }
+          - { name: ml-model-v1, path: ml-model-v1/Containerfile }
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build container image
+      - name: Build container image (Java 25 / Spring Boot 4)
         run: |
           docker build -f ${{ matrix.service.path }} \
             -t ${{ matrix.service.name }}:scan \
@@ -152,7 +132,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [ 'java', 'python' ]
+        language: [ 'java' ]  # Python removed - ml-model-v1 is now Java/Spring Boot
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -173,7 +153,7 @@ jobs:
       - name: Build Java projects
         if: matrix.language == 'java'
         run: |
-          for module in api-gateway auth-service user-service media-service feed-service messaging-service; do
+          for module in api-gateway auth-service user-service media-service feed-service messaging-service social-graph-service comment-service ml-model-v1; do
             echo "Building $module..."
             cd $module && mvn -B -ntp clean compile -DskipTests && cd ..
           done
@@ -199,7 +179,7 @@ jobs:
 
       - name: Check licenses
         run: |
-          for module in api-gateway auth-service user-service media-service feed-service messaging-service; do
+          for module in api-gateway auth-service user-service media-service feed-service messaging-service social-graph-service comment-service ml-model-v1; do
             echo "Checking licenses for $module..."
             cd $module
             mvn license:add-third-party -Dlicense.failOnMissing=false

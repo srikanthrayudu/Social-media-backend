@@ -21,7 +21,7 @@ This folder contains high-level architecture documentation. For detailed archite
 - **messaging-service** (8087) - Real-time chat (WebSocket)
 - **comment-service** (8085) - Threaded comments & reactions
 - **social-graph-service** (8086) - Follow/unfollow relationships
-- **ml-model** (5000) - Python-based AI recommendations
+- **ml-model-v1** (5000) - Java/Spring Boot AI recommendations
 
 ### Infrastructure Layer
 - **PostgreSQL** - Service databases (authdb, userdb, mediadb, feeddb, messagingdb)
@@ -35,7 +35,7 @@ This folder contains high-level architecture documentation. For detailed archite
 Services implementing DDD architecture:
 - comment-service
 - messaging-service
-- ml-model
+- ml-model-v1
 
 ### Communication Patterns
 - **Synchronous:** REST APIs via Spring WebClient

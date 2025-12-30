@@ -65,7 +65,7 @@ helm install social-backend ./helm/social-backend \
 | user-service | 8081 | User profiles and management |
 | media-service | 8082 | Media upload and storage |
 | feed-service | 8083 | Content feed generation |
-| ml-model | 5000 | ML predictions |
+| ml-model-v1 | 5000 | ML predictions (Java/Spring Boot) |
 | messaging-service | 8087 | Real-time messaging |
 | social-graph-service | 8086 | Social connections |
 | comment-service | 8085 | Comments management |
@@ -259,7 +259,7 @@ social-backend/
 │   ├── user-service-deployment.yaml   # User Service
 │   ├── media-service-deployment.yaml  # Media Service
 │   ├── feed-service-deployment.yaml   # Feed Service
-│   ├── ml-model-deployment.yaml       # ML Model
+│   ├── ml-model-deployment.yaml       # ML Model v1 (Java/Spring Boot)
 │   ├── messaging-service-deployment.yaml
 │   ├── social-graph-service-deployment.yaml
 │   ├── comment-service-deployment.yaml
@@ -302,6 +302,26 @@ helm install social-backend ./helm/social-backend \
 - [Container Orchestration Index](../../CONTAINER_ORCHESTRATION_INDEX.md)
 - [Helm Documentation](https://helm.sh/docs/)
 
+## 🔄 CI/CD Integration
+
+This Helm chart can be deployed using either CI/CD platform:
+
+### GitHub Actions
+```bash
+# Automatically triggered on push to main or tag creation
+# See: .github/workflows/cd-gitops-improved.yml
+```
+
+### Jenkins
+```bash
+# Run Jenkins pipeline with DEPLOY=true parameter
+# See: Jenkinsfile and JENKINS_PIPELINE_GUIDE.md
+```
+
+For detailed CI/CD documentation, see:
+- [CI/CD Flow Diagram](../../docs/CICD_FLOW_DIAGRAM.md)
+- [Jenkins Pipeline Guide](../../JENKINS_PIPELINE_GUIDE.md)
+
 ## 🆘 Troubleshooting
 
 ### Pods Not Starting
@@ -331,5 +351,5 @@ kubectl describe pvc <pvc-name> -n social-backend-prod
 ---
 
 **Maintainer**: Social Backend Team  
-**Last Updated**: December 23, 2025
+**Last Updated**: January 1, 2026
 

@@ -259,6 +259,8 @@ Located in `docs/active/`:
 
 - **[Domain Configuration Guide](DOMAIN_CONFIGURATION_GUIDE.md)** - Setup custom domain for production
 - **[Kubernetes Deployment](KUBERNETES_DEPLOYMENT_GUIDE.md)** - Complete K8s deployment guide
+- **[CI/CD Flow Diagram](docs/CICD_FLOW_DIAGRAM.md)** - Pipeline architecture and stages
+- **[Jenkins Pipeline Guide](JENKINS_PIPELINE_GUIDE.md)** - Jenkins CI/CD setup
 - **[Podman Quick Reference](PODMAN_QUICK_REFERENCE.md)** - Container management guide
 
 ---
@@ -570,7 +572,7 @@ social-media-backend/
 ├── media-service/         # Media management
 ├── messaging-service/     # Real-time messaging
 ├── user-service/          # User management
-├── ml-model/              # ML recommendation service
+├── ml-model-v1/           # ML recommendation service
 ├── docs/                  # Technical documentation
 ├── podman-compose.yml     # Podman orchestration
 └── README.md             # This file

@@ -194,7 +194,7 @@ stateDiagram-v2
 | messaging-service | Deployment | 8086 | /actuator/health |
 | social-graph-service | Deployment | 8087 | /actuator/health |
 | comment-service | Deployment | 8088 | /actuator/health |
-| ml-model | Deployment | 5000 | /health |
+| ml-model-v1 | Deployment | 5000 | /health |
 
 ## Infrastructure Dependencies
 

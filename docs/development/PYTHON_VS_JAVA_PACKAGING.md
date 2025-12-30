@@ -221,7 +221,7 @@ java -jar service-name.jar
 ### Python Service (1 service)
 
 ```
-ml-model/
+ml-model-v1/
   ├── main.py                    ← Entry point (source)
   ├── requirements.txt           ← Dependencies
   ├── application/              ← Source code
@@ -238,8 +238,8 @@ python main.py
 
 **OR in container:**
 ```bash
-podman build -t ml-model:latest .
-podman run ml-model:latest
+podman build -t ml-model-v1:latest .
+podman run ml-model-v1:latest
 ```
 
 ---
@@ -248,7 +248,7 @@ podman run ml-model:latest
 
 ### ✅ Recommended: Use Containers
 
-Your `ml-model/Containerfile` is the right approach:
+Your `ml-model-v1/Containerfile` is the right approach:
 
 ```dockerfile
 FROM python:3.11-slim
@@ -349,19 +349,21 @@ java -jar target/service-name.jar
 podman run service-image:latest
 ```
 
-### Python Service (ml-model)
+### ML Model Service (ml-model-v1) - Now Java/Spring Boot
 ```bash
-# No build step needed (no JAR)
-# Just ensure dependencies are listed
+# Build with Maven (same as other Java services)
+mvn clean package -DskipTests
 
 # Run directly
-pip install -r requirements.txt
-python main.py
+java -jar target/ml-model-v1-0.0.1-SNAPSHOT.jar
 
 # Or in container (RECOMMENDED)
-podman build -t ml-model:latest .
-podman run ml-model:latest
+podman build -t ml-model-v1:latest .
+podman run ml-model-v1:latest
 ```
+
+> **Note:** The ml-model-v1 service was migrated from Python to Java/Spring Boot
+> for consistency with the rest of the microservices platform.
 
 ---
 
@@ -376,7 +378,7 @@ For **microservices**, use **containers** - they're the modern equivalent of JAR
 | Java → JAR | Java → Container |
 | Python → ??? | Python → Container |
 
-**Your ml-model Containerfile is the correct approach!** 🎯
+**Your ml-model-v1 Containerfile is the correct approach!** 🎯
 
 ---
 

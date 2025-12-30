@@ -86,7 +86,7 @@ echo ""
 
 echo -e "${BLUE}📊 SERVICE STATUS:${NC}"
 echo ""
-podman ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}" | grep -E "(NAME|auth-service|user-service|media-service|feed-service|comment-service|social-graph-service|messaging-service|api-gateway|ml-model)"
+podman ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}" | grep -E "(NAME|auth-service|user-service|media-service|feed-service|comment-service|social-graph-service|messaging-service|api-gateway|ml-model-v1)"
 
 echo ""
 echo -e "${BLUE}🔍 VERIFICATION COMMANDS:${NC}"

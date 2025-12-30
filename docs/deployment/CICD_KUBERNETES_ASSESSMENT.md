@@ -44,12 +44,12 @@ Your project has **excellent Kubernetes configuration** but **incomplete CI/CD i
 ✅ messaging-service/Containerfile
 ✅ social-graph-service/Containerfile
 ✅ comment-service/Containerfile
-✅ ml-model/Containerfile
+✅ ml-model-v1/Containerfile
 ```
 
 #### Container Build Strategy:
 - ✅ Multi-stage builds (Java)
-- ✅ Python optimized (ML Model)
+- ✅ Python optimized (ML Model v1)
 - ✅ Scripts: `build-all-images.sh`, `push-images.sh`
 
 ---

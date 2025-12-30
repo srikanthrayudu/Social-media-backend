@@ -710,7 +710,7 @@ done | sort | uniq -c
 hey -n 1000 -c 50 http://api-gateway/api/ml/predict
 
 # Check if circuit breaker triggered
-kubectl logs -n social-backend deploy/ml-model -c istio-proxy | grep "overflow"
+kubectl logs -n social-backend deploy/ml-model-v1 -c istio-proxy | grep "overflow"
 ```
 
 ---

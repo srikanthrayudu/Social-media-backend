@@ -68,7 +68,7 @@ sleep 15
 
 # Restart application services
 echo "   Restarting microservices..."
-docker-compose -f podman-compose.yml restart ml-model api-gateway auth-service user-service media-service feed-service messaging-service social-graph-service comment-service
+docker-compose -f podman-compose.yml restart ml-model-v1 api-gateway auth-service user-service media-service feed-service messaging-service social-graph-service comment-service
 
 echo "   Waiting for services to initialize (20 seconds)..."
 sleep 20
