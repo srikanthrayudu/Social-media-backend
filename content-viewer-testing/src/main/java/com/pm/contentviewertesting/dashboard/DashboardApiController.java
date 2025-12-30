@@ -2,10 +2,10 @@ package com.pm.contentviewertesting.dashboard;
 
 import com.pm.contentviewertesting.client.AuthServiceClient;
 import com.pm.contentviewertesting.client.FeedClient;
+import com.pm.contentviewertesting.config.ViewerProperties;
 import com.pm.contentviewertesting.dto.ReelDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -27,13 +27,12 @@ public class DashboardApiController {
 
     private final FeedClient feedClient;
     private final AuthServiceClient authServiceClient;
+    private final String gatewayUrl;
 
-    @Value("${viewer.gateway-base-url:http://localhost:8080}")
-    private String gatewayUrl;
-
-    public DashboardApiController(FeedClient feedClient, AuthServiceClient authServiceClient) {
+    public DashboardApiController(FeedClient feedClient, AuthServiceClient authServiceClient, ViewerProperties properties) {
         this.feedClient = feedClient;
         this.authServiceClient = authServiceClient;
+        this.gatewayUrl = properties.gatewayBaseUrl();
     }
 
     /**

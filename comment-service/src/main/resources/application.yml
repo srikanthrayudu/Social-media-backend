@@ -1,0 +1,133 @@
+# =============================================================================
+# Comment Service - Production Configuration (Kubernetes/Podman)
+# =============================================================================
+# This file is for PRODUCTION deployments on Kubernetes.
+# All sensitive values MUST be provided via environment variables or K8s secrets.
+# Service discovery uses Kubernetes DNS: <service-name>.<namespace>.svc.cluster.local
+# =============================================================================
+
+spring:
+  application:
+    name: comment-service
+  threads:
+    virtual:
+      enabled: true
+
+  # Database - MongoDB (Kubernetes)
+  data:
+    mongodb:
+      uri: ${SPRING_DATA_MONGODB_URI:mongodb://mongodb.social-backend.svc.cluster.local:27017/commentdb}
+      auto-index-creation: false
+
+  # JSON Configuration
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+      indent-output: false
+
+  # Lifecycle - Kubernetes graceful shutdown
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+server:
+  port: ${SERVER_PORT:8085}
+  shutdown: graceful
+
+# =============================================================================
+# Kubernetes Configuration
+# =============================================================================
+kubernetes:
+  namespace: ${KUBERNETES_NAMESPACE:social-backend}
+  pod:
+    name: ${HOSTNAME:comment-service}
+
+# =============================================================================
+# Security Configuration - Production
+# =============================================================================
+app:
+  security:
+    enabled: ${APP_SECURITY_ENABLED:true}
+
+auth:
+  jwt:
+    secret: ${AUTH_JWT_SECRET}  # From K8s Secret
+
+# =============================================================================
+# Service Integration - Kubernetes DNS
+# =============================================================================
+services:
+  user-service:
+    url: ${USER_SERVICE_URL:http://user-service.social-backend.svc.cluster.local:8081}
+  media-service:
+    url: ${MEDIA_SERVICE_URL:http://media-service.social-backend.svc.cluster.local:8082}
+  feed-service:
+    url: ${FEED_SERVICE_URL:http://feed-service.social-backend.svc.cluster.local:8083}
+
+# =============================================================================
+# Comment Configuration
+# =============================================================================
+comment:
+  max-length: ${COMMENT_MAX_LENGTH:2000}
+  max-depth: ${COMMENT_MAX_DEPTH:5}
+  edit-window-minutes: ${COMMENT_EDIT_WINDOW_MINUTES:15}
+  rate-limit:
+    enabled: true
+    max-per-minute: ${COMMENT_RATE_LIMIT_MAX:30}
+
+# =============================================================================
+# Webhook Configuration - From K8s Secrets
+# =============================================================================
+webhook:
+  auth-secret: ${AUTH_WEBHOOK_SECRET}
+  user-sync-secret: ${USER_SYNC_WEBHOOK_SECRET}
+
+# =============================================================================
+# Actuator & Monitoring - Kubernetes
+# =============================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,mongo
+        liveness:
+          include: livenessState
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    tags:
+      application: ${spring.application.name}
+      namespace: ${KUBERNETES_NAMESPACE:social-backend}
+
+# =============================================================================
+# Application Info
+# =============================================================================
+info:
+  app:
+    name: Comment Service
+    description: DDD-based Comment Management Service
+    version: 1.0.0
+
+# =============================================================================
+# Logging - Production (Structured JSON for K8s)
+# =============================================================================
+logging:
+  level:
+    root: WARN
+    com.example.commentservice: INFO
+    com.pm.commentservice: INFO
+  pattern:
+    console: '{"@timestamp":"%d{ISO8601}","level":"%level","service":"comment-service","pod":"${HOSTNAME:-unknown}","namespace":"${KUBERNETES_NAMESPACE:-unknown}","logger":"%logger{36}","message":"%msg","trace_id":"%X{traceId:-}","span_id":"%X{spanId:-}"}%n'

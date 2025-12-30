@@ -1,0 +1,152 @@
+# =============================================================================
+# Auth Service - Container Infrastructure Configuration
+# =============================================================================
+# This file is for LOCAL DEVELOPMENT with infrastructure in Docker/Podman.
+# Services run locally (on host), infrastructure runs in containers.
+# Activate with: --spring.profiles.active=container
+# =============================================================================
+
+spring:
+  application:
+    name: auth-service
+  threads:
+    virtual:
+      enabled: true
+
+  # Database - PostgreSQL in Docker/Podman
+  datasource:
+    url: jdbc:postgresql://localhost:5432/authdb
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+
+server:
+  port: 8084
+
+# =============================================================================
+# JWT Configuration
+# =============================================================================
+auth:
+  jwt:
+    secret: ${AUTH_JWT_SECRET:MySecureJwtKey2025-ChangeMeInProduction-64CharSecret12345}
+    expiration-hours: 24
+    refresh-expiration-days: 30
+
+  # Password Policy
+  password:
+    min-length: 8
+    max-length: 128
+    require-uppercase: true
+    require-lowercase: true
+    require-digit: true
+    require-special: true
+    special-chars: "!@#$%^&*()_+-=[]{}|;:,.<>?"
+    history-count: 5
+
+  # Account Security
+  account:
+    max-login-attempts: 5
+    lockout-duration-minutes: 30
+    password-expiry-days: 90
+
+  # Session Management
+  session:
+    max-concurrent-sessions: 3
+    timeout-minutes: 30
+
+  # Email Verification
+  email-verification:
+    enforce-login: false
+    token-ttl-hours: 24
+
+  # Development Mode
+  dev:
+    enabled: true
+    username: demotest
+    email: demotest@example.com
+    password: Demo@test1
+
+  # WebAuthn/Passkey Configuration
+  webauthn:
+    rp-name: Social Platform
+    rp-id: localhost
+    origin: http://localhost:8084
+    challenge-timeout-seconds: 300
+    require-resident-key: false
+    user-verification: preferred
+
+  # Audit Logging
+  audit:
+    enabled: true
+    log-successful-login: true
+    log-failed-login: true
+    retention-days: 90
+
+  # Webhook Configuration - Local Services
+  webhook:
+    secret: ${AUTH_WEBHOOK_SECRET:default-webhook-secret-change-me-in-production}
+    target-services: >-
+      http://localhost:8081/internal/auth-events,
+      http://localhost:8082/internal/auth-events,
+      http://localhost:8083/internal/auth-events,
+      http://localhost:8087/internal/auth-events
+
+# =============================================================================
+# Application Configuration
+# =============================================================================
+app:
+  base-url: http://localhost:8084
+
+# =============================================================================
+# Service Integration - Local Services
+# =============================================================================
+services:
+  user-service:
+    url: http://localhost:8081
+    sync-enabled: true
+
+# =============================================================================
+# Actuator & Monitoring
+# =============================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,threaddump,env
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# =============================================================================
+# Logging
+# =============================================================================
+logging:
+  level:
+    root: INFO
+    com.pm.authservice: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.springframework.security: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+

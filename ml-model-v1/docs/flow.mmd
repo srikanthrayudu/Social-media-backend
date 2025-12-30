@@ -1,0 +1,97 @@
+%%{init: {'theme':'base', 'themeVariables': { 'primaryColor':'#6366f1','primaryTextColor':'#fff','primaryBorderColor':'#4f46e5','lineColor':'#8b5cf6','secondaryColor':'#10b981','tertiaryColor':'#f59e0b','noteBkgColor':'#eff6ff','noteBorderColor':'#3b82f6'}}}%%
+
+flowchart TD
+%% Entry Points
+    A(["📱 Client\nGET /health"]):::client
+    B(["📱 Client\nPOST /rank\nJSON: { reels[], boxParams }"]):::client
+
+%% Spring Boot App
+    APP["⚡ Spring Boot App\nFeed Ranking ML Service v1"]:::app
+    CORS["🧩 CORS Filter\nConfigured via WebMvcConfigurer"]:::middleware
+
+%% REST Controllers
+    H1["🩺 HealthController\nreturn {status: ok}"]:::handler
+    H2["🏁 RankingController\nvalidate & orchestrate"]:::handler
+
+%% Rank Pipeline
+    subgraph PIPE ["🎯 Ranking Pipeline (Use Case)"]
+        direction TB
+        P1["🧪 Validate input\nreels list & boxParams"]
+        P2["🧮 Build features\nviews×wViews, likes×wLikes,\nwatchTime×wWatchTime, shares×wShares"]
+        P3["🧠 DJL Model Inference\nReelRankerModel.predict -> scores\n(no_grad, eval mode)"]
+        P4["📝 Assign scores to reels"]
+        P5["🔀 Sort by score desc\nproduce ranked_reels"]
+    end
+
+%% Model Architecture
+    subgraph MODEL ["🧠 ReelRankerModel (DJL/PyTorch)"]
+        direction TB
+        M1["Linear 4→8"]
+        M2["ReLU"]
+        M3["Linear 8→4"]
+        M4["ReLU"]
+        M5["Linear 4→1"]
+        M1 --> M2 --> M3 --> M4 --> M5
+    end
+
+%% Startup Training (optional)
+    subgraph TRAIN ["🏋️ Startup Dummy Training (optional)"]
+        direction TB
+        T1["Generate synthetic dataset\nN=DUMMY_TRAIN_SAMPLES"]
+        T2["Optimize for E=DUMMY_TRAIN_EPOCHS\nMSELoss + Adam"]
+        T3["Seed DUMMY_TRAIN_SEED"]
+        TN["Guard: SKIP_DUMMY_TRAIN=false"]
+        TN --> T3 --> T1 --> T2
+    end
+
+%% Response
+    R1["📤 RankResponse\n{ ranked_reels: [...] }"]:::response
+
+%% Observability & Deploy
+    OBS["📊 Logging via SLF4J + Logback"]:::note
+    ACT["📡 Spring Actuator\nhealth, info, metrics"]:::note
+    DKR["🐳 Container image\nEXPOSE 5000\nSpring Boot Main"]:::deploy
+
+%% External Consumer
+    FEED["🧩 feed-service\nHTTP POST /rank\nwith timeout & fallback"]:::external
+
+%% Wiring
+    A -->|HTTP| APP
+    B -->|HTTP| APP
+
+    APP --> CORS
+    APP --> H1
+    APP --> H2
+
+    H1 -.->|200 ok| A
+
+    H2 --> P1 --> P2 --> P3 --> P4 --> P5 --> R1
+    P3 -.-> MODEL
+
+    R1 -.->|200 JSON| B
+
+    APP -.-> OBS
+    APP -.-> ACT
+    APP -.-> DKR
+
+    FEED -.->|client of /rank| APP
+
+%% Styling
+    classDef client fill:#6366f1,stroke:#4f46e5,stroke-width:3px,color:#fff,rx:12,ry:12
+    classDef app fill:#8b5cf6,stroke:#7c3aed,stroke-width:2px,color:#fff
+    classDef middleware fill:#06b6d4,stroke:#0891b2,stroke-width:2px,color:#fff
+    classDef handler fill:#10b981,stroke:#059669,stroke-width:3px,color:#fff
+    classDef response fill:#3b82f6,stroke:#2563eb,stroke-width:2px,color:#fff
+    classDef deploy fill:#f59e0b,stroke:#d97706,stroke-width:2px,color:#fff
+    classDef external fill:#a855f7,stroke:#9333ea,stroke-width:2px,color:#fff
+    classDef note fill:#eff6ff,stroke:#3b82f6,color:#1e40af
+
+    class A,B client
+    class APP app
+    class CORS middleware
+    class H1,H2 handler
+    class R1 response
+    class DKR deploy
+    class FEED external
+    class OBS,ACT note
+

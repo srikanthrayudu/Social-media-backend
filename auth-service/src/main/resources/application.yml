@@ -1,0 +1,178 @@
+# =============================================================================
+# Auth Service - Production Configuration (Kubernetes/Podman)
+# =============================================================================
+# This file is for PRODUCTION deployments on Kubernetes.
+# All sensitive values MUST be provided via environment variables or K8s secrets.
+# Service discovery uses Kubernetes DNS: <service-name>.<namespace>.svc.cluster.local
+# =============================================================================
+
+spring:
+  application:
+    name: auth-service
+  threads:
+    virtual:
+      enabled: true
+
+  # Database - PostgreSQL (Kubernetes)
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://postgres.social-backend.svc.cluster.local:5432/authdb}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+      minimum-idle: ${DB_POOL_MIN_IDLE:5}
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc:
+          time_zone: UTC
+
+  # Lifecycle - Kubernetes graceful shutdown
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+server:
+  port: ${SERVER_PORT:8084}
+  shutdown: graceful
+
+# =============================================================================
+# Kubernetes Configuration
+# =============================================================================
+kubernetes:
+  namespace: ${KUBERNETES_NAMESPACE:social-backend}
+  pod:
+    name: ${HOSTNAME:auth-service}
+
+# =============================================================================
+# JWT Configuration - Production (From K8s Secrets)
+# =============================================================================
+auth:
+  jwt:
+    secret: ${AUTH_JWT_SECRET}  # From K8s Secret
+    expiration-hours: ${AUTH_JWT_EXPIRATION_HOURS:24}
+    refresh-expiration-days: ${AUTH_JWT_REFRESH_EXPIRATION_DAYS:30}
+
+  # Password Policy
+  password:
+    min-length: ${AUTH_PASSWORD_MIN_LENGTH:8}
+    max-length: ${AUTH_PASSWORD_MAX_LENGTH:128}
+    require-uppercase: true
+    require-lowercase: true
+    require-digit: true
+    require-special: true
+    special-chars: "!@#$%^&*()_+-=[]{}|;:,.<>?"
+    history-count: ${AUTH_PASSWORD_HISTORY_COUNT:5}
+
+  # Account Security
+  account:
+    max-login-attempts: ${AUTH_ACCOUNT_MAX_LOGIN_ATTEMPTS:5}
+    lockout-duration-minutes: ${AUTH_ACCOUNT_LOCKOUT_DURATION_MINUTES:30}
+    password-expiry-days: ${AUTH_ACCOUNT_PASSWORD_EXPIRY_DAYS:90}
+
+  # Session Management
+  session:
+    max-concurrent-sessions: ${AUTH_SESSION_MAX_CONCURRENT_SESSIONS:3}
+    timeout-minutes: ${AUTH_SESSION_TIMEOUT_MINUTES:30}
+
+  # Email Verification - Production (Enabled)
+  email-verification:
+    enforce-login: ${AUTH_EMAIL_VERIFICATION_ENFORCE_LOGIN:true}
+    token-ttl-hours: 24
+
+  # Development Mode - Production (Disabled)
+  dev:
+    enabled: false
+
+  # WebAuthn/Passkey Configuration
+  webauthn:
+    rp-name: ${AUTH_WEBAUTHN_RP_NAME:Social Platform}
+    rp-id: ${AUTH_WEBAUTHN_RP_ID}
+    origin: ${AUTH_WEBAUTHN_ORIGIN}
+    challenge-timeout-seconds: 300
+    require-resident-key: false
+    user-verification: preferred
+
+  # Audit Logging
+  audit:
+    enabled: true
+    log-successful-login: true
+    log-failed-login: true
+    retention-days: ${AUTH_AUDIT_RETENTION_DAYS:90}
+
+  # Webhook Configuration - Kubernetes DNS
+  webhook:
+    secret: ${AUTH_WEBHOOK_SECRET}  # From K8s Secret
+    target-services: >-
+      http://user-service.social-backend.svc.cluster.local:8081/internal/auth-events,
+      http://media-service.social-backend.svc.cluster.local:8082/internal/auth-events,
+      http://feed-service.social-backend.svc.cluster.local:8083/internal/auth-events,
+      http://messaging-service.social-backend.svc.cluster.local:8087/internal/auth-events
+
+# =============================================================================
+# Application Configuration
+# =============================================================================
+app:
+  base-url: ${APP_BASE_URL}
+
+# =============================================================================
+# Service Integration - Kubernetes DNS
+# =============================================================================
+services:
+  user-service:
+    url: ${USER_SERVICE_URL:http://user-service.social-backend.svc.cluster.local:8081}
+    sync-enabled: true
+
+# =============================================================================
+# Actuator & Monitoring - Kubernetes
+# =============================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+        liveness:
+          include: livenessState
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    enable:
+      jvm: true
+      process: true
+      system: true
+    tags:
+      application: ${spring.application.name}
+      namespace: ${KUBERNETES_NAMESPACE:social-backend}
+
+# =============================================================================
+# Logging - Production (Structured JSON for K8s)
+# =============================================================================
+logging:
+  level:
+    root: WARN
+    com.pm.authservice: INFO
+    org.springframework.security: WARN
+  pattern:
+    console: '{"@timestamp":"%d{ISO8601}","level":"%level","service":"auth-service","pod":"${HOSTNAME:-unknown}","namespace":"${KUBERNETES_NAMESPACE:-unknown}","logger":"%logger{36}","message":"%msg","trace_id":"%X{traceId:-}","span_id":"%X{spanId:-}"}%n'

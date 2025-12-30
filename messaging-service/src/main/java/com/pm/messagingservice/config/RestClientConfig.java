@@ -1,7 +1,6 @@
 package com.pm.messagingservice.config;
 
 import com.pm.messagingservice.infrastructure.external.UserServiceHttpClient;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -15,8 +14,11 @@ import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 @Configuration
 public class RestClientConfig {
 
-    @Value("${services.user-service.url:http://user-service:8081}")
-    private String userServiceUrl;
+    private final String userServiceUrl;
+
+    public RestClientConfig(MessagingProperties properties) {
+        this.userServiceUrl = properties.services().userService().url();
+    }
 
     @Bean
     public RestClient restClient(RestClient.Builder builder) {

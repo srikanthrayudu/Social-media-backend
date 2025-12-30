@@ -1,48 +1,122 @@
+# =============================================================================
+# Social Graph Service - Production Configuration (Kubernetes/Podman)
+# =============================================================================
+# This file is for PRODUCTION deployments on Kubernetes.
+# All sensitive values MUST be provided via environment variables or K8s secrets.
+# Service discovery uses Kubernetes DNS: <service-name>.<namespace>.svc.cluster.local
+# =============================================================================
+
 spring:
   application:
     name: social-graph-service
+  threads:
+    virtual:
+      enabled: true
+
+  # Neo4j Database - Kubernetes
+  neo4j:
+    uri: ${SPRING_NEO4J_URI:bolt://neo4j.social-backend.svc.cluster.local:7687}
+    authentication:
+      username: ${SPRING_NEO4J_USERNAME}
+      password: ${SPRING_NEO4J_PASSWORD}
+    pool:
+      max-connection-pool-size: ${NEO4J_POOL_SIZE:100}
+      connection-acquisition-timeout: 30s
+      max-connection-lifetime: 1h
+
+  # Lifecycle - Kubernetes graceful shutdown
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
 
 server:
-  port: 8086
+  port: ${SERVER_PORT:8086}
+  shutdown: graceful
 
-# Service Integration URLs
-services:
-  user-service:
-    url: ${USER_SERVICE_URL:http://localhost:8081}
-  feed-service:
-    url: ${FEED_SERVICE_URL:http://localhost:8083}
+# =============================================================================
+# Kubernetes Configuration
+# =============================================================================
+kubernetes:
+  namespace: ${KUBERNETES_NAMESPACE:social-backend}
+  pod:
+    name: ${HOSTNAME:social-graph-service}
 
-# Webhook Configuration
-webhook:
-  auth-secret: ${AUTH_WEBHOOK_SECRET:production-auth-webhook-secret-2025}
-  user-sync-secret: ${USER_SYNC_WEBHOOK_SECRET:production-user-sync-webhook-secret-2025}
-
-# Security Configuration
+# =============================================================================
+# Security Configuration - Production
+# =============================================================================
 app:
   security:
-    enabled: ${APP_SECURITY_ENABLED:false}
+    enabled: ${APP_SECURITY_ENABLED:true}
 
-# JWT Configuration
 auth:
   jwt:
-    secret: ${AUTH_JWT_SECRET:default-secret-key-change-me-please}
+    secret: ${AUTH_JWT_SECRET}  # From K8s Secret
 
-# Logging configuration
-logging:
-  level:
-    root: INFO
-    com.example.socialgraphservice: DEBUG
-    com.example.socialgraphservice.infrastructure.integration: DEBUG
-  pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+# =============================================================================
+# Service Integration - Kubernetes DNS
+# =============================================================================
+services:
+  user-service:
+    url: ${USER_SERVICE_URL:http://user-service.social-backend.svc.cluster.local:8081}
+  feed-service:
+    url: ${FEED_SERVICE_URL:http://feed-service.social-backend.svc.cluster.local:8083}
 
-# Management endpoints
+# =============================================================================
+# Webhook Configuration - From K8s Secrets
+# =============================================================================
+webhook:
+  auth-secret: ${AUTH_WEBHOOK_SECRET}
+  user-sync-secret: ${USER_SYNC_WEBHOOK_SECRET}
+
+# =============================================================================
+# Social Graph Configuration
+# =============================================================================
+social-graph:
+  max-following: ${SOCIAL_GRAPH_MAX_FOLLOWING:5000}
+  cache:
+    enabled: true
+    ttl-minutes: ${SOCIAL_GRAPH_CACHE_TTL:5}
+
+# =============================================================================
+# Actuator & Monitoring - Kubernetes
+# =============================================================================
 management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health,info,metrics,prometheus
   endpoint:
     health:
-      show-details: always
+      show-details: when-authorized
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,neo4j
+        liveness:
+          include: livenessState
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    enable:
+      jvm: true
+      process: true
+      system: true
+    tags:
+      application: ${spring.application.name}
+      namespace: ${KUBERNETES_NAMESPACE:social-backend}
 
+# =============================================================================
+# Logging - Production (Structured JSON for K8s)
+# =============================================================================
+logging:
+  level:
+    root: WARN
+    com.example.socialgraphservice: INFO
+  pattern:
+    console: '{"@timestamp":"%d{ISO8601}","level":"%level","service":"social-graph-service","pod":"${HOSTNAME:-unknown}","namespace":"${KUBERNETES_NAMESPACE:-unknown}","logger":"%logger{36}","message":"%msg","trace_id":"%X{traceId:-}","span_id":"%X{spanId:-}"}%n'

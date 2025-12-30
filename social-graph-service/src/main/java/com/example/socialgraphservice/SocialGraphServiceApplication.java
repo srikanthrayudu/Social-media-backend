@@ -1,5 +1,6 @@
 package com.example.socialgraphservice;
 
+import com.example.socialgraphservice.infrastructure.config.SocialGraphIntegrationProperties;
 import com.example.socialgraphservice.infrastructure.config.SocialGraphProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -11,7 +12,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
  */
 @SpringBootApplication
 @EnableConfigurationProperties({
-		SocialGraphProperties.class
+		SocialGraphProperties.class,
+		SocialGraphIntegrationProperties.class
 })
 public class SocialGraphServiceApplication {
 

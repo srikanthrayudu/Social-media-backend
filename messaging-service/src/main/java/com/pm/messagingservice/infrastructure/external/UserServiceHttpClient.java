@@ -37,5 +37,13 @@ public interface UserServiceHttpClient {
      */
     @GetExchange("/users/search")
     List<UserDTO> searchUsers(@RequestParam("q") String query, @RequestParam("limit") int limit);
+
+    /**
+     * Get block status between two users.
+     */
+    @GetExchange("/api/v1/users/{userId}/relationships/blocks/{targetUserId}/status")
+    UserServiceClient.BlockStatusResponse getBlockStatus(
+            @PathVariable("userId") String userId,
+            @PathVariable("targetUserId") String targetUserId);
 }
 

@@ -33,15 +33,15 @@ else
     check_pass=$((check_pass + 1))
 fi
 
-# Check 2: Feed-service should depend on ml-model
-echo -n "2. Checking feed-service depends on ml-model... "
-if grep -A 20 "container_name: feed-service" podman-compose2.yml | grep -q "ml-model:"; then
+# Check 2: Feed-service should depend on ml-model-v1
+echo -n "2. Checking feed-service depends on ml-model-v1... "
+if grep -A 20 "container_name: feed-service" podman-compose2.yml | grep -q "ml-model-v1:"; then
     echo -e "${GREEN}PASS${NC}"
-    echo "   ✅ feed-service correctly depends on ml-model"
+    echo "   ✅ feed-service correctly depends on ml-model-v1"
     check_pass=$((check_pass + 1))
 else
     echo -e "${RED}FAIL${NC}"
-    echo "   ❌ feed-service missing ml-model dependency"
+    echo "   ❌ feed-service missing ml-model-v1 dependency"
     check_fail=$((check_fail + 1))
 fi
 

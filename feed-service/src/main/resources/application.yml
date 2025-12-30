@@ -1,0 +1,139 @@
+# =============================================================================
+# Feed Service - Production Configuration (Kubernetes/Podman)
+# =============================================================================
+# This file is for PRODUCTION deployments on Kubernetes.
+# All sensitive values MUST be provided via environment variables or K8s secrets.
+# Service discovery uses Kubernetes DNS: <service-name>.<namespace>.svc.cluster.local
+# =============================================================================
+
+spring:
+  application:
+    name: feed-service
+  threads:
+    virtual:
+      enabled: true
+
+  # Redis Cache - Kubernetes
+  data:
+    redis:
+      host: ${REDIS_HOST:redis.social-backend.svc.cluster.local}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 4
+  cache:
+    type: redis
+    redis:
+      time-to-live: 300000  # 5 minutes
+
+  # Lifecycle - Kubernetes graceful shutdown
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+server:
+  port: ${SERVER_PORT:8083}
+  shutdown: graceful
+
+# =============================================================================
+# Kubernetes Configuration
+# =============================================================================
+kubernetes:
+  namespace: ${KUBERNETES_NAMESPACE:social-backend}
+  pod:
+    name: ${HOSTNAME:feed-service}
+
+# =============================================================================
+# Service Integration - Kubernetes DNS
+# =============================================================================
+feed:
+  ml:
+    base:
+      url: ${FEED_ML_BASE_URL:http://ml-model-v1.social-backend.svc.cluster.local:5000}
+  user:
+    base:
+      url: ${FEED_USER_BASE_URL:http://user-service.social-backend.svc.cluster.local:8081}
+  media:
+    base:
+      url: ${FEED_MEDIA_BASE_URL:http://media-service.social-backend.svc.cluster.local:8082}
+
+  # Feed Configuration
+  cache:
+    enabled: true
+    ttl-minutes: ${FEED_CACHE_TTL_MINUTES:5}
+  default-page-size: 20
+  max-page-size: 100
+
+# =============================================================================
+# Security Configuration - Production
+# =============================================================================
+app:
+  security:
+    enabled: ${APP_SECURITY_ENABLED:true}
+
+auth:
+  jwt:
+    secret: ${AUTH_JWT_SECRET}  # From K8s Secret
+  webhook:
+    secret: ${AUTH_WEBHOOK_SECRET}  # From K8s Secret
+
+# =============================================================================
+# Webhook Configuration - From K8s Secrets
+# =============================================================================
+webhook:
+  secret: ${WEBHOOK_SECRET}
+  validation:
+    enabled: true
+
+user:
+  sync:
+    webhook:
+      secret: ${USER_SYNC_WEBHOOK_SECRET}
+
+# =============================================================================
+# Actuator & Monitoring - Kubernetes
+# =============================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,redis
+        liveness:
+          include: livenessState
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    enable:
+      jvm: true
+      process: true
+      system: true
+    tags:
+      application: ${spring.application.name}
+      namespace: ${KUBERNETES_NAMESPACE:social-backend}
+
+# =============================================================================
+# Logging - Production (Structured JSON for K8s)
+# =============================================================================
+logging:
+  level:
+    root: WARN
+    com.pm.feedservice: INFO
+  pattern:
+    console: '{"@timestamp":"%d{ISO8601}","level":"%level","service":"feed-service","pod":"${HOSTNAME:-unknown}","namespace":"${KUBERNETES_NAMESPACE:-unknown}","logger":"%logger{36}","message":"%msg","trace_id":"%X{traceId:-}","span_id":"%X{spanId:-}"}%n'

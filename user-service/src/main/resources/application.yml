@@ -1,0 +1,152 @@
+# =============================================================================
+# User Service - Production Configuration (Kubernetes/Podman)
+# =============================================================================
+# This file is for PRODUCTION deployments on Kubernetes.
+# All sensitive values MUST be provided via environment variables or K8s secrets.
+# Service discovery uses Kubernetes DNS: <service-name>.<namespace>.svc.cluster.local
+# =============================================================================
+
+spring:
+  application:
+    name: user-service
+  threads:
+    virtual:
+      enabled: true
+
+  # Database - PostgreSQL (Kubernetes)
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://postgres.social-backend.svc.cluster.local:5432/userdb}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+      minimum-idle: ${DB_POOL_MIN_IDLE:5}
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+
+  # Cache - Redis (Kubernetes)
+  cache:
+    type: redis
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:redis.social-backend.svc.cluster.local}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      password: ${SPRING_DATA_REDIS_PASSWORD:}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 4
+
+  # OAuth2 Resource Server (if applicable)
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI:}
+
+  # Lifecycle - Kubernetes graceful shutdown
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+server:
+  port: ${SERVER_PORT:8081}
+  shutdown: graceful
+
+# =============================================================================
+# Kubernetes Configuration
+# =============================================================================
+kubernetes:
+  namespace: ${KUBERNETES_NAMESPACE:social-backend}
+  pod:
+    name: ${HOSTNAME:user-service}
+
+# =============================================================================
+# Application Configuration
+# =============================================================================
+app:
+  security:
+    enabled: ${APP_SECURITY_ENABLED:true}
+
+  auth:
+    jwt:
+      secret: ${APP_AUTH_JWT_SECRET}  # From K8s Secret
+    webhook:
+      secret: ${APP_AUTH_WEBHOOK_SECRET}  # From K8s Secret
+
+  webhook:
+    secret: ${APP_WEBHOOK_SECRET}  # From K8s Secret
+    enabled: true
+
+  # Service Integration - Kubernetes DNS
+  services:
+    feed-service-url: ${APP_SERVICES_FEED_SERVICE_URL:http://feed-service.social-backend.svc.cluster.local:8083}
+    messaging-service-url: ${APP_SERVICES_MESSAGING_SERVICE_URL:http://messaging-service.social-backend.svc.cluster.local:8087}
+    social-graph-service-url: ${APP_SERVICES_SOCIAL_GRAPH_SERVICE_URL:http://social-graph-service.social-backend.svc.cluster.local:8086}
+
+# =============================================================================
+# Actuator & Monitoring - Kubernetes
+# =============================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db,redis
+        liveness:
+          include: livenessState
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    enable:
+      jvm: true
+      process: true
+      system: true
+    tags:
+      application: ${spring.application.name}
+      namespace: ${KUBERNETES_NAMESPACE:social-backend}
+
+# =============================================================================
+# OpenAPI/Swagger - Production (Disabled)
+# =============================================================================
+springdoc:
+  api-docs:
+    enabled: ${SPRINGDOC_ENABLED:false}
+  swagger-ui:
+    enabled: ${SPRINGDOC_ENABLED:false}
+
+# =============================================================================
+# Logging - Production (Structured JSON for K8s)
+# =============================================================================
+logging:
+  level:
+    root: WARN
+    com.pm.userservice: INFO
+    org.springframework.security: WARN
+  pattern:
+    console: '{"@timestamp":"%d{ISO8601}","level":"%level","service":"user-service","pod":"${HOSTNAME:-unknown}","namespace":"${KUBERNETES_NAMESPACE:-unknown}","logger":"%logger{36}","message":"%msg","trace_id":"%X{traceId:-}","span_id":"%X{spanId:-}"}%n'

@@ -32,10 +32,10 @@ for service in auth-service user-service media-service feed-service comment-serv
     fi
 done
 
-if [ -f "ml-model/Containerfile" ]; then
-    echo "  ✅ ml-model/Containerfile"
+if [ -f "ml-model-v1/Containerfile" ]; then
+    echo "  ✅ ml-model-v1/Containerfile"
 else
-    echo "  ❌ MISSING: ml-model/Containerfile"
+    echo "  ❌ MISSING: ml-model-v1/Containerfile"
     MISSING=1
 fi
 

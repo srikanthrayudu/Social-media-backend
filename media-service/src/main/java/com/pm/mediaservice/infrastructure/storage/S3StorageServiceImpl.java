@@ -1,8 +1,8 @@
 package com.pm.mediaservice.infrastructure.storage;
 
+import com.pm.mediaservice.config.MediaServiceProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
@@ -33,26 +33,25 @@ import java.util.UUID;
 public class S3StorageServiceImpl implements IStorageService {
     private static final Logger log = LoggerFactory.getLogger(S3StorageServiceImpl.class);
 
-    @Value("${media.s3.endpoint}")
-    private String endpoint;
-
-    @Value("${media.s3.access-key}")
-    private String accessKey;
-
-    @Value("${media.s3.secret-key}")
-    private String secretKey;
-
-    @Value("${media.s3.bucket-name}")
-    private String bucketName;
-
-    @Value("${media.s3.posts-bucket-name:post-files}")
-    private String postsBucketName;
-
-    @Value("${media.s3.region:us-east-1}")
-    private String region;
+    private final String endpoint;
+    private final String accessKey;
+    private final String secretKey;
+    private final String bucketName;
+    private final String postsBucketName;
+    private final String region;
 
     private S3Client s3Client;
     private S3Presigner s3Presigner;
+
+    public S3StorageServiceImpl(MediaServiceProperties properties) {
+        MediaServiceProperties.S3Config s3Config = properties.s3();
+        this.endpoint = s3Config.endpoint();
+        this.accessKey = s3Config.accessKey();
+        this.secretKey = s3Config.secretKey();
+        this.bucketName = s3Config.bucketName();
+        this.postsBucketName = s3Config.postsBucketName();
+        this.region = s3Config.region();
+    }
 
     @PostConstruct
     public void init() {

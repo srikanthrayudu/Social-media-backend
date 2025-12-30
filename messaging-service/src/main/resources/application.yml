@@ -1,0 +1,131 @@
+# =============================================================================
+# Messaging Service - Production Configuration (Kubernetes/Podman)
+# =============================================================================
+# This file is for PRODUCTION deployments on Kubernetes.
+# All sensitive values MUST be provided via environment variables or K8s secrets.
+# Service discovery uses Kubernetes DNS: <service-name>.<namespace>.svc.cluster.local
+# =============================================================================
+
+spring:
+  application:
+    name: messaging-service
+  threads:
+    virtual:
+      enabled: true
+
+  # MongoDB - Kubernetes
+  data:
+    mongodb:
+      uri: ${SPRING_DATA_MONGODB_URI:mongodb://mongodb.social-backend.svc.cluster.local:27017/messaging}
+      auto-index-creation: false
+
+    # Redis - Kubernetes
+    redis:
+      host: ${SPRING_REDIS_HOST:redis.social-backend.svc.cluster.local}
+      port: ${SPRING_REDIS_PORT:6379}
+      password: ${SPRING_REDIS_PASSWORD:}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 4
+
+  # Lifecycle - Kubernetes graceful shutdown
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+server:
+  port: ${SERVER_PORT:8087}
+  shutdown: graceful
+
+# =============================================================================
+# Kubernetes Configuration
+# =============================================================================
+kubernetes:
+  namespace: ${KUBERNETES_NAMESPACE:social-backend}
+  pod:
+    name: ${HOSTNAME:messaging-service}
+
+# =============================================================================
+# WebSocket Configuration - Production
+# =============================================================================
+messaging:
+  websocket:
+    allowed-origins: ${WEBSOCKET_ALLOWED_ORIGINS}
+
+  # Messaging Configuration
+  max-message-length: ${MESSAGING_MAX_LENGTH:5000}
+  max-group-size: ${MESSAGING_MAX_GROUP_SIZE:100}
+  typing-indicator-timeout-seconds: 5
+
+# =============================================================================
+# Security Configuration - Production
+# =============================================================================
+app:
+  security:
+    enabled: ${APP_SECURITY_ENABLED:true}
+
+auth:
+  jwt:
+    secret: ${AUTH_JWT_SECRET}  # From K8s Secret
+  webhook:
+    secret: ${AUTH_WEBHOOK_SECRET}  # From K8s Secret
+
+user:
+  sync:
+    webhook:
+      secret: ${USER_SYNC_WEBHOOK_SECRET}
+
+# =============================================================================
+# Service Integration - Kubernetes DNS
+# =============================================================================
+services:
+  user-service:
+    url: ${USER_SERVICE_URL:http://user-service.social-backend.svc.cluster.local:8081}
+
+# =============================================================================
+# Actuator & Monitoring - Kubernetes
+# =============================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,mongo,redis
+        liveness:
+          include: livenessState
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    enable:
+      jvm: true
+      process: true
+      system: true
+    tags:
+      application: ${spring.application.name}
+      namespace: ${KUBERNETES_NAMESPACE:social-backend}
+
+# =============================================================================
+# Logging - Production (Structured JSON for K8s)
+# =============================================================================
+logging:
+  level:
+    root: WARN
+    com.pm.messagingservice: INFO
+    org.springframework.web.socket: WARN
+  pattern:
+    console: '{"@timestamp":"%d{ISO8601}","level":"%level","service":"messaging-service","pod":"${HOSTNAME:-unknown}","namespace":"${KUBERNETES_NAMESPACE:-unknown}","logger":"%logger{36}","message":"%msg","trace_id":"%X{traceId:-}","span_id":"%X{spanId:-}"}%n'

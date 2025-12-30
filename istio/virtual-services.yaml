@@ -164,3 +164,24 @@ spec:
           number: 8087
     timeout: 10s
 
+---
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: ml-model-v1
+  namespace: social-backend
+spec:
+  hosts:
+  - ml-model-v1
+  http:
+  - route:
+    - destination:
+        host: ml-model-v1
+        port:
+          number: 5000
+    timeout: 30s
+    retries:
+      attempts: 3
+      perTryTimeout: 10s
+      retryOn: 5xx,reset,connect-failure
+

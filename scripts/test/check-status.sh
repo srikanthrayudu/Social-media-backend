@@ -26,9 +26,9 @@ done
 
 ml_status=$(curl -s -w "%{http_code}" -o /dev/null http://localhost:5000/health 2>/dev/null || echo "000")
 if [ "$ml_status" = "200" ]; then
-    echo "✓ ml-model: UP"
+    echo "✓ ml-model-v1: UP"
 else
-    echo "⏳ ml-model: Not ready (HTTP $ml_status)"
+    echo "⏳ ml-model-v1: Not ready (HTTP $ml_status)"
 fi
 
 echo ""

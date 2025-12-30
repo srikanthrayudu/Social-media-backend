@@ -181,7 +181,7 @@ while true; do
             echo "Available services:"
             echo "  api-gateway, auth-service, user-service, media-service,"
             echo "  feed-service, comment-service, social-graph-service,"
-            echo "  messaging-service, ml-model"
+            echo "  messaging-service, ml-model-v1"
             echo ""
             echo -n "Enter service name: "
             read -r service_name

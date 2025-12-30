@@ -1,11 +1,11 @@
 package com.pm.messagingservice.security;
 
+import com.pm.messagingservice.config.MessagingProperties;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
@@ -14,7 +14,8 @@ import java.nio.charset.StandardCharsets;
 public class JwtUtil {
     private final SecretKey key;
 
-    public JwtUtil(@Value("${auth.jwt.secret:default-secret-at-least-32-characters-long-!!!!}") String secret) {
+    public JwtUtil(MessagingProperties properties) {
+        String secret = properties.jwt().secret();
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 

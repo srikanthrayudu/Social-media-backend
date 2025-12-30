@@ -84,10 +84,10 @@ spec:
 apiVersion: networking.istio.io/v1beta1
 kind: DestinationRule
 metadata:
-  name: ml-model
+  name: ml-model-v1
   namespace: social-backend
 spec:
-  host: ml-model
+  host: ml-model-v1
   trafficPolicy:
     connectionPool:
       tcp:

@@ -12,12 +12,12 @@ Key behaviors:
 - If no weights are available, a uniform merge across categories is used.
 
 Configuration
-- feed.ml.base-url: Base URL for the ML ranking service (default: http://localhost:5000). In Docker, set via FEED_ML_BASE_URL (compose sets to http://ml-model:5000).
+- feed.ml.base-url: Base URL for the ML ranking service (default: http://localhost:5000). In Docker, set via FEED_ML_BASE_URL (compose sets to http://ml-model-v1:5000).
 - feed.user.base-url: Base URL for the user-service (default: http://localhost:8081). In Docker, set via FEED_USER_BASE_URL (compose sets to http://user-service:8081).
 - feed.media.base-url: Base URL for the media-service (default: http://localhost:8082). In Docker, set via FEED_MEDIA_BASE_URL (compose sets to http://media-service:8082).
 
 Local run
-- Ensure media-service (8082) and user-service (8081) are running; optionally start ml-model (5000).
+- Ensure media-service (8082) and user-service (8081) are running; optionally start ml-model-v1 (5000).
 - Start feed-service with JVM properties if needed:
   -Dfeed.user.base-url=http://localhost:8081 
   -Dfeed.media.base-url=http://localhost:8082 

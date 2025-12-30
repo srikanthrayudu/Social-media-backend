@@ -1,0 +1,153 @@
+# =============================================================================
+# Media Service - Container Infrastructure Configuration
+# =============================================================================
+# This file is for LOCAL DEVELOPMENT with infrastructure in Docker/Podman.
+# Services run locally (on host), infrastructure runs in containers.
+# Activate with: --spring.profiles.active=container
+# =============================================================================
+
+spring:
+  application:
+    name: media-service
+  threads:
+    virtual:
+      enabled: true
+
+  # Database - PostgreSQL in Docker/Podman
+  datasource:
+    url: jdbc:postgresql://localhost:5432/mediadb
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc:
+          time_zone: UTC
+
+  # Redis - Redis in Docker/Podman
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+  cache:
+    type: redis
+    redis:
+      time-to-live: 3600000  # 1 hour
+
+  # RabbitMQ - RabbitMQ in Docker/Podman
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+
+  # File Upload Configuration
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 100MB
+      max-request-size: 100MB
+      file-size-threshold: 10MB
+
+server:
+  port: 8082
+
+# =============================================================================
+# Media Upload Configuration
+# =============================================================================
+media:
+  upload:
+    max-file-size: 104857600
+    max-duration: 300
+    min-duration: 1
+    allowed-formats: mp4,mov,avi,mkv,webm
+    thumbnail-width: 640
+    thumbnail-height: 360
+    ffmpeg-path: ffmpeg
+    ffprobe-path: ffprobe
+
+  # S3 Storage Configuration - Simulated for local dev
+  # For MinIO in Docker: endpoint: http://localhost:9000
+  s3:
+    simulate: ${MEDIA_S3_SIMULATE:true}
+    bucket-name: ${MEDIA_S3_BUCKET_NAME:media-files}
+    posts-bucket-name: ${MEDIA_S3_POSTS_BUCKET_NAME:post-files}
+    endpoint: ${S3_ENDPOINT:http://localhost:9000}
+    access-key: ${AWS_ACCESS_KEY_ID:minioadmin}
+    secret-key: ${AWS_SECRET_ACCESS_KEY:minioadmin}
+
+  cdn:
+    base-url: ${MEDIA_CDN_BASE_URL:http://localhost:9000}
+
+  # Upload Quota Settings
+  quota:
+    default-max-videos: 100
+    default-max-storage-gb: 10
+    default-max-video-size-mb: 100
+
+# =============================================================================
+# Security Configuration
+# =============================================================================
+app:
+  security:
+    enabled: false
+
+auth:
+  jwt:
+    secret: ${AUTH_JWT_SECRET:MySecureJwtKey2025-ChangeMeInProduction-64CharSecret12345}
+  webhook:
+    secret: ${AUTH_WEBHOOK_SECRET:default-webhook-secret-change-me-in-production}
+
+user:
+  sync:
+    webhook:
+      secret: ${USER_SYNC_WEBHOOK_SECRET:default-webhook-secret-change-me}
+
+# =============================================================================
+# Service Integration - Local Services
+# =============================================================================
+services:
+  user-service:
+    url: http://localhost:8081
+
+# =============================================================================
+# Actuator & Monitoring
+# =============================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,threaddump,env
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# =============================================================================
+# Logging
+# =============================================================================
+logging:
+  level:
+    root: INFO
+    com.pm.mediaservice: DEBUG
+    org.springframework.cache: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+

@@ -2,11 +2,11 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ include "social-backend.fullname" . }}-ml-model
+  name: {{ include "social-backend.fullname" . }}-ml-model-v1
   namespace: {{ .Values.global.namespace | default "social-backend" }}
   labels:
     {{- include "social-backend.labels" . | nindent 4 }}
-    app.kubernetes.io/component: ml-model
+    app.kubernetes.io/component: ml-model-v1
 spec:
   {{- if not .Values.mlModel.autoscaling.enabled }}
   replicas: {{ .Values.mlModel.replicaCount }}
@@ -14,12 +14,12 @@ spec:
   selector:
     matchLabels:
       {{- include "social-backend.selectorLabels" . | nindent 6 }}
-      app.kubernetes.io/component: ml-model
+      app.kubernetes.io/component: ml-model-v1
   template:
     metadata:
       labels:
         {{- include "social-backend.selectorLabels" . | nindent 8 }}
-        app.kubernetes.io/component: ml-model
+        app.kubernetes.io/component: ml-model-v1
     spec:
       {{- with .Values.global.imagePullSecrets }}
       imagePullSecrets:
@@ -27,7 +27,7 @@ spec:
       {{- end }}
       serviceAccountName: {{ include "social-backend.serviceAccountName" . }}
       containers:
-      - name: ml-model
+      - name: ml-model-v1
         image: "{{ .Values.global.registry }}/{{ .Values.mlModel.image.repository }}:{{ .Values.mlModel.image.tag | default .Chart.AppVersion }}"
         imagePullPolicy: {{ .Values.mlModel.image.pullPolicy }}
         ports:
@@ -59,11 +59,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "social-backend.fullname" . }}-ml-model
+  name: {{ include "social-backend.fullname" . }}-ml-model-v1
   namespace: {{ .Values.global.namespace | default "social-backend" }}
   labels:
     {{- include "social-backend.labels" . | nindent 4 }}
-    app.kubernetes.io/component: ml-model
+    app.kubernetes.io/component: ml-model-v1
 spec:
   type: {{ .Values.mlModel.service.type }}
   ports:
@@ -73,6 +73,6 @@ spec:
     name: http
   selector:
     {{- include "social-backend.selectorLabels" . | nindent 4 }}
-    app.kubernetes.io/component: ml-model
+    app.kubernetes.io/component: ml-model-v1
 {{- end }}
 

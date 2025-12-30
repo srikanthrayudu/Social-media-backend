@@ -1,0 +1,94 @@
+# =============================================================================
+# Social Graph Service - Full Docker/Podman Configuration
+# =============================================================================
+# This file is for running ALL services in Docker/Podman containers.
+# Both Spring Boot services and infrastructure run in containers.
+# Activate with: --spring.profiles.active=docker
+# =============================================================================
+
+spring:
+  application:
+    name: social-graph-service
+  threads:
+    virtual:
+      enabled: true
+
+  # Neo4j Database - Neo4j container
+  neo4j:
+    uri: bolt://neo4j:7687
+    authentication:
+      username: ${SPRING_NEO4J_USERNAME:neo4j}
+      password: ${SPRING_NEO4J_PASSWORD:password}
+
+server:
+  port: 8086
+
+# =============================================================================
+# Security Configuration
+# =============================================================================
+app:
+  security:
+    enabled: ${APP_SECURITY_ENABLED:true}
+
+auth:
+  jwt:
+    secret: ${AUTH_JWT_SECRET:MySecureJwtKey2025-ChangeMeInProduction-64CharSecret12345}
+
+# =============================================================================
+# Service Integration - Docker container names
+# =============================================================================
+services:
+  user-service:
+    url: http://user-service:8081
+  feed-service:
+    url: http://feed-service:8083
+
+# =============================================================================
+# Webhook Configuration
+# =============================================================================
+webhook:
+  auth-secret: ${AUTH_WEBHOOK_SECRET:default-webhook-secret-change-me-in-production}
+  user-sync-secret: ${USER_SYNC_WEBHOOK_SECRET:default-webhook-secret-change-me}
+
+# =============================================================================
+# Social Graph Configuration
+# =============================================================================
+social-graph:
+  max-following: 5000
+  cache:
+    enabled: true
+    ttl-minutes: 5
+
+# =============================================================================
+# Actuator & Monitoring
+# =============================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# =============================================================================
+# Logging
+# =============================================================================
+logging:
+  level:
+    root: INFO
+    com.example.socialgraphservice: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+

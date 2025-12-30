@@ -77,14 +77,14 @@ scrape_configs:
           service: 'messaging-service'
           type: 'java-spring'
 
-  # ML Model Service
-  - job_name: 'ml-model'
+  # ML Model Service v1
+  - job_name: 'ml-model-v1'
     metrics_path: '/metrics'
     static_configs:
-      - targets: ['ml-model:5000']
+      - targets: ['ml-model-v1:5000']
         labels:
-          service: 'ml-model'
-          type: 'python-flask'
+          service: 'ml-model-v1'
+          type: 'java-spring'
 
   # PostgreSQL Exporters
   - job_name: 'postgres-auth'

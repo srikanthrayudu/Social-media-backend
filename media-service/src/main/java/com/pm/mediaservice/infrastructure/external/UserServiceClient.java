@@ -1,11 +1,11 @@
 package com.pm.mediaservice.infrastructure.external;
 
+import com.pm.mediaservice.config.MediaServiceProperties;
 import com.pm.mediaservice.infrastructure.webhook.UserSyncReceiverController;
 import io.micrometer.observation.annotation.Observed;
 import jakarta.annotation.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
@@ -28,10 +28,10 @@ public class UserServiceClient {
 
     public UserServiceClient(
             RestClient restClient,
-            @Value("${services.user-service.url:http://user-service:8081}") String userServiceUrl,
+            MediaServiceProperties properties,
             @Nullable UserSyncReceiverController userSyncCache) {
         this.restClient = restClient;
-        this.userServiceUrl = userServiceUrl;
+        this.userServiceUrl = properties.services().userService().url();
         this.userSyncCache = userSyncCache;
     }
 
@@ -161,4 +161,58 @@ public class UserServiceClient {
         log.info("📊 Using default quota for user {}: {}", userId, defaultQuota.getRemainingQuotaInfo());
         return defaultQuota;
     }
+
+    /**
+     * Check if a user has blocked another user.
+     * Used to prevent blocked users from viewing content.
+     *
+     * @param blockerId The user who might have blocked
+     * @param blockedId The user who might be blocked
+     * @return true if blockedId is blocked by blockerId
+     */
+    public boolean isUserBlocked(String blockerId, String blockedId) {
+        try {
+            String url = userServiceUrl + "/api/v1/users/" + blockerId + "/relationships/blocks/" + blockedId + "/status";
+            BlockStatusResponse response = restClient.get()
+                    .uri(url)
+                    .retrieve()
+                    .body(BlockStatusResponse.class);
+
+            if (response != null) {
+                log.debug("✅ Block status checked: {} blocked {} = {}", blockerId, blockedId, response.isBlocked());
+                return response.isBlocked();
+            }
+        } catch (Exception e) {
+            log.warn("⚠️ Failed to check block status for {} -> {}: {}", blockerId, blockedId, e.getMessage());
+        }
+        return false; // Default to not blocked if service unavailable
+    }
+
+    /**
+     * Check if there's a bidirectional block between two users.
+     *
+     * @param userId1 First user
+     * @param userId2 Second user
+     * @return true if either user has blocked the other
+     */
+    public boolean isBlockedBidirectional(String userId1, String userId2) {
+        try {
+            String url = userServiceUrl + "/api/v1/users/" + userId1 + "/relationships/blocks/" + userId2 + "/status";
+            BlockStatusResponse response = restClient.get()
+                    .uri(url)
+                    .retrieve()
+                    .body(BlockStatusResponse.class);
+
+            if (response != null) {
+                log.debug("✅ Bidirectional block status: {} <-> {} = {}", userId1, userId2, response.isBidirectional());
+                return response.isBidirectional();
+            }
+        } catch (Exception e) {
+            log.warn("⚠️ Failed to check bidirectional block for {} <-> {}: {}", userId1, userId2, e.getMessage());
+        }
+        return false;
+    }
+
+    // DTO for block status response
+    public record BlockStatusResponse(boolean isBlocked, boolean isBidirectional) {}
 }

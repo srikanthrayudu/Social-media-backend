@@ -1,0 +1,113 @@
+# =============================================================================
+# Comment Service - Full Docker/Podman Configuration
+# =============================================================================
+# This file is for running ALL services in Docker/Podman containers.
+# Both Spring Boot services and infrastructure run in containers.
+# Activate with: --spring.profiles.active=docker
+# =============================================================================
+
+spring:
+  application:
+    name: comment-service
+  threads:
+    virtual:
+      enabled: true
+
+  # Database - MongoDB container
+  data:
+    mongodb:
+      uri: mongodb://mongodb:27017/commentdb
+      auto-index-creation: true
+
+  # JSON Configuration
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+      indent-output: false
+
+server:
+  port: 8085
+
+# =============================================================================
+# Security Configuration
+# =============================================================================
+app:
+  security:
+    enabled: ${APP_SECURITY_ENABLED:true}
+
+auth:
+  jwt:
+    secret: ${AUTH_JWT_SECRET:MySecureJwtKey2025-ChangeMeInProduction-64CharSecret12345}
+
+# =============================================================================
+# Service Integration - Docker container names
+# =============================================================================
+services:
+  user-service:
+    url: http://user-service:8081
+  media-service:
+    url: http://media-service:8082
+  feed-service:
+    url: http://feed-service:8083
+
+# =============================================================================
+# Comment Configuration
+# =============================================================================
+comment:
+  max-length: 2000
+  max-depth: 5
+  edit-window-minutes: 15
+  rate-limit:
+    enabled: true
+    max-per-minute: 30
+
+# =============================================================================
+# Webhook Configuration
+# =============================================================================
+webhook:
+  auth-secret: ${AUTH_WEBHOOK_SECRET:default-webhook-secret-change-me-in-production}
+  user-sync-secret: ${USER_SYNC_WEBHOOK_SECRET:default-webhook-secret-change-me}
+
+# =============================================================================
+# Actuator & Monitoring
+# =============================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# =============================================================================
+# Application Info
+# =============================================================================
+info:
+  app:
+    name: Comment Service
+    description: DDD-based Comment Management Service
+    version: 1.0.0
+
+# =============================================================================
+# Logging
+# =============================================================================
+logging:
+  level:
+    root: INFO
+    com.example.commentservice: INFO
+    com.pm.commentservice: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+

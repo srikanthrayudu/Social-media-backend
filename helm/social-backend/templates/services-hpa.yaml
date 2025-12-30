@@ -1,4 +1,4 @@
-{{- range $service := list "auth-service" "user-service" "media-service" "feed-service" "messaging-service" "social-graph-service" "comment-service" "ml-model" }}
+{{- range $service := list "auth-service" "user-service" "media-service" "feed-service" "messaging-service" "social-graph-service" "comment-service" "ml-model-v1" }}
 {{- $serviceConfig := index $.Values (regexReplaceAll "-" $service (title $service | replace "-" "")) }}
 {{- if and $serviceConfig.enabled $serviceConfig.autoscaling.enabled }}
 ---

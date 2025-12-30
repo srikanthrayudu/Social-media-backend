@@ -32,6 +32,7 @@ public class WebhookService {
     private final RestClient restClient;
     private final String feedServiceUrl;
     private final String messagingServiceUrl;
+    private final String socialGraphServiceUrl;
     private final String webhookSecret;
     private final boolean webhookEnabled;
 
@@ -39,6 +40,7 @@ public class WebhookService {
         this.restClient = restClient;
         this.feedServiceUrl = properties.services().feedServiceUrl();
         this.messagingServiceUrl = properties.services().messagingServiceUrl();
+        this.socialGraphServiceUrl = properties.services().socialGraphServiceUrl();
         this.webhookSecret = properties.webhook().secret();
         this.webhookEnabled = properties.webhook().enabled();
     }
@@ -75,6 +77,25 @@ public class WebhookService {
         String url = determineMessagingWebhookUrl(event);
         if (url == null) {
             // Not all events need to go to messaging service
+            return;
+        }
+
+        sendWithRetry(url, event, 0);
+    }
+
+    /**
+     * Send a webhook event asynchronously to social-graph-service with retries.
+     * Used for block/unblock/restrict relationship events.
+     */
+    @Async("webhookExecutor")
+    public void sendToSocialGraphService(WebhookEvent event) {
+        if (!webhookEnabled) {
+            log.debug("Webhooks disabled, skipping event: {}", event.eventType());
+            return;
+        }
+
+        String url = determineSocialGraphWebhookUrl(event);
+        if (url == null) {
             return;
         }
 
@@ -185,6 +206,26 @@ public class WebhookService {
         return switch (type) {
             case USER_CREATED, USER_PROFILE_UPDATED ->
                 messagingServiceUrl + "/api/v1/internal/users/sync";
+            default -> null;
+        };
+    }
+
+    /**
+     * Determine the social-graph-service webhook URL based on event type.
+     * Handles block/unblock/restrict relationship events.
+     */
+    private String determineSocialGraphWebhookUrl(WebhookEvent event) {
+        String eventType = event.eventType();
+        WebhookEventType type = WebhookEventType.fromValue(eventType);
+
+        if (type == null)
+            return null;
+
+        return switch (type) {
+            case USER_BLOCKED, USER_UNBLOCKED, USER_RESTRICTED, USER_UNRESTRICTED ->
+                socialGraphServiceUrl + "/internal/user-relationships";
+            case USER_CREATED, USER_DELETED ->
+                socialGraphServiceUrl + "/internal/user-sync";
             default -> null;
         };
     }

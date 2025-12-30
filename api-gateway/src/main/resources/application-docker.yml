@@ -1,0 +1,92 @@
+# =============================================================================
+# API Gateway - Full Docker/Podman Configuration
+# =============================================================================
+# This file is for running ALL services in Docker/Podman containers.
+# Both Spring Boot services and infrastructure run in containers.
+# Activate with: --spring.profiles.active=docker
+# =============================================================================
+
+spring:
+  application:
+    name: api-gateway
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: 8080
+
+# =============================================================================
+# Service Routes - Docker/Podman container names
+# =============================================================================
+gateway:
+  routes:
+    user-service:
+      url: http://user-service:8081
+    media-service:
+      url: http://media-service:8082
+    feed-service:
+      url: http://feed-service:8083
+    auth-service:
+      url: http://auth-service:8084
+    comment-service:
+      url: http://comment-service:8085
+    social-graph-service:
+      url: http://social-graph-service:8086
+    messaging-service:
+      url: http://messaging-service:8087
+
+  # Rate Limiting
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    requests-per-second: ${RATE_LIMIT_RPS:50}
+    burst-capacity: ${RATE_LIMIT_BURST:100}
+
+  # CORS Configuration
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+    allowed-methods: GET,POST,PUT,DELETE,PATCH,OPTIONS
+    allowed-headers: "*"
+    allow-credentials: true
+
+# =============================================================================
+# Security Configuration
+# =============================================================================
+auth:
+  jwt:
+    secret: ${AUTH_JWT_SECRET:MySecureJwtKey2025-ChangeMeInProduction-64CharSecret12345}
+
+# =============================================================================
+# Actuator & Monitoring
+# =============================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,gateway
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# =============================================================================
+# Logging
+# =============================================================================
+logging:
+  level:
+    root: INFO
+    com.pm.apigateway: INFO
+    org.springframework.cloud.gateway: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+

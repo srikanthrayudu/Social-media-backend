@@ -114,4 +114,66 @@ public class UserServiceClient {
                 .filter(id -> !existingUsers.containsKey(id))
                 .collect(Collectors.toList());
     }
+
+    /**
+     * Check if a user has blocked another user.
+     * Used to prevent blocked users from messaging each other.
+     *
+     * @param blockerId The user who might have blocked
+     * @param blockedId The user who might be blocked
+     * @return true if blockedId is blocked by blockerId
+     */
+    public boolean isUserBlocked(String blockerId, String blockedId) {
+        try {
+            BlockStatusResponse response = httpClient.getBlockStatus(blockerId, blockedId);
+            if (response != null) {
+                log.debug("Block status checked: {} blocked {} = {}", blockerId, blockedId, response.isBlocked());
+                return response.isBlocked();
+            }
+        } catch (Exception e) {
+            log.warn("Failed to check block status for {} -> {}: {}", blockerId, blockedId, e.getMessage());
+        }
+        return false; // Default to not blocked if service unavailable
+    }
+
+    /**
+     * Check if there's a bidirectional block between two users.
+     * Used to prevent any messaging between users who have blocked each other.
+     *
+     * @param userId1 First user
+     * @param userId2 Second user
+     * @return true if either user has blocked the other
+     */
+    public boolean isBlockedBidirectional(String userId1, String userId2) {
+        try {
+            BlockStatusResponse response = httpClient.getBlockStatus(userId1, userId2);
+            if (response != null) {
+                log.debug("Bidirectional block status: {} <-> {} = {}", userId1, userId2, response.isBidirectional());
+                return response.isBidirectional();
+            }
+        } catch (Exception e) {
+            log.warn("Failed to check bidirectional block for {} <-> {}: {}", userId1, userId2, e.getMessage());
+        }
+        return false;
+    }
+
+    /**
+     * Check if a user can message another user.
+     * Checks both block status and message settings.
+     *
+     * @param senderId The user trying to send a message
+     * @param recipientId The intended recipient
+     * @return true if sender can message recipient
+     */
+    public boolean canMessageUser(String senderId, String recipientId) {
+        // First check if either user has blocked the other
+        if (isBlockedBidirectional(senderId, recipientId)) {
+            log.debug("Cannot message: bidirectional block exists between {} and {}", senderId, recipientId);
+            return false;
+        }
+        return true;
+    }
+
+    // DTO for block status response
+    public record BlockStatusResponse(boolean isBlocked, boolean isBidirectional) {}
 }

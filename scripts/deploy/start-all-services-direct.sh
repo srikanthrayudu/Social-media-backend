@@ -93,7 +93,7 @@ podman run -d --name feed-service \
   -e AUTH_JWT_SECRET=a-very-long-secret-key-change-me-please-1234567890-ABCDEFGHIJKLMNOPQRSTUVWXYZ \
   -e FEED_USER_BASE_URL=http://user-service:8081 \
   -e FEED_MEDIA_BASE_URL=http://media-service:8082 \
-  -e FEED_ML_BASE_URL=http://ml-model:5000 \
+  -e FEED_ML_BASE_URL=http://ml-model-v1:5000 \
   --restart unless-stopped \
   localhost/social-media-backend_feed-service:latest
 

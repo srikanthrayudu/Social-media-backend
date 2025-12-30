@@ -87,11 +87,11 @@ podman-compose -f podman-compose.yml up -d \
 
 wait_for_containers postgres-auth postgres-user postgres-media redis minio mongodb rabbitmq
 
-# Stage 2: Start ML Model (independent service)
-echo -e "\n${YELLOW}Stage 2: Starting ML Model Service...${NC}"
-echo "  - ml-model (Python/Flask recommendation engine)"
+# Stage 2: Start ML Model v1 (independent service)
+echo -e "\n${YELLOW}Stage 2: Starting ML Model v1 Service...${NC}"
+echo "  - ml-model-v1 (Java/Spring Boot recommendation engine)"
 echo ""
-podman-compose -f podman-compose.yml up -d --build ml-model
+podman-compose -f podman-compose.yml up -d --build ml-model-v1
 
 echo "Waiting for ML model to start (30s)..."
 sleep 30
@@ -157,7 +157,7 @@ podman ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}" | head -20
 echo ""
 echo -e "${GREEN}Startup Order Summary:${NC}"
 echo "  Stage 1: ✓ Infrastructure (postgres, redis, minio, mongodb, rabbitmq)"
-echo "  Stage 2: ✓ ML Model"
+echo "  Stage 2: ✓ ML Model v1"
 echo "  Stage 3: ✓ Core Services (auth → user)"
 echo "  Stage 4: ✓ Secondary Services (media, comment, social-graph, messaging)"
 echo "  Stage 5: ✓ Feed Service"
@@ -172,7 +172,7 @@ echo "  Feed Service:    http://localhost:8083"
 echo "  Comment Service: http://localhost:8085"
 echo "  Social Graph:    http://localhost:8086"
 echo "  Messaging:       http://localhost:8087"
-echo "  ML Model:        http://localhost:5000"
+echo "  ML Model v1:     http://localhost:5000"
 echo "  MinIO Console:   http://localhost:9001"
 echo "  RabbitMQ:        http://localhost:15672"
 echo ""

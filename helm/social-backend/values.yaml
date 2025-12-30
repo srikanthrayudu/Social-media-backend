@@ -167,12 +167,12 @@ feedService:
     targetCPUUtilizationPercentage: 70
     targetMemoryUtilizationPercentage: 80
 
-# ML Model Service Configuration
+# ML Model Service v1 Configuration (Java/Spring Boot)
 mlModel:
   enabled: true
   replicaCount: 2
   image:
-    repository: ml-model
+    repository: ml-model-v1
     tag: "latest"
     pullPolicy: Always
   service:

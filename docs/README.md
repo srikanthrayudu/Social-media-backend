@@ -109,7 +109,7 @@ Services communicate via:
 ### Data Flow
 ```
 Upload → media-service → MinIO
-Feed Request → feed-service → ml-model:5000 → Ranked Feed
+Feed Request → feed-service → ml-model-v1:5000 → Ranked Feed
 ```
 
 ---

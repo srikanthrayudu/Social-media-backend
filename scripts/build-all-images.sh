@@ -55,7 +55,7 @@ build_service() {
 # Function to build service
 
 )
-    "ml-model"
+    "ml-model-v1"
     "comment-service"
     "social-graph-service"
     "messaging-service"

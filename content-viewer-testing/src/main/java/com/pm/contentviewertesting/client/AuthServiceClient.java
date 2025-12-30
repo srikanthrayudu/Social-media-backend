@@ -1,8 +1,8 @@
 package com.pm.contentviewertesting.client;
 
+import com.pm.contentviewertesting.config.ViewerProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.Map;
@@ -17,19 +17,17 @@ public class AuthServiceClient {
     private static final Logger log = LoggerFactory.getLogger(AuthServiceClient.class);
 
     private final AuthServiceHttpClient httpClient;
-
-    @Value("${viewer.auth-username:demotest}")
-    private String defaultUsername;
-
-    @Value("${viewer.auth-password:Demo@test1}")
-    private String defaultPassword;
+    private final String defaultUsername;
+    private final String defaultPassword;
 
     private String cachedToken;
     private Long cachedUserId;
     private long tokenExpiry = 0;
 
-    public AuthServiceClient(AuthServiceHttpClient httpClient) {
+    public AuthServiceClient(AuthServiceHttpClient httpClient, ViewerProperties properties) {
         this.httpClient = httpClient;
+        this.defaultUsername = properties.authUsername();
+        this.defaultPassword = properties.authPassword();
     }
 
     /**

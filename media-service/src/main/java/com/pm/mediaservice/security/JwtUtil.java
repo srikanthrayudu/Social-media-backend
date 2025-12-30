@@ -4,8 +4,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import javax.crypto.SecretKey;
 
+import com.pm.mediaservice.config.MediaAuthProperties;
 import org.springframework.stereotype.Component;
-import org.springframework.beans.factory.annotation.Value;
 
 import io.jsonwebtoken.security.Keys;
 import io.jsonwebtoken.Jwts;
@@ -20,10 +20,10 @@ public class JwtUtil {
   private final long expirationMs;
 
   // Constructor initializes the signing key from application properties
-  public JwtUtil(@Value("${auth.jwt.secret}") String secret,
-      @Value("${auth.jwt.expiration-ms:3600000}") long expirationMs) {
-    this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
-    this.expirationMs = expirationMs;
+  public JwtUtil(MediaAuthProperties authProperties) {
+    MediaAuthProperties.JwtConfig jwtConfig = authProperties.jwt();
+    this.key = Keys.hmacShaKeyFor(jwtConfig.secret().getBytes(StandardCharsets.UTF_8));
+    this.expirationMs = jwtConfig.expirationMs();
   }
 
   /**

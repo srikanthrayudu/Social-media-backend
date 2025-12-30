@@ -1,22 +1,26 @@
 package com.pm.messagingservice.infrastructure.webhook;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.pm.messagingservice.config.MessagingProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.web.bind.annotation.*;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Webhook receiver for user sync events from user-service
+ * Webhook receiver for user sync events from user-service.
+ * Uses Duration-based scheduling for cache cleanup and scaling.
  */
 @RestController
 @RequestMapping("/internal/user-sync")
@@ -24,15 +28,38 @@ public class UserSyncReceiverController {
 
     private static final Logger log = LoggerFactory.getLogger(UserSyncReceiverController.class);
 
-    private final Map<String, Map<String, Object>> userCache = new ConcurrentHashMap<>();
+    private final Map<String, CachedUser> userCache = new ConcurrentHashMap<>();
     private final ObjectMapper objectMapper;
     private final String webhookSecret;
+    private final Duration cacheTtl;
+    private final int maxCacheSize;
 
     public UserSyncReceiverController(
             ObjectMapper objectMapper,
-            @Value("${user.sync.webhook.secret:default-webhook-secret-change-me}") String webhookSecret) {
+            MessagingProperties properties) {
         this.objectMapper = objectMapper;
-        this.webhookSecret = webhookSecret;
+        this.webhookSecret = properties.userSync().webhookSecret();
+        this.cacheTtl = properties.cache().userCacheTtl();
+        this.maxCacheSize = properties.cache().maxUserCacheSize();
+    }
+
+    /**
+     * Scheduled cache cleanup using Duration-based configuration.
+     */
+    @Scheduled(
+            initialDelayString = "${messaging.scheduling.initial-delay:PT30S}",
+            fixedRateString = "${messaging.scheduling.fixed-rate:PT5M}"
+    )
+    public void cleanupExpiredCache() {
+        Instant cutoff = Instant.now().minus(cacheTtl);
+        int before = userCache.size();
+
+        userCache.entrySet().removeIf(entry -> entry.getValue().cachedAt().isBefore(cutoff));
+
+        int removed = before - userCache.size();
+        if (removed > 0) {
+            log.info("🧹 Cache cleanup: removed {} expired entries, {} remaining", removed, userCache.size());
+        }
     }
 
     @PostMapping
@@ -65,19 +92,31 @@ public class UserSyncReceiverController {
     private void handleEvent(UserSyncEventPayload event) {
         String userId = event.userId();
 
+        // Enforce max cache size for scaling
+        if (userCache.size() >= maxCacheSize && !userCache.containsKey(userId)) {
+            log.warn("⚠️ Cache at max capacity ({}), skipping user {}", maxCacheSize, userId);
+            return;
+        }
+
         switch (event.eventType()) {
             case USER_CREATED, USER_UPDATED, USER_AVATAR_UPDATED -> {
-                userCache.put(userId, event.userData());
+                userCache.put(userId, new CachedUser(event.userData(), Instant.now()));
                 log.info("✅ User {} cached", userId);
             }
             case USER_ACTIVATED -> {
-                if (userCache.containsKey(userId)) {
-                    userCache.get(userId).put("active", true);
+                CachedUser existing = userCache.get(userId);
+                if (existing != null) {
+                    Map<String, Object> updated = new ConcurrentHashMap<>(existing.data());
+                    updated.put("active", true);
+                    userCache.put(userId, new CachedUser(updated, Instant.now()));
                 }
             }
             case USER_DEACTIVATED -> {
-                if (userCache.containsKey(userId)) {
-                    userCache.get(userId).put("active", false);
+                CachedUser existing = userCache.get(userId);
+                if (existing != null) {
+                    Map<String, Object> updated = new ConcurrentHashMap<>(existing.data());
+                    updated.put("active", false);
+                    userCache.put(userId, new CachedUser(updated, Instant.now()));
                 }
             }
         }
@@ -100,10 +139,47 @@ public class UserSyncReceiverController {
     }
 
     public boolean isUserCached(String userId) {
-        return userCache.containsKey(userId);
+        CachedUser cached = userCache.get(userId);
+        if (cached == null) {
+            return false;
+        }
+        if (cached.cachedAt().plus(cacheTtl).isBefore(Instant.now())) {
+            userCache.remove(userId);
+            return false;
+        }
+        return true;
     }
 
     public Map<String, Object> getCachedUser(String userId) {
-        return userCache.get(userId);
+        CachedUser cached = userCache.get(userId);
+        if (cached == null) {
+            return null;
+        }
+        if (cached.cachedAt().plus(cacheTtl).isBefore(Instant.now())) {
+            userCache.remove(userId);
+            return null;
+        }
+        return cached.data();
+    }
+
+    /**
+     * Get current cache statistics for monitoring/scaling.
+     */
+    public CacheStats getCacheStats() {
+        return new CacheStats(userCache.size(), maxCacheSize, cacheTtl);
+    }
+
+    /**
+     * Cached user data with timestamp for TTL management.
+     */
+    private record CachedUser(Map<String, Object> data, Instant cachedAt) {}
+
+    /**
+     * Cache statistics for monitoring and scaling decisions.
+     */
+    public record CacheStats(int currentSize, int maxSize, Duration ttl) {
+        public double utilizationPercent() {
+            return maxSize > 0 ? (currentSize * 100.0) / maxSize : 0;
+        }
     }
 }

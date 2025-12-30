@@ -1,16 +1,18 @@
 package com.example.commentservice;
 
+import com.example.commentservice.infrastructure.config.CommentServiceProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 
 /**
  * Comment Service Application.
- * Uses @ConfigurationPropertiesScan to automatically discover and register
- * all @ConfigurationProperties classes in this package.
+ * Uses @EnableConfigurationProperties to explicitly register all configuration properties classes.
  */
 @SpringBootApplication
-@ConfigurationPropertiesScan
+@EnableConfigurationProperties({
+        CommentServiceProperties.class
+})
 public class CommentServiceApplication {
 
   public static void main(String[] args) {

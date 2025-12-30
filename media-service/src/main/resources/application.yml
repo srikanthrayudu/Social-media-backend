@@ -1,3 +1,188 @@
-server:
-  port: 8082
+# =============================================================================
+# Media Service - Production Configuration (Kubernetes/Podman)
+# =============================================================================
+# This file is for PRODUCTION deployments on Kubernetes.
+# All sensitive values MUST be provided via environment variables or K8s secrets.
+# Service discovery uses Kubernetes DNS: <service-name>.<namespace>.svc.cluster.local
+# =============================================================================
 
+spring:
+  application:
+    name: media-service
+  threads:
+    virtual:
+      enabled: true
+
+  # Database - PostgreSQL (Kubernetes)
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://postgres.social-backend.svc.cluster.local:5432/mediadb}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+      minimum-idle: ${DB_POOL_MIN_IDLE:5}
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc:
+          time_zone: UTC
+
+  # Redis - Kubernetes
+  data:
+    redis:
+      host: ${REDIS_HOST:redis.social-backend.svc.cluster.local}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 16
+          max-idle: 8
+          min-idle: 4
+  cache:
+    type: redis
+    redis:
+      time-to-live: 3600000  # 1 hour
+
+  # RabbitMQ - Kubernetes
+  rabbitmq:
+    host: ${RABBITMQ_HOST:rabbitmq.social-backend.svc.cluster.local}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME}
+    password: ${RABBITMQ_PASSWORD}
+
+  # File Upload Configuration
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 100MB
+      max-request-size: 100MB
+      file-size-threshold: 10MB
+
+  # Lifecycle - Kubernetes graceful shutdown
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+
+server:
+  port: ${SERVER_PORT:8082}
+  shutdown: graceful
+
+# =============================================================================
+# Kubernetes Configuration
+# =============================================================================
+kubernetes:
+  namespace: ${KUBERNETES_NAMESPACE:social-backend}
+  pod:
+    name: ${HOSTNAME:media-service}
+
+# =============================================================================
+# Media Upload Configuration
+# =============================================================================
+media:
+  upload:
+    max-file-size: 104857600
+    max-duration: 300
+    min-duration: 1
+    allowed-formats: mp4,mov,avi,mkv,webm
+    thumbnail-width: 640
+    thumbnail-height: 360
+    ffmpeg-path: ${FFMPEG_PATH:/usr/bin/ffmpeg}
+    ffprobe-path: ${FFPROBE_PATH:/usr/bin/ffprobe}
+
+  # S3 Storage Configuration - Production (AWS or MinIO in K8s)
+  s3:
+    simulate: false
+    bucket-name: ${MEDIA_S3_BUCKET_NAME}
+    posts-bucket-name: ${MEDIA_S3_POSTS_BUCKET_NAME}
+    region: ${AWS_REGION:us-east-1}
+    endpoint: ${S3_ENDPOINT:}  # For MinIO: http://minio.social-backend.svc.cluster.local:9000
+    access-key: ${AWS_ACCESS_KEY_ID}
+    secret-key: ${AWS_SECRET_ACCESS_KEY}
+
+  cdn:
+    base-url: ${MEDIA_CDN_BASE_URL}
+
+  # Upload Quota Settings
+  quota:
+    default-max-videos: ${MEDIA_QUOTA_MAX_VIDEOS:100}
+    default-max-storage-gb: ${MEDIA_QUOTA_MAX_STORAGE_GB:10}
+    default-max-video-size-mb: ${MEDIA_QUOTA_MAX_VIDEO_SIZE_MB:100}
+
+# =============================================================================
+# Security Configuration - Production
+# =============================================================================
+app:
+  security:
+    enabled: ${APP_SECURITY_ENABLED:true}
+
+auth:
+  jwt:
+    secret: ${AUTH_JWT_SECRET}  # From K8s Secret
+  webhook:
+    secret: ${AUTH_WEBHOOK_SECRET}  # From K8s Secret
+
+user:
+  sync:
+    webhook:
+      secret: ${USER_SYNC_WEBHOOK_SECRET}
+
+# =============================================================================
+# Service Integration - Kubernetes DNS
+# =============================================================================
+services:
+  user-service:
+    url: ${USER_SERVICE_URL:http://user-service.social-backend.svc.cluster.local:8081}
+
+# =============================================================================
+# Actuator & Monitoring - Kubernetes
+# =============================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db,redis,rabbit
+        liveness:
+          include: livenessState
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+    enable:
+      jvm: true
+      process: true
+      system: true
+    tags:
+      application: ${spring.application.name}
+      namespace: ${KUBERNETES_NAMESPACE:social-backend}
+
+# =============================================================================
+# Logging - Production (Structured JSON for K8s)
+# =============================================================================
+logging:
+  level:
+    root: WARN
+    com.pm.mediaservice: INFO
+  pattern:
+    console: '{"@timestamp":"%d{ISO8601}","level":"%level","service":"media-service","pod":"${HOSTNAME:-unknown}","namespace":"${KUBERNETES_NAMESPACE:-unknown}","logger":"%logger{36}","message":"%msg","trace_id":"%X{traceId:-}","span_id":"%X{spanId:-}"}%n'

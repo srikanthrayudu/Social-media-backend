@@ -1,0 +1,106 @@
+# =============================================================================
+# Feed Service - Container Infrastructure Configuration
+# =============================================================================
+# This file is for LOCAL DEVELOPMENT with infrastructure in Docker/Podman.
+# Services run locally (on host), infrastructure runs in containers.
+# Activate with: --spring.profiles.active=container
+# =============================================================================
+
+spring:
+  application:
+    name: feed-service
+  threads:
+    virtual:
+      enabled: true
+
+  # Redis Cache - Redis in Docker/Podman
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+  cache:
+    type: redis
+    redis:
+      time-to-live: 300000  # 5 minutes
+
+server:
+  port: 8083
+
+# =============================================================================
+# Service Integration - Local Services + ML Model in Docker
+# =============================================================================
+feed:
+  ml:
+    base:
+      url: ${FEED_ML_BASE_URL:http://localhost:5000}
+  user:
+    base:
+      url: http://localhost:8081
+  media:
+    base:
+      url: http://localhost:8082
+
+  # Feed Configuration
+  cache:
+    enabled: true
+    ttl-minutes: 5
+  default-page-size: 20
+  max-page-size: 100
+
+# =============================================================================
+# Security Configuration
+# =============================================================================
+app:
+  security:
+    enabled: false
+
+auth:
+  jwt:
+    secret: ${AUTH_JWT_SECRET:MySecureJwtKey2025-ChangeMeInProduction-64CharSecret12345}
+  webhook:
+    secret: ${AUTH_WEBHOOK_SECRET:default-webhook-secret-change-me-in-production}
+
+# =============================================================================
+# Webhook Configuration
+# =============================================================================
+webhook:
+  secret: ${WEBHOOK_SECRET:change-this-secret-in-production}
+  validation:
+    enabled: false
+
+user:
+  sync:
+    webhook:
+      secret: ${USER_SYNC_WEBHOOK_SECRET:default-webhook-secret-change-me}
+
+# =============================================================================
+# Actuator & Monitoring
+# =============================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+
+# =============================================================================
+# Logging
+# =============================================================================
+logging:
+  level:
+    root: INFO
+    com.pm.feedservice: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+

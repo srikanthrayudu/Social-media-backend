@@ -2,15 +2,15 @@
 Description=Social Backend - Feed Service
 Wants=social-network.network
 After=social-network.network
-After=social-eureka-server.service social-user-service.service social-media-service.service social-ml-model.service
-Wants=social-eureka-server.service social-user-service.service social-media-service.service social-ml-model.service
+After=social-eureka-server.service social-user-service.service social-media-service.service social-ml-model-v1.service
+Wants=social-eureka-server.service social-user-service.service social-media-service.service social-ml-model-v1.service
 
 [Container]
 ContainerName=feed-service
 Network=social-network
 PublishPort=8083:8083
 Environment=SPRING_PROFILES_ACTIVE=docker
-Environment=FEED_ML_BASE_URL=http://ml-model:5000
+Environment=FEED_ML_BASE_URL=http://ml-model-v1:5000
 Environment=FEED_USER_BASE_URL=http://user-service:8081
 Environment=FEED_MEDIA_BASE_URL=http://media-service:8082
 Environment=EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/

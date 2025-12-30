@@ -1,8 +1,8 @@
 package com.pm.mediaservice.infrastructure.storage;
 
+import com.pm.mediaservice.config.MediaServiceProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.nio.file.Files;
@@ -16,11 +16,14 @@ public class ThumbnailServiceImpl implements IThumbnailService {
 
     private static final Logger log = LoggerFactory.getLogger(ThumbnailServiceImpl.class);
 
-    @Value("${media.ffmpeg.ffmpegPath:ffmpeg}")
-    private String ffmpegPath;
+    private final String ffmpegPath;
+    private final String ffprobePath;
 
-    @Value("${media.ffmpeg.ffprobePath:ffprobe}")
-    private String ffprobePath;
+    public ThumbnailServiceImpl(MediaServiceProperties properties) {
+        MediaServiceProperties.FfmpegConfig ffmpegConfig = properties.ffmpeg();
+        this.ffmpegPath = ffmpegConfig.ffmpegPath();
+        this.ffprobePath = ffmpegConfig.ffprobePath();
+    }
 
     @Override
     public long probeDurationSeconds(Path video) throws Exception {

@@ -1,0 +1,102 @@
+# =============================================================================
+# Messaging Service - Full Docker/Podman Configuration
+# =============================================================================
+# This file is for running ALL services in Docker/Podman containers.
+# Both Spring Boot services and infrastructure run in containers.
+# Activate with: --spring.profiles.active=docker
+# =============================================================================
+
+spring:
+  application:
+    name: messaging-service
+  threads:
+    virtual:
+      enabled: true
+
+  # MongoDB - MongoDB container
+  data:
+    mongodb:
+      uri: mongodb://mongodb:27017/messaging
+      auto-index-creation: true
+
+    # Redis - Redis container
+    redis:
+      host: redis
+      port: 6379
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+
+server:
+  port: 8087
+
+# =============================================================================
+# WebSocket Configuration
+# =============================================================================
+messaging:
+  websocket:
+    allowed-origins: ${WEBSOCKET_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
+
+  # Messaging Configuration
+  max-message-length: 5000
+  max-group-size: 100
+  typing-indicator-timeout-seconds: 5
+
+# =============================================================================
+# Security Configuration
+# =============================================================================
+app:
+  security:
+    enabled: ${APP_SECURITY_ENABLED:true}
+
+auth:
+  jwt:
+    secret: ${AUTH_JWT_SECRET:MySecureJwtKey2025-ChangeMeInProduction-64CharSecret12345}
+  webhook:
+    secret: ${AUTH_WEBHOOK_SECRET:default-webhook-secret-change-me-in-production}
+
+user:
+  sync:
+    webhook:
+      secret: ${USER_SYNC_WEBHOOK_SECRET:default-webhook-secret-change-me}
+
+# =============================================================================
+# Service Integration - Docker container names
+# =============================================================================
+services:
+  user-service:
+    url: http://user-service:8081
+
+# =============================================================================
+# Actuator & Monitoring
+# =============================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# =============================================================================
+# Logging
+# =============================================================================
+logging:
+  level:
+    root: INFO
+    com.pm.messagingservice: INFO
+    org.springframework.web.socket: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+

@@ -51,7 +51,7 @@ SERVICES=(
     "messaging-service"
     "social-graph-service"
     "comment-service"
-    "ml-model"
+    "ml-model-v1"
 )
 
 # Function to push service image

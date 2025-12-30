@@ -33,7 +33,27 @@ public enum WebhookEventType {
     /**
      * Fired when user account is deleted/deactivated
      */
-    USER_DELETED("user.deleted");
+    USER_DELETED("user.deleted"),
+
+    /**
+     * Fired when a user blocks another user
+     */
+    USER_BLOCKED("user.blocked"),
+
+    /**
+     * Fired when a user unblocks another user
+     */
+    USER_UNBLOCKED("user.unblocked"),
+
+    /**
+     * Fired when a user restricts another user
+     */
+    USER_RESTRICTED("user.restricted"),
+
+    /**
+     * Fired when a user unrestricts another user
+     */
+    USER_UNRESTRICTED("user.unrestricted");
 
     private final String value;
 

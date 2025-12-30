@@ -22,9 +22,9 @@ data:
   MEDIA_SERVICE_URL: "http://{{ include "social-backend.fullname" . }}-media-service:8082"
   FEED_MEDIA_BASE_URL: "http://{{ include "social-backend.fullname" . }}-media-service:8082"
 
-  # ML Model Service URLs
-  FEED_ML_BASE_URL: "http://{{ include "social-backend.fullname" . }}-ml-model:5000"
-  ML_MODEL_URL: "http://{{ include "social-backend.fullname" . }}-ml-model:5000"
+  # ML Model Service v1 URLs (Java/Spring Boot)
+  FEED_ML_BASE_URL: "http://{{ include "social-backend.fullname" . }}-ml-model-v1:5000"
+  ML_MODEL_URL: "http://{{ include "social-backend.fullname" . }}-ml-model-v1:5000"
 
   # Messaging Service URLs
   MESSAGING_SERVICE_URL: "http://{{ include "social-backend.fullname" . }}-messaging-service:8087"

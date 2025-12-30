@@ -132,6 +132,8 @@ public class WebhookReceiverController {
     public record CategoryWeightsWebhookPayload(
             Map<String, Double> categoryWeights,
             Boolean replace,
+            Double totalWeight,      // Expected to be 100
+            Boolean isNormalized,    // Should always be true from user-service
             String eventId,
             String eventType,
             String timestamp) {

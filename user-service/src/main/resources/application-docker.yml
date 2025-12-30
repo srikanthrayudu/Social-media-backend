@@ -1,0 +1,109 @@
+# =============================================================================
+# User Service - Full Docker/Podman Configuration
+# =============================================================================
+# This file is for running ALL services in Docker/Podman containers.
+# Both Spring Boot services and infrastructure run in containers.
+# Activate with: --spring.profiles.active=docker
+# =============================================================================
+
+spring:
+  application:
+    name: user-service
+  threads:
+    virtual:
+      enabled: true
+
+  # Database - PostgreSQL container
+  datasource:
+    url: jdbc:postgresql://postgres:5432/userdb
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+
+  # Cache - Redis container
+  cache:
+    type: redis
+  data:
+    redis:
+      host: redis
+      port: 6379
+      password: ${REDIS_PASSWORD:}
+      timeout: 2000ms
+
+server:
+  port: 8081
+
+# =============================================================================
+# Application Configuration
+# =============================================================================
+app:
+  security:
+    enabled: ${APP_SECURITY_ENABLED:true}
+
+  auth:
+    jwt:
+      secret: ${APP_AUTH_JWT_SECRET:change-me-in-production-jwt-secret}
+    webhook:
+      secret: ${APP_AUTH_WEBHOOK_SECRET:default-webhook-secret-change-me-in-production}
+
+  webhook:
+    secret: ${APP_WEBHOOK_SECRET:default-webhook-secret-change-in-production}
+    enabled: true
+
+  # Service Integration - Docker container names
+  services:
+    feed-service-url: http://feed-service:8083
+    messaging-service-url: http://messaging-service:8087
+    social-graph-service-url: http://social-graph-service:8086
+
+# =============================================================================
+# Actuator & Monitoring
+# =============================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# =============================================================================
+# OpenAPI/Swagger
+# =============================================================================
+springdoc:
+  api-docs:
+    enabled: ${SPRINGDOC_ENABLED:false}
+  swagger-ui:
+    enabled: ${SPRINGDOC_ENABLED:false}
+
+# =============================================================================
+# Logging
+# =============================================================================
+logging:
+  level:
+    root: INFO
+    com.pm.userservice: INFO
+    org.springframework.security: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+

@@ -98,11 +98,11 @@ else
     check "media-service → minio" "fail" "media-service should depend on minio"
 fi
 
-# Check 7: feed-service depends on ml-model
-if grep -A 20 "container_name: feed-service" podman-compose2.yml | grep -q "ml-model:"; then
-    check "feed-service → ml-model" "pass" "ML dependency correct"
+# Check 7: feed-service depends on ml-model-v1
+if grep -A 20 "container_name: feed-service" podman-compose2.yml | grep -q "ml-model-v1:"; then
+    check "feed-service → ml-model-v1" "pass" "ML dependency correct"
 else
-    check "feed-service → ml-model" "fail" "feed-service should depend on ml-model"
+    check "feed-service → ml-model-v1" "fail" "feed-service should depend on ml-model-v1"
 fi
 
 echo ""

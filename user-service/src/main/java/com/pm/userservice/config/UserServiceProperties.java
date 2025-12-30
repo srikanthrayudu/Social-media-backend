@@ -68,7 +68,8 @@ public record UserServiceProperties(
      */
     public record ServicesConfig(
             @NotBlank String feedServiceUrl,
-            @NotBlank String messagingServiceUrl
+            @NotBlank String messagingServiceUrl,
+            @NotBlank String socialGraphServiceUrl
     ) {
         public ServicesConfig {
             if (feedServiceUrl == null || feedServiceUrl.isBlank()) {
@@ -76,6 +77,9 @@ public record UserServiceProperties(
             }
             if (messagingServiceUrl == null || messagingServiceUrl.isBlank()) {
                 messagingServiceUrl = "http://messaging-service:8084";
+            }
+            if (socialGraphServiceUrl == null || socialGraphServiceUrl.isBlank()) {
+                socialGraphServiceUrl = "http://social-graph-service:8086";
             }
         }
     }
@@ -89,7 +93,7 @@ public record UserServiceProperties(
             webhook = new WebhookConfig(null, true);
         }
         if (services == null) {
-            services = new ServicesConfig(null, null);
+            services = new ServicesConfig(null, null, null);
         }
     }
 }
