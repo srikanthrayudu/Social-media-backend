@@ -21,6 +21,7 @@
         <module>messaging-service</module>
         <module>social-graph-service</module>
         <module>comment-service</module>
+        <module>ml-model-v1</module>
         <module>content-viewer-testing</module>
         <module>content-generator-testing</module>
     </modules>

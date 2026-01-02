@@ -8,8 +8,21 @@ import org.springframework.web.client.support.RestClientAdapter;
 import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 
+/**
+ * REST client configuration for external service calls.
+ * Spring Boot 4.x compliant - provides RestClient.Builder bean explicitly.
+ */
 @Configuration
 public class RestClientConfig {
+
+    /**
+     * Provides RestClient.Builder bean.
+     * In Spring Boot 4.x, this needs to be explicitly defined.
+     */
+    @Bean
+    public RestClient.Builder restClientBuilder() {
+        return RestClient.builder();
+    }
 
     @Bean
     public RestClient restClient(RestClient.Builder builder) {

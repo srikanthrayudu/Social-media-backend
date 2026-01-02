@@ -107,11 +107,12 @@ management:
   endpoint:
     health:
       show-details: when-authorized
+      validate-group-membership: false
       probes:
         enabled: true
       group:
         readiness:
-          include: readinessState,db,redis
+          include: readinessState,db
         liveness:
           include: livenessState
   health:

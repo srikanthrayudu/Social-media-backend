@@ -44,10 +44,10 @@
       <artifactId>micrometer-observation</artifactId>
     </dependency>
 
-    <!-- Spring Boot AOP for @Observed support -->
+    <!-- Spring AOP for @Observed support -->
     <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-aop</artifactId>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-aspects</artifactId>
     </dependency>
 
     <!-- Testing -->

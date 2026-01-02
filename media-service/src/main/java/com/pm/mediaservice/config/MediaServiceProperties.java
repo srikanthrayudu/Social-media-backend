@@ -127,6 +127,18 @@ public record MediaServiceProperties(
 
     // Provide defaults for null nested records
     public MediaServiceProperties {
+        if (s3 == null) {
+            s3 = new S3Config(null, null, null, null, null, null, true);
+        }
+        if (ffmpeg == null) {
+            ffmpeg = new FfmpegConfig(null, null);
+        }
+        if (userSync == null) {
+            userSync = new UserSyncConfig(null);
+        }
+        if (services == null) {
+            services = new ServicesConfig(new ServicesConfig.UserServiceConfig(null));
+        }
         if (cache == null) {
             cache = new CacheConfig(null, null, 0);
         }

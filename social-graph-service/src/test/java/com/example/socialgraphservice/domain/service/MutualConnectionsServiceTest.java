@@ -4,6 +4,8 @@ import com.example.socialgraphservice.domain.model.RelationshipType;
 import com.example.socialgraphservice.domain.model.UserId;
 import com.example.socialgraphservice.infrastructure.persistence.InMemorySocialGraphRepository;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -14,8 +16,13 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Unit tests for MutualConnectionsService
  *
- * Tests graph algorithms and domain service logic
+ * Tests graph algorithms and domain service logic.
+ * Pure unit tests - no Spring context required.
+ *
+ * Optimized for Java 25 / Spring Boot 4 / Spring 7
  */
+@Tag("unit")
+@DisplayName("Mutual Connections Service Tests")
 class MutualConnectionsServiceTest {
 
     private InMemorySocialGraphRepository graphRepository;
@@ -28,6 +35,7 @@ class MutualConnectionsServiceTest {
     }
 
     @Test
+    @DisplayName("Should find mutual follows between two users")
     void shouldFindMutualFollows() {
         UserId userA = UserId.of("A");
         UserId userB = UserId.of("B");

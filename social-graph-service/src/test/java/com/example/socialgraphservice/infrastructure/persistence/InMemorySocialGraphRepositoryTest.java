@@ -3,6 +3,8 @@ package com.example.socialgraphservice.infrastructure.persistence;
 import com.example.socialgraphservice.domain.model.RelationshipType;
 import com.example.socialgraphservice.domain.model.UserId;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
@@ -12,8 +14,13 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Unit tests for InMemorySocialGraphRepository
  *
- * Tests infrastructure implementation details
+ * Tests infrastructure implementation details.
+ * Pure unit tests - no Spring context required.
+ *
+ * Optimized for Java 25 / Spring Boot 4 / Spring 7
  */
+@Tag("unit")
+@DisplayName("In-Memory Social Graph Repository Tests")
 class InMemorySocialGraphRepositoryTest {
 
     private InMemorySocialGraphRepository repository;
@@ -24,6 +31,7 @@ class InMemorySocialGraphRepositoryTest {
     }
 
     @Test
+    @DisplayName("Should add edge between two users")
     void shouldAddEdge() {
         UserId source = UserId.of("user-1");
         UserId target = UserId.of("user-2");

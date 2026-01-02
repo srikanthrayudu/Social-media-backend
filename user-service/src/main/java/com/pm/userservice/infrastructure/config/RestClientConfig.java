@@ -8,9 +8,20 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 /**
  * RestClient configuration for service-to-service communication.
  * Modern alternative to RestTemplate, recommended for Spring 7.
+ *
+ * Spring Boot 4.x compliant - provides RestClient.Builder bean explicitly.
  */
 @Configuration
 public class RestClientConfig {
+
+    /**
+     * Provides RestClient.Builder bean.
+     * In Spring Boot 4.x, this needs to be explicitly defined.
+     */
+    @Bean
+    public RestClient.Builder restClientBuilder() {
+        return RestClient.builder();
+    }
 
     @Bean
     public RestClient restClient(RestClient.Builder builder) {

@@ -180,11 +180,11 @@ check_installations() {
         all_installed=false
     fi
 
-    # Check Neo4j (optional)
+    # Check Neo4j (optional - social-graph-service uses in-memory by default)
     if command -v neo4j &> /dev/null; then
-        print_success "Neo4j installed"
+        print_success "Neo4j installed (optional, not required)"
     else
-        print_warning "Neo4j not installed (required for social-graph-service)"
+        print_info "Neo4j not installed (OK - social-graph-service uses in-memory storage)"
     fi
 
     # Check MinIO
@@ -314,20 +314,28 @@ start_rabbitmq() {
 }
 
 start_neo4j() {
-    if ! command -v neo4j &> /dev/null; then
-        print_warning "Neo4j not installed, social-graph-service may not work"
-        return
-    fi
+    # Neo4j is OPTIONAL - social-graph-service uses in-memory storage by default
+    # Uncomment below if you want to use Neo4j for persistent graph storage
 
-    print_info "Starting Neo4j..."
+    print_info "Neo4j: SKIPPED (social-graph-service uses in-memory storage)"
+    print_info "  To enable Neo4j, install it and modify this function"
+    return 0
 
-    if sudo systemctl is-active --quiet neo4j; then
-        print_success "Neo4j is already running"
-    else
-        sudo systemctl start neo4j
-        sleep 5
-        print_success "Neo4j started on port $NEO4J_BOLT_PORT"
-    fi
+    # --- Uncomment below to enable Neo4j ---
+    # if ! command -v neo4j &> /dev/null; then
+    #     print_warning "Neo4j not installed, social-graph-service will use in-memory storage"
+    #     return
+    # fi
+    #
+    # print_info "Starting Neo4j..."
+    #
+    # if sudo systemctl is-active --quiet neo4j; then
+    #     print_success "Neo4j is already running"
+    # else
+    #     sudo systemctl start neo4j
+    #     sleep 5
+    #     print_success "Neo4j started on port $NEO4J_BOLT_PORT"
+    # fi
 }
 
 start_minio() {
@@ -448,13 +456,15 @@ check_infrastructure_health() {
         all_healthy=false
     fi
 
-    # Neo4j (optional)
+    # Neo4j (optional - not required, using in-memory storage)
     if command -v neo4j &> /dev/null; then
         if curl -sf http://localhost:$NEO4J_HTTP_PORT >/dev/null 2>&1; then
-            print_success "Neo4j - healthy on port $NEO4J_BOLT_PORT"
+            print_success "Neo4j - healthy on port $NEO4J_BOLT_PORT (optional)"
         else
-            print_warning "Neo4j - not responding (social-graph-service may fail)"
+            print_info "Neo4j - not running (OK - using in-memory storage)"
         fi
+    else
+        print_info "Neo4j - not installed (OK - using in-memory storage)"
     fi
 
     # MinIO (optional)
@@ -709,9 +719,9 @@ show_status() {
     fi
 
     if sudo systemctl is-active --quiet neo4j 2>/dev/null; then
-        echo -e "  Neo4j:       ${GREEN}●${NC} Running"
+        echo -e "  Neo4j:       ${GREEN}●${NC} Running (optional)"
     else
-        echo -e "  Neo4j:       ${YELLOW}●${NC} Stopped"
+        echo -e "  Neo4j:       ${BLUE}○${NC} Not used (in-memory storage)"
     fi
 
     if curl -sf http://localhost:$MINIO_PORT/minio/health/live >/dev/null 2>&1; then
