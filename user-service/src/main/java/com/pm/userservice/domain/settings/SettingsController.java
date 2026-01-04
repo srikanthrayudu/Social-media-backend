@@ -8,7 +8,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/v1/users/{userId}/settings")
+@RequestMapping("/api/v1/users/settings/{userId}")
 @Tag(name = "Settings", description = "User settings management APIs")
 public class SettingsController {
 

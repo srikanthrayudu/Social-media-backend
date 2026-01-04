@@ -20,7 +20,7 @@ import java.util.Map;
  * Presentation Layer
  */
 @RestController
-@RequestMapping("/v1/conversations")
+@RequestMapping("/api/v1/messaging/conversations")
 @CrossOrigin(origins = "*")
 public class ConversationController {
 

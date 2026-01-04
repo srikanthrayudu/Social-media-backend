@@ -15,7 +15,7 @@ import java.util.Map;
  * Provides endpoints for managing user content category preferences.
  */
 @RestController
-@RequestMapping("/api/v1/users/{userId}/category-weights")
+@RequestMapping("/api/v1/users/category-weights/{userId}")
 @Tag(name = "Category Weights", description = "Manage user content category preferences")
 public class CategoryWeightController {
 

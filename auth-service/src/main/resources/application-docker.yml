@@ -100,10 +100,10 @@ auth:
   webhook:
     secret: ${AUTH_WEBHOOK_SECRET:default-webhook-secret-change-me-in-production}
     target-services: >-
-      http://user-service:8081/internal/auth-events,
-      http://media-service:8082/internal/auth-events,
-      http://feed-service:8083/internal/auth-events,
-      http://messaging-service:8087/internal/auth-events
+      http://user-service:8081/api/v1/internal/auth-events,
+      http://media-service:8082/api/v1/internal/auth-events,
+      http://feed-service:8083/api/v1/internal/auth-events,
+      http://messaging-service:8087/api/v1/internal/auth-events
 
 # =============================================================================
 # Application Configuration

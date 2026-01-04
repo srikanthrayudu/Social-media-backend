@@ -101,10 +101,10 @@ auth:
   webhook:
     secret: ${AUTH_WEBHOOK_SECRET:default-webhook-secret-change-me-in-production}
     target-services: >-
-      http://localhost:8081/internal/auth-events,
-      http://localhost:8082/internal/auth-events,
-      http://localhost:8083/internal/auth-events,
-      http://localhost:8087/internal/auth-events
+      http://localhost:8081/api/v1/internal/auth-events,
+      http://localhost:8082/api/v1/internal/auth-events,
+      http://localhost:8083/api/v1/internal/auth-events,
+      http://localhost:8087/api/v1/internal/auth-events
 
 # =============================================================================
 # Application Configuration

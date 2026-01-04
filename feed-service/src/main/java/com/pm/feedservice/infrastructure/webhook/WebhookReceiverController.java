@@ -13,7 +13,7 @@ import java.util.Map;
  * Controller for receiving webhook events from other services.
  */
 @RestController
-@RequestMapping("/webhooks")
+@RequestMapping("/api/v1/internal/webhooks")
 public class WebhookReceiverController {
     private static final Logger log = LoggerFactory.getLogger(WebhookReceiverController.class);
 

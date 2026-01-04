@@ -43,10 +43,10 @@ public class AuthEventWebhookService {
         if (servicesStr == null || servicesStr.isBlank()) {
             // Default services
             return Arrays.asList(
-                    "http://user-service:8081/internal/auth-events",
-                    "http://media-service:8082/internal/auth-events",
-                    "http://feed-service:8083/internal/auth-events",
-                    "http://messaging-service:8087/internal/auth-events");
+                    "http://user-service:8081/api/v1/internal/auth-events",
+                    "http://media-service:8082/api/v1/internal/auth-events",
+                    "http://feed-service:8083/api/v1/internal/auth-events",
+                    "http://messaging-service:8087/api/v1/internal/auth-events");
         }
         return Arrays.asList(servicesStr.split(","));
     }

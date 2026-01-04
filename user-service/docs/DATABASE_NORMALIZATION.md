@@ -206,7 +206,7 @@ The new `user_audit_log` table provides:
 
 ## New REST API Endpoints
 
-### User Relationships API (`/api/v1/users/{userId}/relationships`)
+### User Relationships API (`/api/v1/user/relationships/{userId}`)
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -224,7 +224,7 @@ The new `user_audit_log` table provides:
 | GET | `/story-hidden` | Get hidden story users |
 | GET | `/story-hidden/{viewerId}/can-view` | Check story visibility |
 
-### Category Weights API (`/api/v1/users/{userId}/category-weights`)
+### Category Weights API (`/api/v1/user/category-weights/{userId}`)
 
 **Note**: All weights are percentages (0-100) and must sum to 100 per user.
 
@@ -243,7 +243,7 @@ The new `user_audit_log` table provides:
 | DELETE | `/{categoryCode}` | Delete single weight |
 | DELETE | `/` | Delete all weights |
 
-### User Audit API (`/api/v1/users/{userId}/audit`)
+### User Audit API (`/api/v1/user/audit/{userId}`)
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|

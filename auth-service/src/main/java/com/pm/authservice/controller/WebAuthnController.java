@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/v1/webauthn")
+@RequestMapping("/api/v1/auth/webauthn")
 @Observed(name = "webauthn.controller")
 public class WebAuthnController {
 

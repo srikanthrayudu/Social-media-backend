@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
  * Private endpoints (/me) show full information for authenticated user
  */
 @RestController
-@RequestMapping("/v1/profiles")
+@RequestMapping("/api/v1/users/profile")
 @Tag(name = "Profiles", description = "User profile APIs with privacy controls")
 public class ProfileController {
 

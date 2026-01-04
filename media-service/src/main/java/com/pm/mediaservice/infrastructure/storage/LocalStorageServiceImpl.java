@@ -20,13 +20,19 @@ import java.util.UUID;
 @ConditionalOnProperty(name = "media.s3.simulate", havingValue = "true", matchIfMissing = true)
 public class LocalStorageServiceImpl implements IStorageService {
     private static final Logger log = LoggerFactory.getLogger(LocalStorageServiceImpl.class);
-    private final Path baseDir = Paths.get("/data/media");
-    private final Path postsDir = Paths.get("/data/posts");
+    private final Path baseDir;
+    private final Path postsDir;
 
     public LocalStorageServiceImpl() {
+        // Use system temp directory for local development to avoid permission issues
+        Path tempRoot = Paths.get(System.getProperty("java.io.tmpdir"), "media-service");
+        this.baseDir = tempRoot.resolve("media");
+        this.postsDir = tempRoot.resolve("posts");
+
         try {
             Files.createDirectories(baseDir);
             Files.createDirectories(postsDir);
+            log.info("Local storage initialized at: {}", tempRoot);
         } catch (IOException e) {
             log.warn("Could not create base storage dirs: {}", e.getMessage());
         }

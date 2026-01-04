@@ -19,7 +19,7 @@ import java.util.Map;
  * Provides endpoints for viewing user activity history.
  */
 @RestController
-@RequestMapping("/api/v1/users/{userId}/audit")
+@RequestMapping("/api/v1/users/audit/{userId}")
 @Tag(name = "User Audit", description = "View user activity audit logs")
 public class UserAuditController {
 

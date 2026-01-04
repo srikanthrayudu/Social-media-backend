@@ -112,10 +112,10 @@ auth:
   webhook:
     secret: ${AUTH_WEBHOOK_SECRET}  # From K8s Secret
     target-services: >-
-      http://user-service.social-backend.svc.cluster.local:8081/internal/auth-events,
-      http://media-service.social-backend.svc.cluster.local:8082/internal/auth-events,
-      http://feed-service.social-backend.svc.cluster.local:8083/internal/auth-events,
-      http://messaging-service.social-backend.svc.cluster.local:8087/internal/auth-events
+      http://user-service.social-backend.svc.cluster.local:8081/api/v1/internal/auth-events,
+      http://media-service.social-backend.svc.cluster.local:8082/api/v1/internal/auth-events,
+      http://feed-service.social-backend.svc.cluster.local:8083/api/v1/internal/auth-events,
+      http://messaging-service.social-backend.svc.cluster.local:8087/api/v1/internal/auth-events
 
 # =============================================================================
 # Application Configuration

@@ -21,7 +21,7 @@ import java.util.Map;
  * - Keeps social graph in sync with user lifecycle
  */
 @RestController
-@RequestMapping("/internal")
+@RequestMapping("/api/v1/internal")
 public class WebhookController {
 
     private static final Logger log = LoggerFactory.getLogger(WebhookController.class);

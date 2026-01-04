@@ -34,7 +34,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/v1/media/reels")
+@RequestMapping("/api/v1/media/reels")
 @Validated
 @CrossOrigin(origins = { "http://localhost:3000", "http://localhost:5173" }, allowedHeaders = "*", methods = {
         RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE, RequestMethod.OPTIONS })

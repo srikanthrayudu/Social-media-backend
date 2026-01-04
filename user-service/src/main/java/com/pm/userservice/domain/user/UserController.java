@@ -24,7 +24,7 @@ import java.util.List;
  * TODO: Add @PreAuthorize security annotations for admin-only endpoints
  */
 @RestController
-@RequestMapping("/v1/users")
+@RequestMapping("/api/v1/user/admin")
 @Tag(name = "User Management", description = "Admin/Internal user management APIs")
 public class UserController {
 

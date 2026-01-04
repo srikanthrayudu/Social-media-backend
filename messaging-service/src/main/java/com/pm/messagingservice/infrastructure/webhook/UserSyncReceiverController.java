@@ -23,7 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Uses Duration-based scheduling for cache cleanup and scaling.
  */
 @RestController
-@RequestMapping("/internal/user-sync")
+@RequestMapping("/api/v1/internal/user-sync")
 public class UserSyncReceiverController {
 
     private static final Logger log = LoggerFactory.getLogger(UserSyncReceiverController.class);

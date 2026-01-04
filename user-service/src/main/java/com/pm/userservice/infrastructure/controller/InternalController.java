@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
  * and should be protected by internal network security or API keys.
  */
 @RestController
-@RequestMapping("/internal")
+@RequestMapping("/api/v1/internal")
 @Tag(name = "Internal", description = "Internal APIs for service-to-service communication")
 public class InternalController {
 

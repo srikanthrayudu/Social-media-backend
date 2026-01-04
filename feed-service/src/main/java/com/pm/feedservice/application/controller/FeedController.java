@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
  * REST controller to serve ranked feed requests.
  */
 @RestController
-@RequestMapping("/v1/feed")
+@RequestMapping("/api/v1/feed")
 @Validated
 @Tag(name = "Feed", description = "Ranked feed API")
 @Observed(name = "feed.controller")

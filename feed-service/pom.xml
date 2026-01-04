@@ -85,6 +85,13 @@
         <dependency>
             <groupId>org.springframework.grpc</groupId>
             <artifactId>spring-grpc-server-web-spring-boot-starter</artifactId>
+            <exclusions>
+                <!-- Exclude Spring Cloud dependencies that are incompatible with Spring Boot 4.x -->
+                <exclusion>
+                    <groupId>org.springframework.cloud</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <dependency>
             <groupId>org.springdoc</groupId>

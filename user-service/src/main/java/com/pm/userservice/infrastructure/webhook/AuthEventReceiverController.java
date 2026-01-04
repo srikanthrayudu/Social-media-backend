@@ -18,7 +18,7 @@ import java.util.Map;
  * Webhook receiver for auth events from auth-service
  */
 @RestController
-@RequestMapping("/internal/auth-events")
+@RequestMapping("/api/v1/internal/auth-events")
 public class AuthEventReceiverController {
 
     private static final Logger log = LoggerFactory.getLogger(AuthEventReceiverController.class);

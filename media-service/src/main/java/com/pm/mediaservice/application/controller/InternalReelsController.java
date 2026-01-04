@@ -17,7 +17,7 @@ import java.util.List;
  * These endpoints bypass JWT authentication and are meant for internal microservices like Feed Service.
  */
 @RestController
-@RequestMapping("/internal/reels")
+@RequestMapping("/api/v1/internal/reels")
 public class InternalReelsController {
     private static final Logger log = LoggerFactory.getLogger(InternalReelsController.class);
 

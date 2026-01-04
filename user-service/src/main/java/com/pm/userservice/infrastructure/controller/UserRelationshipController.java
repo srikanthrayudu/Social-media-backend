@@ -18,7 +18,7 @@ import java.util.List;
  * Provides endpoints for blocking, restricting, and story visibility management.
  */
 @RestController
-@RequestMapping("/api/v1/users/{userId}/relationships")
+@RequestMapping("/api/v1/users/relationships/{userId}")
 @Tag(name = "User Relationships", description = "Manage user blocks, restrictions, and story visibility")
 public class UserRelationshipController {
 

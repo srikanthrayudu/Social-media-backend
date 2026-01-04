@@ -20,7 +20,7 @@ import java.util.List;
  * Handles ranking requests following DDD principles.
  */
 @RestController
-@RequestMapping
+@RequestMapping("/api/v1/ml/ranking")
 @CrossOrigin(origins = "*")
 public class RankingController {
 
