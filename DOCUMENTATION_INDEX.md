@@ -136,6 +136,7 @@ Each microservice has its own README and documentation in its directory:
 
 ### "I want to..."
 - **...get started quickly** → [README.md](README.md) + [QUICK_REFERENCE.md](QUICK_REFERENCE.md)
+- **...migrate to Spring Boot 4** → [docs/SPRING_BOOT_4_MIGRATION.md](docs/SPRING_BOOT_4_MIGRATION.md)
 - **...deploy to Kubernetes** → [docs/deployment/](docs/deployment/)
 - **...set up CI/CD with GitHub Actions** → [.github/workflows/](.github/workflows/) + [docs/CICD_FLOW_DIAGRAM.md](docs/CICD_FLOW_DIAGRAM.md)
 - **...set up CI/CD with Jenkins** → [Jenkinsfile](Jenkinsfile) + [JENKINS_PIPELINE_GUIDE.md](JENKINS_PIPELINE_GUIDE.md)
@@ -157,6 +158,10 @@ Each microservice has its own README and documentation in its directory:
 ### Architecture Documents
 - **[Comment & Social Graph Flows](docs/COMMENT_AND_SOCIAL_GRAPH_FLOWS.md)** - Service interaction diagrams
 - **[Comment & Social Graph Integration](docs/COMMENT_AND_SOCIAL_GRAPH_INTEGRATION.md)** - Integration patterns
+
+### Migration & Upgrade Guides
+- **[Spring Boot 4 Migration](docs/SPRING_BOOT_4_MIGRATION.md)** - Spring Boot 4.x migration guide (JSpecify, Jackson 3, Hibernate 7, Modularized Auto-Configuration)
+- **[Java 25 + Spring Boot 4 CI/CD](docs/CICD_JAVA25_SPRINGBOOT4_MIGRATION.md)** - CI/CD pipeline updates for Java 25
 
 ### Operational Guides
 - **[Infrastructure as Code](docs/operations/INFRASTRUCTURE_AS_CODE.md)** - IaC strategy

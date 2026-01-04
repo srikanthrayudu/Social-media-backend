@@ -1,6 +1,6 @@
 package com.pm.authservice.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.pm.authservice.dto.*;
 import com.pm.authservice.model.AppUser;
 import com.pm.authservice.model.AuthUser;

@@ -1,26 +1,34 @@
 package com.pm.messagingservice.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.cfg.DateTimeFeature;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Jackson configuration for JSON serialization/deserialization.
- * Provides an ObjectMapper bean with proper configuration for Java 8+ date/time types.
+ * Jackson 3 configuration for JSON serialization/deserialization.
+ *
+ * Jackson 3 has built-in Java 8+ date/time support (no separate module needed).
+ * Uses explicit configuration for AOT/native-image compatibility.
  */
 @Configuration
 public class JacksonConfig {
 
+    /**
+     * Provides a configured ObjectMapper bean.
+     *
+     * Features:
+     * - Java 8+ date/time support is built into Jackson 3
+     * - ISO-8601 date format (no timestamps) via DateTimeFeature
+     * - Lenient parsing (ignores unknown properties for forward compatibility)
+     */
     @Bean
     public ObjectMapper objectMapper() {
-        ObjectMapper mapper = new ObjectMapper();
-        // Register Java 8 date/time module
-        mapper.registerModule(new JavaTimeModule());
-        // Write dates as ISO-8601 strings instead of timestamps
-        mapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-        return mapper;
+        return JsonMapper.builder()
+            .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
+            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .build();
     }
 }
-

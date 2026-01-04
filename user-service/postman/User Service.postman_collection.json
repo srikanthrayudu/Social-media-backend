@@ -2,15 +2,16 @@
   "info": {
     "_postman_id": "6b3dd2c6-0f1c-4b5c-9f9e-0a2f8c3f9c1a",
     "name": "User Service",
-    "description": "User management - account, profile, notification, privacy, security, appearance, feed preferences (API v1)",
+    "description": "Complete User Service API Collection - v5.0.0\n\nIncludes all endpoints for:\n- Account management (CRUD, settings, deactivation)\n- Profile management (public/private profiles)\n- Notification settings (push, email, SMS)\n- Privacy settings (blocked/restricted users)\n- Security settings (2FA, sessions, login activity)\n- Appearance settings (theme, display)\n- Feed preferences (category weights, content filtering)\n- User relationships (blocks, restrictions, story visibility)\n- User audit logs\n- Category weights management\n- Admin/Internal APIs\n\nLast updated: 2026-01-04",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "version": "4.0.0"
+    "version": "5.0.0"
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:8081", "type": "string" },
     { "key": "token", "value": "", "type": "string" },
     { "key": "userId", "value": "1", "type": "string" },
-    { "key": "username", "value": "testuser", "type": "string" }
+    { "key": "username", "value": "testuser", "type": "string" },
+    { "key": "targetUserId", "value": "2", "type": "string" }
   ],
   "auth": {
     "type": "bearer",
@@ -19,7 +20,7 @@
   "item": [
     {
       "name": "Account",
-      "description": "User account management - registration, updates, deactivation",
+      "description": "User account management - registration, updates, deactivation, settings",
       "item": [
         {
           "name": "Create Account",
@@ -116,7 +117,7 @@
       ]
     },
     {
-      "name": "Notification",
+      "name": "Notification Settings",
       "description": "Notification settings - push, email, SMS preferences",
       "item": [
         {
@@ -162,7 +163,7 @@
       ]
     },
     {
-      "name": "Privacy",
+      "name": "Privacy Settings",
       "description": "Privacy settings - account visibility, blocked/restricted users",
       "item": [
         {
@@ -189,7 +190,11 @@
         },
         {
           "name": "Get Blocked Users",
-          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/privacy/{{userId}}/blocked?page=0&size=20", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "privacy", "{{userId}}", "blocked"] } }
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/privacy/{{userId}}/blocked?page=0&size=20", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "privacy", "{{userId}}", "blocked"], "query": [{"key": "page", "value": "0"}, {"key": "size", "value": "20"}] } }
+        },
+        {
+          "name": "Get Blocked User IDs",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/privacy/{{userId}}/blocked/ids", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "privacy", "{{userId}}", "blocked", "ids"] } }
         },
         {
           "name": "Block User",
@@ -197,16 +202,20 @@
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Spam\"\n}" },
-            "url": { "raw": "{{baseUrl}}/api/v1/users/privacy/{{userId}}/blocked/2", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "privacy", "{{userId}}", "blocked", "2"] }
+            "url": { "raw": "{{baseUrl}}/api/v1/users/privacy/{{userId}}/blocked/{{targetUserId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "privacy", "{{userId}}", "blocked", "{{targetUserId}}"] }
           }
         },
         {
           "name": "Unblock User",
-          "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}/api/v1/users/privacy/{{userId}}/blocked/2", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "privacy", "{{userId}}", "blocked", "2"] } }
+          "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}/api/v1/users/privacy/{{userId}}/blocked/{{targetUserId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "privacy", "{{userId}}", "blocked", "{{targetUserId}}"] } }
         },
         {
           "name": "Get Restricted Users",
-          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/privacy/{{userId}}/restricted?page=0&size=20", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "privacy", "{{userId}}", "restricted"] } }
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/privacy/{{userId}}/restricted?page=0&size=20", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "privacy", "{{userId}}", "restricted"], "query": [{"key": "page", "value": "0"}, {"key": "size", "value": "20"}] } }
+        },
+        {
+          "name": "Get Restricted User IDs",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/privacy/{{userId}}/restricted/ids", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "privacy", "{{userId}}", "restricted", "ids"] } }
         },
         {
           "name": "Restrict User",
@@ -214,17 +223,17 @@
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": { "mode": "raw", "raw": "{\n  \"restrictionType\": \"COMMENT_LIMIT\",\n  \"reason\": \"Too many comments\"\n}" },
-            "url": { "raw": "{{baseUrl}}/api/v1/users/privacy/{{userId}}/restricted/3", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "privacy", "{{userId}}", "restricted", "3"] }
+            "url": { "raw": "{{baseUrl}}/api/v1/users/privacy/{{userId}}/restricted/{{targetUserId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "privacy", "{{userId}}", "restricted", "{{targetUserId}}"] }
           }
         },
         {
           "name": "Unrestrict User",
-          "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}/api/v1/users/privacy/{{userId}}/restricted/3", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "privacy", "{{userId}}", "restricted", "3"] } }
+          "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}/api/v1/users/privacy/{{userId}}/restricted/{{targetUserId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "privacy", "{{userId}}", "restricted", "{{targetUserId}}"] } }
         }
       ]
     },
     {
-      "name": "Security",
+      "name": "Security Settings",
       "description": "Security settings - 2FA, login activity, sessions",
       "item": [
         {
@@ -255,7 +264,7 @@
         },
         {
           "name": "Get Login Activity",
-          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/security/{{userId}}/login-activity?limit=10", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "security", "{{userId}}", "login-activity"] } }
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/security/{{userId}}/login-activity?limit=10", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "security", "{{userId}}", "login-activity"], "query": [{"key": "limit", "value": "10"}] } }
         },
         {
           "name": "Toggle Login Notifications",
@@ -281,7 +290,7 @@
       ]
     },
     {
-      "name": "Appearance",
+      "name": "Appearance Settings",
       "description": "Appearance settings - theme, display preferences",
       "item": [
         {
@@ -353,7 +362,7 @@
         },
         {
           "name": "Get Top Categories",
-          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/feed-preferences/{{userId}}/categories/top?limit=5", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "feed-preferences", "{{userId}}", "categories", "top"] } }
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/feed-preferences/{{userId}}/categories/top?limit=5", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "feed-preferences", "{{userId}}", "categories", "top"], "query": [{"key": "limit", "value": "5"}] } }
         },
         {
           "name": "Update Single Category",
@@ -375,11 +384,333 @@
       ]
     },
     {
-      "name": "Internal",
-      "description": "Internal APIs for service-to-service communication",
+      "name": "User Preferences",
+      "description": "General user preferences with category weights",
       "item": [
         {
-          "name": "Sync User from Auth Service",
+          "name": "Get Preferences",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/preferences/{{userId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "preferences", "{{userId}}"] } }
+        },
+        {
+          "name": "Update Preferences",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"language\": \"en\",\n  \"notificationsEnabled\": true,\n  \"theme\": \"dark\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/users/preferences/{{userId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "preferences", "{{userId}}"] }
+          }
+        },
+        {
+          "name": "Get Category Weights (Preferences)",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/preferences/{{userId}}/categories", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "preferences", "{{userId}}", "categories"] } }
+        },
+        {
+          "name": "Update Category Weights (Preferences)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"categoryWeights\": {\n    \"TECH\": 30.0,\n    \"SPORTS\": 25.0\n  },\n  \"replace\": false\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/users/preferences/{{userId}}/categories", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "preferences", "{{userId}}", "categories"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Category Weights",
+      "description": "Normalized category weight management for ML feed",
+      "item": [
+        {
+          "name": "Get Category Weights",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/category-weights/{{userId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "category-weights", "{{userId}}"] } }
+        },
+        {
+          "name": "Get Detailed Category Weights",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/category-weights/{{userId}}/detailed", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "category-weights", "{{userId}}", "detailed"] } }
+        },
+        {
+          "name": "Get Top Categories",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/category-weights/{{userId}}/top?limit=5", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "category-weights", "{{userId}}", "top"], "query": [{"key": "limit", "value": "5"}] } }
+        },
+        {
+          "name": "Update Single Category Weight",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"weight\": 25.0\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/users/category-weights/{{userId}}/TECH", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "category-weights", "{{userId}}", "TECH"] }
+          }
+        },
+        {
+          "name": "Update Multiple Category Weights (Merge)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"categoryWeights\": {\n    \"TECH\": 30.0,\n    \"SPORTS\": 25.0\n  }\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/users/category-weights/{{userId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "category-weights", "{{userId}}"] }
+          }
+        },
+        {
+          "name": "Replace All Category Weights",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"categoryWeights\": {\n    \"TECH\": 30.0,\n    \"SPORTS\": 25.0,\n    \"MUSIC\": 20.0,\n    \"NEWS\": 15.0,\n    \"ENTERTAINMENT\": 10.0\n  }\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/users/category-weights/{{userId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "category-weights", "{{userId}}"] }
+          }
+        },
+        {
+          "name": "Record Category Interaction",
+          "request": { "method": "POST", "url": { "raw": "{{baseUrl}}/api/v1/users/category-weights/{{userId}}/TECH/interaction", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "category-weights", "{{userId}}", "TECH", "interaction"] } }
+        },
+        {
+          "name": "Initialize Default Weights",
+          "request": { "method": "POST", "url": { "raw": "{{baseUrl}}/api/v1/users/category-weights/{{userId}}/initialize", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "category-weights", "{{userId}}", "initialize"] } }
+        },
+        {
+          "name": "Normalize Weights",
+          "request": { "method": "POST", "url": { "raw": "{{baseUrl}}/api/v1/users/category-weights/{{userId}}/normalize", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "category-weights", "{{userId}}", "normalize"] } }
+        },
+        {
+          "name": "Validate Weights",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/category-weights/{{userId}}/validation", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "category-weights", "{{userId}}", "validation"] } }
+        },
+        {
+          "name": "Delete Category Weight",
+          "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}/api/v1/users/category-weights/{{userId}}/TECH", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "category-weights", "{{userId}}", "TECH"] } }
+        },
+        {
+          "name": "Delete All Category Weights",
+          "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}/api/v1/users/category-weights/{{userId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "category-weights", "{{userId}}"] } }
+        }
+      ]
+    },
+    {
+      "name": "User Relationships",
+      "description": "User relationship management - blocks, restrictions, story visibility",
+      "item": [
+        {
+          "name": "Block User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Spam content\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/users/relationships/{{userId}}/blocks/{{targetUserId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "relationships", "{{userId}}", "blocks", "{{targetUserId}}"] }
+          }
+        },
+        {
+          "name": "Unblock User",
+          "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}/api/v1/users/relationships/{{userId}}/blocks/{{targetUserId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "relationships", "{{userId}}", "blocks", "{{targetUserId}}"] } }
+        },
+        {
+          "name": "Get Blocked Users",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/relationships/{{userId}}/blocks?page=0&size=20", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "relationships", "{{userId}}", "blocks"], "query": [{"key": "page", "value": "0"}, {"key": "size", "value": "20"}] } }
+        },
+        {
+          "name": "Get Blocked User IDs",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/relationships/{{userId}}/blocks/ids", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "relationships", "{{userId}}", "blocks", "ids"] } }
+        },
+        {
+          "name": "Check Block Status",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/relationships/{{userId}}/blocks/{{targetUserId}}/status", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "relationships", "{{userId}}", "blocks", "{{targetUserId}}", "status"] } }
+        },
+        {
+          "name": "Restrict User",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"restrictionType\": \"COMMENT_LIMIT\",\n  \"reason\": \"Too many comments\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/users/relationships/{{userId}}/restrictions/{{targetUserId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "relationships", "{{userId}}", "restrictions", "{{targetUserId}}"] }
+          }
+        },
+        {
+          "name": "Unrestrict User",
+          "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}/api/v1/users/relationships/{{userId}}/restrictions/{{targetUserId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "relationships", "{{userId}}", "restrictions", "{{targetUserId}}"] } }
+        },
+        {
+          "name": "Get Restricted Users",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/relationships/{{userId}}/restrictions?page=0&size=20", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "relationships", "{{userId}}", "restrictions"], "query": [{"key": "page", "value": "0"}, {"key": "size", "value": "20"}] } }
+        },
+        {
+          "name": "Get Restricted User IDs",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/relationships/{{userId}}/restrictions/ids", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "relationships", "{{userId}}", "restrictions", "ids"] } }
+        },
+        {
+          "name": "Check Restriction Status",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/relationships/{{userId}}/restrictions/{{targetUserId}}/status", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "relationships", "{{userId}}", "restrictions", "{{targetUserId}}", "status"] } }
+        },
+        {
+          "name": "Hide Stories from User",
+          "request": { "method": "POST", "url": { "raw": "{{baseUrl}}/api/v1/users/relationships/{{userId}}/story-hidden/{{targetUserId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "relationships", "{{userId}}", "story-hidden", "{{targetUserId}}"] } }
+        },
+        {
+          "name": "Unhide Stories from User",
+          "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}/api/v1/users/relationships/{{userId}}/story-hidden/{{targetUserId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "relationships", "{{userId}}", "story-hidden", "{{targetUserId}}"] } }
+        },
+        {
+          "name": "Get Hidden Story Users",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/relationships/{{userId}}/story-hidden", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "relationships", "{{userId}}", "story-hidden"] } }
+        },
+        {
+          "name": "Get Hidden Story User IDs",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/relationships/{{userId}}/story-hidden/ids", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "relationships", "{{userId}}", "story-hidden", "ids"] } }
+        },
+        {
+          "name": "Check Story Visibility",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/relationships/{{userId}}/story-hidden/{{targetUserId}}/can-view", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "relationships", "{{userId}}", "story-hidden", "{{targetUserId}}", "can-view"] } }
+        }
+      ]
+    },
+    {
+      "name": "User Audit",
+      "description": "User audit logs and activity history",
+      "item": [
+        {
+          "name": "Get Audit Logs",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/audit/{{userId}}?page=0&size=20", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "audit", "{{userId}}"], "query": [{"key": "page", "value": "0"}, {"key": "size", "value": "20"}] } }
+        },
+        {
+          "name": "Get Recent Audit Logs",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/audit/{{userId}}/recent?limit=10", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "audit", "{{userId}}", "recent"], "query": [{"key": "limit", "value": "10"}] } }
+        },
+        {
+          "name": "Get Login History",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/audit/{{userId}}/login-history?limit=10", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "audit", "{{userId}}", "login-history"], "query": [{"key": "limit", "value": "10"}] } }
+        },
+        {
+          "name": "Get Audit Logs by Date Range",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/audit/{{userId}}/by-date-range?startDate=2025-01-01T00:00:00Z&endDate=2026-01-04T23:59:59Z", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "audit", "{{userId}}", "by-date-range"], "query": [{"key": "startDate", "value": "2025-01-01T00:00:00Z"}, {"key": "endDate", "value": "2026-01-04T23:59:59Z"}] } }
+        },
+        {
+          "name": "Get Action Statistics",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/audit/{{userId}}/stats", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "audit", "{{userId}}", "stats"] } }
+        }
+      ]
+    },
+    {
+      "name": "Unified Settings",
+      "description": "Unified settings management (all settings in one place)",
+      "item": [
+        {
+          "name": "Get All User Settings",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/users/settings/{{userId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "settings", "{{userId}}"] } }
+        },
+        {
+          "name": "Update Account Settings",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"passwordChangeRequired\": false\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/users/settings/{{userId}}/account", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "settings", "{{userId}}", "account"] }
+          }
+        },
+        {
+          "name": "Update Privacy Settings",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"privateAccount\": false,\n  \"allowReelsRemix\": true,\n  \"showActivityStatus\": true\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/users/settings/{{userId}}/privacy", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "settings", "{{userId}}", "privacy"] }
+          }
+        },
+        {
+          "name": "Update Security Settings",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"twoFactorAuthEnabled\": true,\n  \"twoFactorAuthMethod\": \"AUTHENTICATOR_APP\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/users/settings/{{userId}}/security", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "settings", "{{userId}}", "security"] }
+          }
+        },
+        {
+          "name": "Update Notification Settings",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"pushNotifications\": {\n    \"enabled\": true,\n    \"notifyOnLikes\": true\n  },\n  \"emailNotificationsEnabled\": true\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/users/settings/{{userId}}/notifications", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "settings", "{{userId}}", "notifications"] }
+          }
+        },
+        {
+          "name": "Update Theme Settings",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"theme\": \"DARK\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/users/settings/{{userId}}/theme", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "settings", "{{userId}}", "theme"] }
+          }
+        },
+        {
+          "name": "Block User (Settings)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"userIdToBlock\": 42\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/users/settings/{{userId}}/privacy/block", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "settings", "{{userId}}", "privacy", "block"] }
+          }
+        },
+        {
+          "name": "Unblock User (Settings)",
+          "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}/api/v1/users/settings/{{userId}}/privacy/block/42", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "settings", "{{userId}}", "privacy", "block", "42"] } }
+        },
+        {
+          "name": "Restrict User (Settings)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"userIdToRestrict\": 99\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/users/settings/{{userId}}/privacy/restrict", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "settings", "{{userId}}", "privacy", "restrict"] }
+          }
+        },
+        {
+          "name": "Unrestrict User (Settings)",
+          "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}/api/v1/users/settings/{{userId}}/privacy/restrict/99", "host": ["{{baseUrl}}"], "path": ["api", "v1", "users", "settings", "{{userId}}", "privacy", "restrict", "99"] } }
+        }
+      ]
+    },
+    {
+      "name": "Admin/Internal",
+      "description": "Admin and internal APIs for service-to-service communication",
+      "item": [
+        {
+          "name": "Get All Users (Admin)",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/user/admin", "host": ["{{baseUrl}}"], "path": ["api", "v1", "user", "admin"] } }
+        },
+        {
+          "name": "Get User by ID (Admin)",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/user/admin/{{userId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "user", "admin", "{{userId}}"] } }
+        },
+        {
+          "name": "Get User by Email (Admin)",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/user/admin/email/test@example.com", "host": ["{{baseUrl}}"], "path": ["api", "v1", "user", "admin", "email", "test@example.com"] } }
+        },
+        {
+          "name": "Get User by Username (Admin)",
+          "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/user/admin/username/testuser", "host": ["{{baseUrl}}"], "path": ["api", "v1", "user", "admin", "username", "testuser"] } }
+        },
+        {
+          "name": "Create User (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"newuser@example.com\",\n  \"username\": \"newuser\",\n  \"name\": \"New User\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/user/admin", "host": ["{{baseUrl}}"], "path": ["api", "v1", "user", "admin"] }
+          }
+        },
+        {
+          "name": "Update User (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Updated User Name\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/v1/user/admin/{{userId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "user", "admin", "{{userId}}"] }
+          }
+        },
+        {
+          "name": "Delete User (Admin)",
+          "request": { "method": "DELETE", "url": { "raw": "{{baseUrl}}/api/v1/user/admin/{{userId}}", "host": ["{{baseUrl}}"], "path": ["api", "v1", "user", "admin", "{{userId}}"] } }
+        },
+        {
+          "name": "Sync User from Auth Service (Internal)",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -388,11 +719,11 @@
           }
         },
         {
-          "name": "Check User Exists",
+          "name": "Check User Exists (Internal)",
           "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/internal/users/{{userId}}/exists", "host": ["{{baseUrl}}"], "path": ["api", "v1", "internal", "users", "{{userId}}", "exists"] } }
         },
         {
-          "name": "Get User Quota",
+          "name": "Get User Quota (Internal)",
           "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/api/v1/internal/users/{{userId}}/quota", "host": ["{{baseUrl}}"], "path": ["api", "v1", "internal", "users", "{{userId}}", "quota"] } }
         },
         {
@@ -403,3 +734,4 @@
     }
   ]
 }
+

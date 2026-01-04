@@ -1,0 +1,353 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" modified="2026-01-07T10:00:00.000Z" agent="GitHub Copilot" version="21.0.0">
+  <diagram name="Database Schema - Social Media Backend (3NF)" id="database-schema-3nf">
+    <mxGraphModel dx="1422" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="1200" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Outer Border -->
+        <mxCell id="outer-border" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="20" y="20" width="1360" height="1160" as="geometry"/>
+        </mxCell>
+
+        <!-- Title -->
+        <mxCell id="title" value="Database Schema - Social Media Backend (3NF)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=20;fontStyle=1;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="350" y="40" width="500" height="40" as="geometry"/>
+        </mxCell>
+
+        <!-- ==================== USERS TABLE ==================== -->
+        <mxCell id="users" value="USERS" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+            <mxGeometry x="80" y="100" width="200" height="146" as="geometry"/>
+        </mxCell>
+        <mxCell id="users_pk" value="&lt;u&gt;user_id&lt;/u&gt; (PK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="users">
+            <mxGeometry y="26" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="users_username" value="username" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="users">
+            <mxGeometry y="50" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="users_email" value="email" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="users">
+            <mxGeometry y="74" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="users_password" value="password_hash" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="users">
+            <mxGeometry y="98" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="users_created" value="created_at" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="users">
+            <mxGeometry y="122" width="200" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- ==================== USER_PROFILES TABLE ==================== -->
+        <mxCell id="user_profiles" value="USER_PROFILES" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+            <mxGeometry x="340" y="100" width="200" height="122" as="geometry"/>
+        </mxCell>
+        <mxCell id="user_profiles_pk" value="&lt;u&gt;profile_id&lt;/u&gt; (PK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="user_profiles">
+            <mxGeometry y="26" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="user_profiles_fk" value="user_id (FK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="user_profiles">
+            <mxGeometry y="50" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="user_profiles_display" value="display_name" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="user_profiles">
+            <mxGeometry y="74" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="user_profiles_bio" value="bio" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="user_profiles">
+            <mxGeometry y="98" width="200" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- ==================== POSTS TABLE ==================== -->
+        <mxCell id="posts" value="POSTS" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+            <mxGeometry x="80" y="300" width="200" height="122" as="geometry"/>
+        </mxCell>
+        <mxCell id="posts_pk" value="&lt;u&gt;post_id&lt;/u&gt; (PK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="posts">
+            <mxGeometry y="26" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="posts_fk_user" value="user_id (FK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="posts">
+            <mxGeometry y="50" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="posts_caption" value="caption" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="posts">
+            <mxGeometry y="74" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="posts_created" value="created_at" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="posts">
+            <mxGeometry y="98" width="200" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- ==================== POST_METRICS TABLE ==================== -->
+        <mxCell id="post_metrics" value="POST_METRICS" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+            <mxGeometry x="340" y="300" width="200" height="98" as="geometry"/>
+        </mxCell>
+        <mxCell id="post_metrics_pk" value="&lt;u&gt;post_id&lt;/u&gt; (PK, FK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="post_metrics">
+            <mxGeometry y="26" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="post_metrics_views" value="views_count" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="post_metrics">
+            <mxGeometry y="50" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="post_metrics_shares" value="shares_count" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="post_metrics">
+            <mxGeometry y="74" width="200" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- ==================== LIKES TABLE ==================== -->
+        <mxCell id="likes" value="LIKES" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+            <mxGeometry x="600" y="300" width="200" height="122" as="geometry"/>
+        </mxCell>
+        <mxCell id="likes_pk" value="&lt;u&gt;like_id&lt;/u&gt; (PK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="likes">
+            <mxGeometry y="26" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="likes_fk_user" value="user_id (FK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="likes">
+            <mxGeometry y="50" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="likes_target_id" value="target_id" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="likes">
+            <mxGeometry y="74" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="likes_target_type" value="target_type" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="likes">
+            <mxGeometry y="98" width="200" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- ==================== COMMENTS TABLE ==================== -->
+        <mxCell id="comments" value="COMMENTS" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+            <mxGeometry x="80" y="500" width="200" height="146" as="geometry"/>
+        </mxCell>
+        <mxCell id="comments_pk" value="&lt;u&gt;comment_id&lt;/u&gt; (PK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="comments">
+            <mxGeometry y="26" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="comments_fk_post" value="post_id (FK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="comments">
+            <mxGeometry y="50" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="comments_fk_user" value="user_id (FK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="comments">
+            <mxGeometry y="74" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="comments_fk_parent" value="parent_id (FK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="comments">
+            <mxGeometry y="98" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="comments_content" value="content" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="comments">
+            <mxGeometry y="122" width="200" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- ==================== FOLLOWS TABLE ==================== -->
+        <mxCell id="follows" value="FOLLOWS" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+            <mxGeometry x="340" y="500" width="200" height="98" as="geometry"/>
+        </mxCell>
+        <mxCell id="follows_pk" value="&lt;u&gt;follower_id&lt;/u&gt; (PK, FK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="follows">
+            <mxGeometry y="26" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="follows_pk2" value="&lt;u&gt;following_id&lt;/u&gt; (PK, FK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="follows">
+            <mxGeometry y="50" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="follows_created" value="created_at" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="follows">
+            <mxGeometry y="74" width="200" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- ==================== MEDIA TABLE ==================== -->
+        <mxCell id="media" value="MEDIA" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+            <mxGeometry x="860" y="100" width="200" height="170" as="geometry"/>
+        </mxCell>
+        <mxCell id="media_pk" value="&lt;u&gt;media_id&lt;/u&gt; (PK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="media">
+            <mxGeometry y="26" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="media_fk_user" value="user_id (FK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="media">
+            <mxGeometry y="50" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="media_type" value="media_type" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="media">
+            <mxGeometry y="74" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="media_url" value="file_url" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="media">
+            <mxGeometry y="98" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="media_size" value="file_size" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="media">
+            <mxGeometry y="122" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="media_created" value="created_at" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="media">
+            <mxGeometry y="146" width="200" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- ==================== POST_MEDIA TABLE (Junction) ==================== -->
+        <mxCell id="post_media" value="POST_MEDIA" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+            <mxGeometry x="860" y="300" width="200" height="74" as="geometry"/>
+        </mxCell>
+        <mxCell id="post_media_pk_post" value="&lt;u&gt;post_id&lt;/u&gt; (PK, FK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="post_media">
+            <mxGeometry y="26" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="post_media_pk_media" value="&lt;u&gt;media_id&lt;/u&gt; (PK, FK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="post_media">
+            <mxGeometry y="50" width="200" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- ==================== CONVERSATIONS TABLE ==================== -->
+        <mxCell id="conversations" value="CONVERSATIONS" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+            <mxGeometry x="340" y="700" width="200" height="98" as="geometry"/>
+        </mxCell>
+        <mxCell id="conversations_pk" value="&lt;u&gt;conversation_id&lt;/u&gt; (PK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="conversations">
+            <mxGeometry y="26" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="conversations_type" value="type" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="conversations">
+            <mxGeometry y="50" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="conversations_created" value="created_at" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="conversations">
+            <mxGeometry y="74" width="200" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- ==================== CONVERSATION_PARTICIPANTS TABLE ==================== -->
+        <mxCell id="conv_participants" value="CONVERSATION_PARTICIPANTS" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+            <mxGeometry x="80" y="700" width="220" height="74" as="geometry"/>
+        </mxCell>
+        <mxCell id="conv_participants_pk_conv" value="&lt;u&gt;conversation_id&lt;/u&gt; (PK, FK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="conv_participants">
+            <mxGeometry y="26" width="220" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="conv_participants_pk_user" value="&lt;u&gt;user_id&lt;/u&gt; (PK, FK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="conv_participants">
+            <mxGeometry y="50" width="220" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- ==================== MESSAGES TABLE ==================== -->
+        <mxCell id="messages" value="MESSAGES" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=26;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+            <mxGeometry x="600" y="700" width="200" height="146" as="geometry"/>
+        </mxCell>
+        <mxCell id="messages_pk" value="&lt;u&gt;message_id&lt;/u&gt; (PK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="messages">
+            <mxGeometry y="26" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="messages_fk_conv" value="conversation_id (FK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="messages">
+            <mxGeometry y="50" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="messages_fk_sender" value="sender_id (FK)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="messages">
+            <mxGeometry y="74" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="messages_content" value="content" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="messages">
+            <mxGeometry y="98" width="200" height="24" as="geometry"/>
+        </mxCell>
+        <mxCell id="messages_sent_at" value="sent_at" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;whiteSpace=wrap;html=1;" vertex="1" parent="messages">
+            <mxGeometry y="122" width="200" height="24" as="geometry"/>
+        </mxCell>
+
+        <!-- Relationships -->
+        <mxCell id="rel_user_profile" value="" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="users" target="user_profiles">
+            <mxGeometry relative="1" as="geometry">
+                <mxPoint x="290" y="160" as="sourcePoint"/>
+                <mxPoint x="330" y="160" as="targetPoint"/>
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_user_posts" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="users" target="posts">
+            <mxGeometry relative="1" as="geometry">
+                <mxPoint x="180" y="250" as="sourcePoint"/>
+                <mxPoint x="180" y="290" as="targetPoint"/>
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_post_metrics" value="" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="posts" target="post_metrics">
+            <mxGeometry relative="1" as="geometry">
+                <mxPoint x="290" y="360" as="sourcePoint"/>
+                <mxPoint x="330" y="360" as="targetPoint"/>
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_user_likes" value="" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="users" target="likes">
+            <mxGeometry relative="1" as="geometry">
+                <mxPoint x="290" y="180" as="sourcePoint"/>
+                <mxPoint x="590" y="360" as="targetPoint"/>
+                <Array as="points">
+                    <mxPoint x="440" y="200"/>
+                </Array>
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_post_likes" value="" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="posts" target="likes">
+            <mxGeometry relative="1" as="geometry">
+                <mxPoint x="290" y="360" as="sourcePoint"/>
+                <mxPoint x="590" y="360" as="targetPoint"/>
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_post_comments" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="posts" target="comments">
+            <mxGeometry relative="1" as="geometry">
+                <mxPoint x="180" y="430" as="sourcePoint"/>
+                <mxPoint x="180" y="490" as="targetPoint"/>
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_user_comments" value="" style="endArrow=classic;html=1;rounded=0;exitX=0;exitY=1;entryX=1;entryY=0;" edge="1" parent="1" source="users" target="comments">
+            <mxGeometry relative="1" as="geometry">
+                <mxPoint x="180" y="250" as="sourcePoint"/>
+                <mxPoint x="180" y="490" as="targetPoint"/>
+                 <Array as="points">
+                    <mxPoint x="40" y="480"/>
+                </Array>
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_comment_reply" value="" style="endArrow=classic;html=1;rounded=0;entryX=0;entryY=1;exitX=1;exitY=1;" edge="1" parent="1" source="comments" target="comments">
+             <mxGeometry relative="1" as="geometry">
+                <mxPoint x="290" y="600" as="sourcePoint"/>
+                <mxPoint x="290" y="620" as="targetPoint"/>
+                <Array as="points">
+                    <mxPoint x="300" y="660"/>
+                    <mxPoint x="60" y="660"/>
+                </Array>
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_user_follower" value="" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=1;entryX=0;entryY=0;" edge="1" parent="1" source="users" target="follows">
+            <mxGeometry relative="1" as="geometry">
+                <mxPoint x="290" y="200" as="sourcePoint"/>
+                <mxPoint x="330" y="500" as="targetPoint"/>
+                <Array as="points">
+                    <mxPoint x="320" y="480"/>
+                </Array>
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_user_following" value="" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="1" source="users" target="follows">
+            <mxGeometry relative="1" as="geometry">
+                <mxPoint x="290" y="220" as="sourcePoint"/>
+                <mxPoint x="330" y="550" as="targetPoint"/>
+                <Array as="points">
+                    <mxPoint x="310" y="550"/>
+                </Array>
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_user_media" value="" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="users" target="media">
+            <mxGeometry relative="1" as="geometry">
+                <mxPoint x="290" y="180" as="sourcePoint"/>
+                <mxPoint x="850" y="180" as="targetPoint"/>
+                <Array as="points">
+                    <mxPoint x="570" y="180"/>
+                </Array>
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_media_post" value="" style="endArrow=classic;html=1;rounded=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="media" target="post_media">
+            <mxGeometry relative="1" as="geometry">
+                <mxPoint x="960" y="280" as="sourcePoint"/>
+                <mxPoint x="960" y="290" as="targetPoint"/>
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_post_media" value="" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=1;entryX=0;entryY=1;" edge="1" parent="1" source="posts" target="post_media">
+            <mxGeometry relative="1" as="geometry">
+                <mxPoint x="290" y="400" as="sourcePoint"/>
+                <mxPoint x="850" y="360" as="targetPoint"/>
+                <Array as="points">
+                    <mxPoint x="570" y="360"/>
+                </Array>
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_conv_participant" value="" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="conv_participants" target="conversations">
+            <mxGeometry relative="1" as="geometry">
+                <mxPoint x="310" y="736" as="sourcePoint"/>
+                <mxPoint x="330" y="736" as="targetPoint"/>
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_user_participant" value="" style="endArrow=classic;html=1;rounded=0;exitX=0;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="users" target="conv_participants">
+            <mxGeometry relative="1" as="geometry">
+                <mxPoint x="180" y="250" as="sourcePoint"/>
+                <mxPoint x="190" y="690" as="targetPoint"/>
+                <Array as="points">
+                    <mxPoint x="190" y="680"/>
+                </Array>
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_conv_messages" value="" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="conversations" target="messages">
+            <mxGeometry relative="1" as="geometry">
+                <mxPoint x="550" y="748" as="sourcePoint"/>
+                <mxPoint x="590" y="748" as="targetPoint"/>
+            </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_user_messages" value="" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=1;entryX=0;entryY=1;" edge="1" parent="1" source="users" target="messages">
+            <mxGeometry relative="1" as="geometry">
+                <mxPoint x="290" y="250" as="sourcePoint"/>
+                <mxPoint x="590" y="830" as="targetPoint"/>
+                <Array as="points">
+                    <mxPoint x="440" y="830"/>
+                </Array>
+            </mxGeometry>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
+

@@ -14,7 +14,7 @@ Environment=SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-user:5432/userdb
 Environment=SPRING_DATASOURCE_USERNAME=postgres
 Environment=SPRING_DATASOURCE_PASSWORD=postgres
 Environment=SPRING_DATASOURCE_DRIVER=org.postgresql.Driver
-Environment=SPRING_JPA_HIBERNATE_DIALECT=org.hibernate.dialect.PostgreSQLDialect
+# Hibernate 7 auto-detects dialect - no SPRING_JPA_HIBERNATE_DIALECT needed
 Environment=H2_CONSOLE_ENABLED=false
 Environment=EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
 Environment=FEED_SERVICE_URL=http://feed-service:8083

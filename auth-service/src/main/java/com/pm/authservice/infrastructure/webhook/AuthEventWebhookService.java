@@ -1,7 +1,7 @@
 package com.pm.authservice.infrastructure.webhook;
 
 import com.pm.authservice.config.AuthProperties;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.micrometer.observation.annotation.Observed;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

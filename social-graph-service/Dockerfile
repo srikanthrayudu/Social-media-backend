@@ -13,8 +13,8 @@ COPY target/social-graph-service-0.0.1-SNAPSHOT.jar app.jar
 HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
   CMD curl -f http://localhost:8086/actuator/health || exit 1
 
-# Set JVM options with container-aware defaults
-ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:+UseG1GC"
+# Set JVM options with container-aware defaults and Java 25 preview features
+ENV JAVA_OPTS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:+UseZGC -XX:+ZGenerational --enable-preview -Dspring.threads.virtual.enabled=true"
 
 # Default to docker profile for container deployments
 ENV SPRING_PROFILES_ACTIVE=docker

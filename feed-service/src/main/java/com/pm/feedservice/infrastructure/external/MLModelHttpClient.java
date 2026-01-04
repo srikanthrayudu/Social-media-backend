@@ -11,6 +11,10 @@ import java.util.List;
 /**
  * Declarative HTTP client for ML model service using Spring's @HttpExchange.
  * This is the modern replacement for imperative WebClient calls.
+ *
+ * Note: The ML model returns snake_case JSON (e.g., "ranked_reels").
+ * Jackson 3 is configured with SNAKE_CASE naming strategy in JacksonConfig
+ * to automatically map ranked_reels -> rankedReels.
  */
 @HttpExchange
 public interface MLModelHttpClient {
@@ -34,11 +38,9 @@ public interface MLModelHttpClient {
 
     /**
      * Response DTO for ranked reels.
+     * Field rankedReels maps to JSON "ranked_reels" via SNAKE_CASE naming strategy.
      */
-    record RankResponse(
-            @com.fasterxml.jackson.annotation.JsonProperty("ranked_reels")
-            List<Reel> rankedReels
-    ) {}
+    record RankResponse(List<Reel> rankedReels) {}
 
     /**
      * Request DTO for batch ranking.
@@ -53,11 +55,9 @@ public interface MLModelHttpClient {
 
     /**
      * Response DTO for batch ranking.
+     * Field rankedReels maps to JSON "ranked_reels" via SNAKE_CASE naming strategy.
      */
-    record MLBatchResponse(
-            @com.fasterxml.jackson.annotation.JsonProperty("ranked_reels")
-            List<MLReelDto> rankedReels
-    ) {}
+    record MLBatchResponse(List<MLReelDto> rankedReels) {}
 
     /**
      * DTO for reel data sent to ML model.
@@ -87,4 +87,3 @@ public interface MLModelHttpClient {
             double wShares
     ) {}
 }
-

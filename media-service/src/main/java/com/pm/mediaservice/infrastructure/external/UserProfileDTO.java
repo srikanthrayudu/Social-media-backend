@@ -1,13 +1,14 @@
 package com.pm.mediaservice.infrastructure.external;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-
 /**
- * User Profile DTO from user-service
- * Used for creator validation and enrichment
- * Modernized to Java 25 Record
+ * User Profile DTO from user-service.
+ * Used for creator validation and enrichment.
+ *
+ * Note: Unknown properties are ignored via Jackson configuration
+ * (DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES = false)
+ * rather than using @JsonIgnoreProperties annotation.
+ * This approach is AOT/native-image friendly.
  */
-@JsonIgnoreProperties(ignoreUnknown = true)
 public record UserProfileDTO(
         String id,
         String username,
@@ -16,5 +17,4 @@ public record UserProfileDTO(
         String bio,
         boolean verified,
         boolean active) {
-    // Canonical constructor handled by record
 }

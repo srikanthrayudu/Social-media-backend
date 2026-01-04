@@ -28,11 +28,15 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: false
+    open-in-view: false
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
+        # Hibernate 7 auto-detects dialect
         jdbc:
           time_zone: UTC
+        format_sql: true
+        id:
+          new_generator_mappings: true
 
   # Redis - Redis container
   data:

@@ -30,7 +30,7 @@ Environment=AUTH_JWT_SECRET=a-very-long-secret-key-change-me-please-1234567890-A
 Environment=APP_SECURITY_ENABLED=true
 Environment=EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/
 Environment=H2_CONSOLE_ENABLED=false
-Environment=SPRING_JPA_HIBERNATE_DIALECT=org.hibernate.dialect.PostgreSQLDialect
+# Hibernate 7 auto-detects dialect - no SPRING_JPA_HIBERNATE_DIALECT needed
 Environment=SPRING_DATASOURCE_DRIVER=org.postgresql.Driver
 Environment=SPRING_DATASOURCE_PASSWORD=postgres
 Environment=SPRING_DATASOURCE_USERNAME=postgres

@@ -28,17 +28,3 @@ ENV JAVA_OPTS="-XX:+UseContainerSupport \
 
 EXPOSE 8081
 ENTRYPOINT ["sh", "-c", "java $JAVA_OPTS -jar /app/app.jar"]
-          - messaging-service
-          - social-graph-service
-          - comment-service
-      canary_percentage:
-        description: 'Canary traffic percentage'
-        required: true
-        default: '10'
-        type: choice
-        options:
-          - '10'
-          - '25'
-          - '50'
-          - '75'
-          - '100'

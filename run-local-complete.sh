@@ -13,7 +13,7 @@
 #   - RabbitMQ installed and configured
 #   - Neo4j installed and configured (optional, for social-graph-service)
 #   - MinIO installed and configured (optional, for media-service)
-#   - Java 21+ and Maven installed
+#   - Java 25+ and Maven installed (preview features enabled)
 #
 # Usage:
 #   ./run-local-complete.sh              # Start infrastructure and services
@@ -46,7 +46,8 @@ NC='\033[0m'
 print_header() {
     echo -e "${BLUE}${BOLD}"
     echo "╔═══════════════════════════════════════════════════════════════╗"
-    echo "║    Social Media Backend - Complete Local Environment          ║"
+    echo "║  Social Media Backend - Complete Local Environment            ║"
+    echo "║  Java 25 / Spring Boot 4.0 / Spring 7 (Preview Features)      ║"
     echo "╚═══════════════════════════════════════════════════════════════╝"
     echo -e "${NC}"
 }
@@ -136,6 +137,70 @@ SERVICE_ORDER=(
 )
 
 ################################################################################
+# Java 25 Configuration with Preview Features
+################################################################################
+
+# JVM options for Java 25 / Spring Boot 4 with virtual threads
+JAVA_25_OPTS="--enable-preview -Dspring.threads.virtual.enabled=true"
+
+# Export environment variables for inter-service communication (matches k8s-configmap)
+export_service_urls() {
+    # User Service URLs
+    export USER_SERVICE_URL="http://localhost:8081"
+    export SERVICES_USER_SERVICE_URL="http://localhost:8081"
+    export FEED_USER_BASE_URL="http://localhost:8081"
+
+    # Feed Service URLs
+    export FEED_SERVICE_URL="http://localhost:8083"
+
+    # Media Service URLs
+    export MEDIA_SERVICE_URL="http://localhost:8082"
+    export FEED_MEDIA_BASE_URL="http://localhost:8082"
+
+    # ML Model Service URLs
+    export FEED_ML_BASE_URL="http://localhost:5000"
+    export ML_MODEL_URL="http://localhost:5000"
+
+    # Messaging Service URLs
+    export MESSAGING_SERVICE_URL="http://localhost:8087"
+
+    # Auth Service URLs
+    export AUTH_SERVICE_URL="http://localhost:8084"
+
+    # Comment Service URLs
+    export COMMENT_SERVICE_URL="http://localhost:8085"
+
+    # Social Graph Service URLs
+    export SOCIAL_GRAPH_SERVICE_URL="http://localhost:8086"
+
+    # Infrastructure URLs
+    export REDIS_HOST="localhost"
+    export REDIS_PORT="6379"
+    export SPRING_REDIS_HOST="localhost"
+    export SPRING_REDIS_PORT="6379"
+    export SPRING_DATA_REDIS_HOST="localhost"
+    export SPRING_DATA_REDIS_PORT="6379"
+
+    export RABBITMQ_HOST="localhost"
+    export SPRING_RABBITMQ_HOST="localhost"
+    export SPRING_RABBITMQ_PORT="5672"
+
+    export MINIO_ENDPOINT="http://localhost:9000"
+    export MEDIA_S3_ENDPOINT="http://localhost:9000"
+
+    export MONGODB_HOST="localhost"
+    export MONGODB_PORT="27017"
+
+    # Spring Profile
+    export SPRING_PROFILES_ACTIVE="default"
+
+    # Actuator
+    export MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE="health,info,metrics,prometheus"
+    export MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS="always"
+    export MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED="true"
+}
+
+################################################################################
 # Check if infrastructure is installed
 ################################################################################
 
@@ -196,7 +261,12 @@ check_installations() {
 
     # Check Java
     if command -v java &> /dev/null; then
-        print_success "Java installed: $(java -version 2>&1 | head -n1)"
+        local java_version=$(java -version 2>&1 | head -n1 | cut -d'"' -f2 | cut -d'.' -f1)
+        if [ "$java_version" -ge 25 ] 2>/dev/null; then
+            print_success "Java 25+ installed: $(java -version 2>&1 | head -n1)"
+        else
+            print_warning "Java version $java_version found, but Java 25+ is recommended for preview features"
+        fi
     else
         print_error "Java not installed"
         all_installed=false
@@ -494,18 +564,21 @@ build_services() {
 
     mkdir -p "$LOG_DIR"
 
-    print_info "Building all Java services with Maven..."
+    print_info "Building all Java services with Maven (Java 25 with preview features)..."
     echo "This may take a few minutes on first run..."
     echo ""
 
     cd "$PROJECT_ROOT"
+
+    # Set Maven options for Java 25 preview features
+    export MAVEN_OPTS="--enable-preview"
 
     echo -e "${YELLOW}Running: mvn clean install -DskipTests${NC}"
     echo ""
 
     if mvn clean install -DskipTests 2>&1 | tee "$LOG_DIR/build.log" | grep -E "Building|BUILD SUCCESS|BUILD FAILURE|ERROR"; then
         echo ""
-        echo -e "${GREEN}${BOLD}✓ All Java services built successfully${NC}"
+        echo -e "${GREEN}${BOLD}✓ All Java services built successfully (Java 25 with preview features)${NC}"
     else
         echo ""
         echo -e "${RED}${BOLD}✗ Build failed${NC}"
@@ -577,8 +650,13 @@ start_service() {
     echo "Log: $LOG_DIR/$service.log"
     echo ""
 
+    # JVM options for Java 25 with preview features and virtual threads
+    export JAVA_OPTS="$JAVA_25_OPTS"
+    export MAVEN_OPTS="--enable-preview"
+
     # Use default profile (application.properties) for local development
     mvn spring-boot:run \
+        -Dspring-boot.run.jvmArguments="$JAVA_25_OPTS" \
         > "$LOG_DIR/$service.log" 2>&1 &
     local pid=$!
     echo $pid >> "$LOG_DIR/pids.txt"
@@ -612,6 +690,11 @@ start_all_services() {
     print_section "Starting Application Services"
 
     > "$LOG_DIR/pids.txt"
+
+    # Export service URLs for inter-service communication
+    export_service_urls
+    print_info "Service URLs exported for inter-service communication"
+    echo ""
 
     for service in "${SERVICE_ORDER[@]}"; do
         start_service "$service"
@@ -763,10 +846,37 @@ show_urls() {
     echo "  Messaging Service:   http://localhost:8087"
     echo "  ML Model:            http://localhost:5000"
     echo ""
+    echo -e "${BOLD}Health Check Endpoints:${NC}"
+    echo "  API Gateway:         http://localhost:8080/actuator/health"
+    echo "  Auth Service:        http://localhost:8084/actuator/health"
+    echo "  User Service:        http://localhost:8081/actuator/health"
+    echo "  Media Service:       http://localhost:8082/actuator/health"
+    echo "  Feed Service:        http://localhost:8083/actuator/health"
+    echo "  Comment Service:     http://localhost:8085/actuator/health"
+    echo "  Social Graph:        http://localhost:8086/actuator/health"
+    echo "  Messaging Service:   http://localhost:8087/actuator/health"
+    echo "  ML Model:            http://localhost:5000/actuator/health"
+    echo ""
+    echo -e "${BOLD}OpenAPI/Swagger UI (where available):${NC}"
+    echo "  API Gateway:         http://localhost:8080/swagger-ui.html"
+    echo "  Auth Service:        http://localhost:8084/swagger-ui.html"
+    echo "  User Service:        http://localhost:8081/swagger-ui.html"
+    echo "  Media Service:       http://localhost:8082/swagger-ui.html"
+    echo "  Feed Service:        http://localhost:8083/swagger-ui.html"
+    echo "  Comment Service:     http://localhost:8085/swagger-ui.html"
+    echo "  Social Graph:        http://localhost:8086/swagger-ui.html"
+    echo "  Messaging Service:   http://localhost:8087/swagger-ui.html"
+    echo "  ML Model:            http://localhost:5000/swagger-ui.html"
+    echo ""
     echo -e "${BOLD}Infrastructure Dashboards:${NC}"
     echo "  RabbitMQ Management: http://localhost:15672 (guest/guest)"
     echo "  Neo4j Browser:       http://localhost:7474 (neo4j/password)"
     echo "  MinIO Console:       http://localhost:9001 (minioadmin/minioadmin)"
+    echo ""
+    echo -e "${BOLD}Runtime Configuration:${NC}"
+    echo "  Java Version:        25 (with --enable-preview)"
+    echo "  Spring Boot:         4.0.x"
+    echo "  Virtual Threads:     Enabled"
     echo ""
     echo -e "${BOLD}Logs:${NC}"
     echo "  Log directory:       $LOG_DIR"
@@ -856,11 +966,20 @@ main() {
             echo "  build             Build all services"
             echo "  help              Show this help"
             echo ""
+            echo "Java 25 Configuration:"
+            echo "  - Preview features enabled (--enable-preview)"
+            echo "  - Virtual threads enabled (-Dspring.threads.virtual.enabled=true)"
+            echo "  - ZGC garbage collector recommended for production"
+            echo ""
             echo "Configuration Profiles:"
             echo "  application.properties        - Pure local (default)"
             echo "  application-container.yml     - Local services + Docker infrastructure"
             echo "  application-docker.yml        - Everything in Docker"
             echo "  application.yml               - Kubernetes production"
+            echo ""
+            echo "Environment Variables (auto-exported for inter-service communication):"
+            echo "  USER_SERVICE_URL, FEED_SERVICE_URL, MEDIA_SERVICE_URL,"
+            echo "  ML_MODEL_URL, MESSAGING_SERVICE_URL, AUTH_SERVICE_URL, etc."
             echo ""
             ;;
 

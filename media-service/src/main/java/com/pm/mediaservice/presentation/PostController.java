@@ -4,9 +4,12 @@ import com.pm.mediaservice.application.dto.CreatePostCommand;
 import com.pm.mediaservice.application.dto.PostResponse;
 import com.pm.mediaservice.application.service.PostApplicationService;
 import com.pm.mediaservice.infrastructure.external.UserServiceClient;
+import com.pm.mediaservice.presentation.dto.CreatePostRequest;
+import com.pm.mediaservice.presentation.dto.PresentationMapper;
 import com.pm.mediaservice.security.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.slf4j.Logger;
@@ -50,7 +53,7 @@ public class PostController {
     @PostMapping(value = "/text", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> createTextPost(
             @AuthenticationPrincipal AuthenticatedUser authenticatedUser,
-            @RequestBody CreatePostRequest request
+            @Valid @RequestBody CreatePostRequest request
     ) {
         // Security: Get creator ID from JWT
         if (authenticatedUser == null) {
@@ -75,17 +78,8 @@ public class PostController {
                     ));
         }
 
-        CreatePostCommand command = new CreatePostCommand(
-            creatorId,
-            request.title(),
-            request.content(),
-            request.hashtags(),
-            request.tags(),
-            request.categories(),
-            request.language(),
-            request.visibility(),
-            request.location()
-        );
+        // Use explicit mapper to convert DTO to Command (no reflection/annotations)
+        CreatePostCommand command = PresentationMapper.toCommand(request, creatorId);
 
         PostResponse created = postService.createTextPost(command);
         return ResponseEntity.created(URI.create("/media/posts/" + created.id())).body(created);
@@ -239,17 +233,5 @@ public class PostController {
         postService.deletePost(id);
         return ResponseEntity.noContent().build();
     }
-
-    // Request DTO
-    record CreatePostRequest(
-        String title,
-        String content,
-        List<String> hashtags,
-        List<String> tags,
-        List<String> categories,
-        String language,
-        String visibility,
-        String location
-    ) {}
 }
 

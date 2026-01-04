@@ -28,11 +28,15 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: false
+    open-in-view: false
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
+        # Hibernate 7 auto-detects dialect - no explicit dialect needed
         jdbc:
           time_zone: UTC
+        format_sql: true
+        id:
+          new_generator_mappings: true
 
 server:
   port: 8084

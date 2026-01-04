@@ -1,6 +1,6 @@
 package com.pm.feedservice.infrastructure.webhook;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.pm.feedservice.infrastructure.config.FeedServiceProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

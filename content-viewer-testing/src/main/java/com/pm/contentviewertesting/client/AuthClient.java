@@ -1,7 +1,7 @@
 package com.pm.contentviewertesting.client;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import com.pm.contentviewertesting.config.ViewerProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

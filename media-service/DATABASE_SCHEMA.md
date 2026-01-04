@@ -480,11 +480,13 @@ spring:
     username: media_user
     password: ${DB_PASSWORD}
   jpa:
-    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    # Hibernate 7 auto-detects dialect from JDBC connection
+    open-in-view: false
     properties:
       hibernate:
         jdbc:
           batch_size: 20
+          time_zone: UTC
         order_inserts: true
         order_updates: true
 ```
