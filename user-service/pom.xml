@@ -15,7 +15,7 @@
     <description>user-service</description>
     <properties>
         <java.version>25</java.version>
-        <springdoc.version>3.0.0</springdoc.version>
+        <springdoc.version>3.0.1</springdoc.version>
     </properties>
     <dependencies>
         <!-- Web -->
