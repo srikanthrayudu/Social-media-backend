@@ -29,7 +29,7 @@
     <properties>
         <java.version>25</java.version>
         <maven.compiler.release>25</maven.compiler.release>
-        <spring-cloud.version>2025.1.0</spring-cloud.version>
+        <spring-cloud.version>2025.1.2</spring-cloud.version>
         <springdoc.version>3.0.0</springdoc.version>
     </properties>
     <dependencies>
